@@ -15,3 +15,11 @@ Per `BUILD-EXPANSION-V2.md`. Branch off `main` (`ce481b6`); **not merged** — `
 - Faint grid + corner glow → text contrast stays AA; on-brand violet; responsive.
 - **Verify on preview:** every page sits on the subtle grid+glow; grid not dominant; AA at 390/768/1280.
 - Green: tsc clean · lint baseline unchanged (3) · tests unaffected (65).
+
+## Item 1 — Contact / "Built by Hari" ✅
+- `lib/contact.ts`: `BUILT_BY`, `LINKEDIN_URL`, `INSTAGRAM_URL`, `CONTACT_EMAIL`, `CONTACT_PHONE` — **placeholders** (owner fills; flagged in NEEDS-HARI-V2). Not secrets.
+- `components/built-by.tsx`: compact icon-link row (LinkedIn/Instagram/Email/Phone) reused in the sidebar footer; label links to `/about`. **Note:** this lucide build (1.17) ships **no brand glyphs**, so generic icons are used (LinkedIn→Contact, Instagram→AtSign) with text + aria-labels carrying the meaning.
+- `sidebar.tsx`: footer now shows the human-in-the-loop note + `<BuiltBy/>`.
+- `app/about/page.tsx`: `/about` with a "what Loop is" blurb + a get-in-touch grid using the contact values; violet, responsive.
+- **Verify on preview:** sidebar footer shows the links; `/about` renders; links open (placeholders until you fill them). 390px OK.
+- Green: tsc clean · lint baseline unchanged (3) · 65 tests.
