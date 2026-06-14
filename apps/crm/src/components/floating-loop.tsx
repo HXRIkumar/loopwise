@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Sparkles, X } from "lucide-react";
-import { ChatPanel } from "@/components/chat-panel";
+import { LoopAssistant } from "@/components/loop-assistant";
 import { cn } from "@/lib/utils";
 
-/** A floating Loop chat widget available on every page (hidden on the full /loop page). */
+/** Floating, page-aware Loop assistant on every page (hidden on the full /loop agent page). It reads
+ *  the current page's real context and answers grounded questions; it deep-links to the agent/builder
+ *  for anything that sends or changes data (read-only, human-in-the-loop). */
 // Shared FAB position (so the button + the first-time pulse ring align exactly).
 const FAB_POSITION = {
   bottom: "max(1.25rem, env(safe-area-inset-bottom))",
@@ -62,7 +64,7 @@ export function FloatingLoop() {
             </button>
           </div>
           <div className="min-h-0 flex-1">
-            <ChatPanel />
+            <LoopAssistant pathname={pathname} />
           </div>
         </div>
       )}
