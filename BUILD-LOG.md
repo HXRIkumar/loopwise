@@ -34,7 +34,23 @@ Per `BUILD-EXPANSION-V2.md`. Branch off `main` (`ce481b6`); **not merged** — `
 - **Verify on preview:** customer rows + detail show derived violet chips (works now); adding a manual tag shows the "needs migration" note until you apply it, then persists. *Counts/derivation against live data → needs live-DB verification.*
 - Green: tsc clean · lint baseline unchanged (3) · 73 tests (+8).
 
+## Item 5 — Predictive scoring (churn risk + purchase likelihood) ✅
+- **Pure module `lib/predict/score.ts` (unit-tested, 13 tests):** `scoreCustomer(input, ctx?, now?) → { churnRisk 0..1, churnBand low|medium|high, purchaseLikelihood 0..1, reasons[], signals }`. A **transparent RFM heuristic** (documented formula in the file header), NOT a trained model:
+  - `churnRisk = 0.55·recency + 0.30·(1−frequency) + 0.15·(1−monetary) + personaΔ` (+0.08 if a slowing trend is detected); `purchaseLikelihood = 0.50·(1−recency) + 0.35·frequency + 0.15·monetary + personaΔ`. Both clamped to [0,1]. Bands: high ≥ 0.66 · medium ≥ 0.33 · low.
+  - Signals from REAL fields: recency = days-since-order ÷ personal cadence (cadence = tenure/orders for repeat buyers; a documented 60-day default for 0/1-order customers, since one purchase gives no cadence); frequency = orders/year (saturates at 6/yr); monetary = LTV vs cohort avg (falls back to LTV/₹50k). Optional **trend** enhancer when real order dates are supplied (detail page): latest gap ≥ 1.5× median gap → "buying less often lately".
+  - `reasons[]` cite the actual numbers ("Last order 365d ago vs ~182d typical cadence (2.0× overdue)") so the score is explainable/defensible.
+- **Loader `lib/predict/score-data.ts`:** `getRiskSummary()` scores ALL customers (cohort avg from real data) → counts **At-risk VIPs** (high band ∧ LTV ≥ ₹50k) + **High-intent** (likelihood ≥ 0.66). `cohortAvgLtv()` pure helper shared with the list page.
+- **Surface (all real data, labelled "heuristic estimate"):**
+  - `/customers` table: two new **sortable** columns — Churn risk (colored band badge) + Likely-to-buy (violet meter). Headers sort by churn/likelihood/LTV client-side (`react-hooks/static-components`-safe: `SortHeader` hoisted to module scope).
+  - `/customers` accepts `?risk=high` / `?intent=high` and filters the scored set (the dashboard widget deep-links here).
+  - Dashboard **"Predictive signals"** strip: At-risk VIPs + High-intent cards → deep-link to the filtered list.
+  - Customer detail: **Predicted card** — band badge, churn %, likelihood meter, the `reasons[]` list, + the cohort/trend-aware score.
+- **Optional LLM layer (reuses provider, never invents the number):** `POST /api/predict/rationale` + the "Explain with Loop" button (`components/risk-rationale.tsx`) ask the LLM to *phrase* one sentence from the heuristic's band + reasons. On any failure it returns the deterministic reason text, clearly marked — so it degrades, never fakes. *Needs live verification (NEEDS-HARI-V2).*
+- **Feeds Items 6 & 7** (search by churnBand/likelihood; triggers on high churn) — all in-memory, no migration needed.
+- **Verify on preview:** customer rows show sortable churn/likely columns; dashboard shows the two predictive cards (real counts → needs live-DB verification); a customer's detail shows the Predicted card + "Explain with Loop".
+- Green: tsc clean · lint baseline unchanged (3) · **86 tests (+13)**.
+
 ---
 
 ## Remaining items — status for review
-Built so far on `feat/expansion`: **Item 0 ✅ · Item 1 ✅ · Item 2 ✅**. Not yet built (in order, login last): **3** (add customer) · **4** (CSV import) · **5** (predictive scoring) · **6** (NLP search) · **7** (trigger proposals) · **8** (generative personalization + timing) · **9** (page-aware assistant) · **11** (frontend uplift) · **12** (org/admin) · **13** (landing) · **10** (login gate — last). The Item 2 tag pipeline + (forthcoming) scores are the backbone 5/6/7 read from; all derive in-memory so none block on the migration.
+Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅**. Not yet built: **6** (NLP search — next) · **7** (trigger proposals) · **8** (generative personalization + timing) · **9** (page-aware assistant) · **11** (frontend uplift) · **12** (org/admin) · **13** (landing) · **10** (login gate — last). **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 prioritised first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone 6/7 read from; all derive in-memory so none block on the migration.

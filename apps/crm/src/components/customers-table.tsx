@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { PersonaBadge, ChannelBadge } from "@/components/badges";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -14,8 +15,10 @@ import {
   PaginationEllipsis,
 } from "@/components/ui/pagination";
 import { TagChips } from "@/components/tag-chips";
+import { ChurnBadge, LikelihoodMeter } from "@/components/risk-badges";
 import { inr, relativeDays, cn } from "@/lib/utils";
 import type { Persona, Channel } from "@prisma/client";
+import type { ChurnBand } from "@/lib/predict/score";
 
 export type CustomerRow = {
   id: string;
@@ -27,9 +30,48 @@ export type CustomerRow = {
   lastOrderDate: string | null; // ISO
   preferredChannel: Channel;
   tags: string[]; // derived in-memory (lib/tags/pipeline)
+  churnRisk: number; // 0..1 (lib/predict/score)
+  churnBand: ChurnBand;
+  purchaseLikelihood: number; // 0..1
 };
 
 const PER_PAGE = 25;
+
+type SortKey = "default" | "ltv" | "churn" | "likely";
+type SortState = { key: SortKey; dir: "asc" | "desc" };
+
+/** A sortable column header (hoisted to module scope so it isn't re-created each render). */
+function SortHeader({
+  label,
+  sortKey,
+  sort,
+  onToggle,
+  className,
+}: {
+  label: string;
+  sortKey: Exclude<SortKey, "default">;
+  sort: SortState;
+  onToggle: (key: Exclude<SortKey, "default">) => void;
+  className?: string;
+}) {
+  const active = sort.key === sortKey;
+  const Icon = !active ? ChevronsUpDown : sort.dir === "desc" ? ChevronDown : ChevronUp;
+  return (
+    <TableHead className={className}>
+      <button
+        type="button"
+        onClick={() => onToggle(sortKey)}
+        className={cn(
+          "inline-flex items-center gap-1 hover:text-foreground",
+          active ? "text-foreground" : "text-muted-foreground"
+        )}
+      >
+        {label}
+        <Icon className={cn("h-3.5 w-3.5", !active && "opacity-50")} />
+      </button>
+    </TableHead>
+  );
+}
 
 /** 1 … current-1 current current+1 … total, collapsing with ellipses past 7 pages. */
 function pageList(current: number, total: number): (number | "ellipsis")[] {
@@ -46,13 +88,30 @@ function pageList(current: number, total: number): (number | "ellipsis")[] {
   return out;
 }
 
-/** Customers table with client-side pagination (C5) over the already-loaded set (search/filter stay
- *  server-side via URL params; this component is keyed by them so the page resets on a new search). */
+/** Customers table with client-side pagination (C5) + sortable score columns (Item 5). Search/filter
+ *  stay server-side via URL params; this component is keyed by them so the page resets on a new search. */
 export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
   const [page, setPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(customers.length / PER_PAGE));
+  const [sort, setSort] = useState<SortState>({ key: "default", dir: "desc" });
+
+  const sorted = useMemo(() => {
+    if (sort.key === "default") return customers;
+    const val = (c: CustomerRow) =>
+      sort.key === "ltv" ? c.ltv : sort.key === "churn" ? c.churnRisk : c.purchaseLikelihood;
+    const dir = sort.dir === "asc" ? 1 : -1;
+    return [...customers].sort((a, b) => (val(a) - val(b)) * dir);
+  }, [customers, sort]);
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
   const safePage = Math.min(page, totalPages);
-  const rows = customers.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+  const rows = sorted.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+
+  function toggleSort(key: Exclude<SortKey, "default">) {
+    setPage(1);
+    setSort((s) =>
+      s.key === key ? { key, dir: s.dir === "desc" ? "asc" : "desc" } : { key, dir: "desc" }
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -62,9 +121,11 @@ export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
             <TableRow>
               <TableHead>Customer</TableHead>
               <TableHead>Persona</TableHead>
-              <TableHead className="text-right">LTV</TableHead>
+              <SortHeader label="LTV" sortKey="ltv" sort={sort} onToggle={toggleSort} className="text-right" />
               <TableHead className="text-right">Orders</TableHead>
               <TableHead>Last order</TableHead>
+              <SortHeader label="Churn risk" sortKey="churn" sort={sort} onToggle={toggleSort} />
+              <SortHeader label="Likely to buy" sortKey="likely" sort={sort} onToggle={toggleSort} />
               <TableHead>Prefers</TableHead>
             </TableRow>
           </TableHeader>
@@ -89,13 +150,19 @@ export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
                   {relativeDays(c.lastOrderDate ? new Date(c.lastOrderDate) : null)}
                 </TableCell>
                 <TableCell>
+                  <ChurnBadge band={c.churnBand} score={c.churnRisk} />
+                </TableCell>
+                <TableCell>
+                  <LikelihoodMeter value={c.purchaseLikelihood} />
+                </TableCell>
+                <TableCell>
                   <ChannelBadge channel={c.preferredChannel} />
                 </TableCell>
               </TableRow>
             ))}
             {customers.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-16 text-center text-muted-foreground">
+                <TableCell colSpan={8} className="py-16 text-center text-muted-foreground">
                   No customers match those filters.
                 </TableCell>
               </TableRow>

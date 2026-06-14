@@ -5,6 +5,8 @@ import { PageHint } from "@/components/page-hint";
 import { CustomersFilter } from "@/components/customers-filter";
 import { CustomersTable } from "@/components/customers-table";
 import { deriveTags } from "@/lib/tags/pipeline";
+import { scoreCustomer, PURCHASE_HIGH } from "@/lib/predict/score";
+import { cohortAvgLtv } from "@/lib/predict/score-data";
 import { PERSONAS } from "@/lib/display";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +14,9 @@ export const dynamic = "force-dynamic";
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; persona?: string }>;
+  searchParams: Promise<{ q?: string; persona?: string; risk?: string; intent?: string }>;
 }) {
-  const { q, persona } = await searchParams;
+  const { q, persona, risk, intent } = await searchParams;
 
   const where: Prisma.CustomerWhereInput = {};
   if (persona && (PERSONAS as string[]).includes(persona)) {
@@ -33,13 +35,27 @@ export default async function CustomersPage({
     take: 500,
   });
 
+  // Predictive scores (Item 5) are derived in-memory from real fields, vs the loaded set's cohort avg.
+  const avg = cohortAvgLtv(customers);
+  let scored = customers.map((c) => ({ c, s: scoreCustomer(c, { cohortAvgLtv: avg }) }));
+
+  // Predictive filters surfaced from the dashboard widget — applied over the scored set.
+  if (risk === "high") scored = scored.filter((x) => x.s.churnBand === "high");
+  if (intent === "high") scored = scored.filter((x) => x.s.purchaseLikelihood >= PURCHASE_HIGH);
+
+  const filterNote = [
+    risk === "high" ? "at high churn risk" : null,
+    intent === "high" ? "high-intent (likely to buy)" : null,
+    persona || q ? "matching your filters" : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <div>
       <PageHeader
         title="Customers"
-        description={`${customers.length} StyleArc customers${
-          persona || q ? " matching your filters" : ""
-        }, sorted by lifetime value.`}
+        description={`${scored.length} StyleArc customers${filterNote ? ` ${filterNote}` : ""}, sorted by lifetime value.`}
       >
         <CustomersFilter />
       </PageHeader>
@@ -48,11 +64,12 @@ export default async function CustomersPage({
         <div className="mb-4">
           <PageHint pageKey="customers">
             Tip: filter to a segment, then head to <strong>Loop</strong> or <strong>New campaign</strong> to act on it.
+            Churn risk &amp; purchase likelihood are heuristic estimates from each customer&apos;s real RFM signals.
           </PageHint>
         </div>
         <CustomersTable
-          key={`${q ?? ""}|${persona ?? ""}`}
-          customers={customers.map((c) => ({
+          key={`${q ?? ""}|${persona ?? ""}|${risk ?? ""}|${intent ?? ""}`}
+          customers={scored.map(({ c, s }) => ({
             id: c.id,
             name: c.name,
             email: c.email,
@@ -62,6 +79,9 @@ export default async function CustomersPage({
             lastOrderDate: c.lastOrderDate ? c.lastOrderDate.toISOString() : null,
             preferredChannel: c.preferredChannel,
             tags: deriveTags(c), // derived in-memory — no DB column needed
+            churnRisk: s.churnRisk,
+            churnBand: s.churnBand,
+            purchaseLikelihood: s.purchaseLikelihood,
           }))}
         />
       </div>

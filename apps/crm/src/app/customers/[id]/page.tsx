@@ -6,6 +6,9 @@ import { PageHeader } from "@/components/page-header";
 import { PersonaBadge, ChannelBadge } from "@/components/badges";
 import { CustomerTagsEditor } from "@/components/customer-tags-editor";
 import { deriveTags, mergeTags } from "@/lib/tags/pipeline";
+import { scoreCustomer } from "@/lib/predict/score";
+import { ChurnBadge, LikelihoodMeter } from "@/components/risk-badges";
+import { RiskRationale } from "@/components/risk-rationale";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -42,6 +45,14 @@ export default async function CustomerDetailPage({
   });
 
   if (!customer) notFound();
+
+  // Predictive score (Item 5) — heuristic RFM over this customer's real fields, vs the cohort avg LTV.
+  // Real order timestamps enable the trend ("buying less often lately") signal here.
+  const avgAgg = await prisma.customer.aggregate({ _avg: { ltv: true } });
+  const score = scoreCustomer(
+    { ...customer, orderDates: customer.orders.map((o) => o.createdAt) },
+    { cohortAvgLtv: Math.round(avgAgg._avg.ltv ?? 0) }
+  );
 
   // Manual tags live in Customer.tags (additive migration). Read them guarded — if the column isn't
   // applied yet, fall back to none. Derived tags always compute in-memory.
@@ -82,6 +93,45 @@ export default async function CustomerDetailPage({
             value={inr(customer.totalOrders ? customer.ltv / customer.totalOrders : 0)}
           />
         </div>
+
+        <Card>
+          <CardContent className="space-y-3 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                Predicted · heuristic estimate
+              </div>
+              <ChurnBadge band={score.churnBand} score={score.churnRisk} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <div>
+                <span className="text-muted-foreground">Churn risk </span>
+                <span className="font-medium tabular-nums">{Math.round(score.churnRisk * 100)}%</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground">Likely to buy</span>
+                <LikelihoodMeter value={score.purchaseLikelihood} />
+              </div>
+            </div>
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              {score.reasons.map((r, i) => (
+                <li key={i} className="flex gap-2">
+                  <span className="text-primary">•</span>
+                  <span>{r}</span>
+                </li>
+              ))}
+            </ul>
+            <RiskRationale
+              name={customer.name}
+              churnBand={score.churnBand}
+              purchaseLikelihood={score.purchaseLikelihood}
+              reasons={score.reasons}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              RFM heuristic from this customer&apos;s real orders &amp; value — a transparent estimate, not a
+              trained model.
+            </p>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardContent className="space-y-3 p-5">

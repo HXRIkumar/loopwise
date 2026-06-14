@@ -1,5 +1,14 @@
 import Link from "next/link";
-import { Users, IndianRupee, MoonStar, ShoppingBag, ArrowRight, Sparkles } from "lucide-react";
+import {
+  Users,
+  IndianRupee,
+  MoonStar,
+  ShoppingBag,
+  ArrowRight,
+  Sparkles,
+  AlertTriangle,
+  TrendingUp,
+} from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { CapabilityHero } from "@/components/capability-hero";
@@ -11,6 +20,7 @@ import { PERSONA_LABEL, PERSONAS } from "@/lib/display";
 import { inr } from "@/lib/utils";
 import { getOpportunities } from "@/lib/opportunities-data";
 import { selectDashboardOpportunities } from "@/lib/opportunities";
+import { getRiskSummary } from "@/lib/predict/score-data";
 import { getDeliveryActivity } from "@/lib/activity-data";
 
 export const dynamic = "force-dynamic";
@@ -41,12 +51,13 @@ function Kpi({
 }
 
 export default async function DashboardPage() {
-  const [total, agg, dormant, personaCounts, opportunities, activity] = await Promise.all([
+  const [total, agg, dormant, personaCounts, opportunities, risk, activity] = await Promise.all([
     prisma.customer.count(),
     prisma.customer.aggregate({ _sum: { ltv: true, totalOrders: true } }),
     prisma.customer.count({ where: { persona: "DORMANT" } }),
     prisma.customer.groupBy({ by: ["persona"], _count: true, _sum: { ltv: true } }),
     getOpportunities().catch(() => []),
+    getRiskSummary().catch(() => null),
     getDeliveryActivity().catch(() => []),
   ]);
 
@@ -116,6 +127,50 @@ export default async function DashboardPage() {
             hint="win-back candidates"
           />
         </div>
+
+        {/* Item 5: predictive signals — heuristic RFM scores over real customers. Each card deep-links
+            to the matching /customers view. Counts are estimates from real data, not a trained model. */}
+        {risk && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <Sparkles className="h-4 w-4 text-primary" />
+              Predictive signals
+              <span className="text-xs font-normal text-muted-foreground">
+                heuristic estimates from real RFM data
+              </span>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Link href="/customers?risk=high" className="group">
+                <Card className="border-destructive/20 transition-colors group-hover:border-destructive/40">
+                  <CardContent className="flex items-center gap-4 p-5">
+                    <div className="rounded-lg bg-destructive/10 p-2.5 text-destructive">
+                      <AlertTriangle className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-2xl font-semibold tabular-nums">{risk.atRiskVips}</div>
+                      <div className="text-sm text-muted-foreground">At-risk VIPs</div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                  </CardContent>
+                </Card>
+              </Link>
+              <Link href="/customers?intent=high" className="group">
+                <Card className="border-primary/20 transition-colors group-hover:border-primary/40">
+                  <CardContent className="flex items-center gap-4 p-5">
+                    <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
+                      <TrendingUp className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-2xl font-semibold tabular-nums">{risk.highIntent}</div>
+                      <div className="text-sm text-muted-foreground">High-intent customers</div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                  </CardContent>
+                </Card>
+              </Link>
+            </div>
+          </div>
+        )}
 
         <Card>
           <CardContent className="p-4 sm:p-6">
