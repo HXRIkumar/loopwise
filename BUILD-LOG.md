@@ -202,3 +202,13 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 **Verify on preview:** on desktop, moving the pointer gives a subtle violet sheen on the hero + learnings card only; no glow on touch/reduced-motion; no pointer-event trapping over the buttons/links inside.
 
 **Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass.
+
+## Part C3 — activity calendar (violet, real data) ✅
+- `lib/activity-data.ts`: `getDeliveryActivity()` aggregates **real communications per day** over the last 365 days into `{date,count}[]` (no fabricated data).
+- Re-themed `git-hub-calendar.tsx` (violet scale done in prep) — removed its self-border so it sits inside the app Card; `w-max` root so it scrolls horizontally on mobile.
+- **Dashboard:** new **"Delivery activity"** Card wrapping `<GitHubCalendar data={activity}/>` in `overflow-x-auto`. Fed via the dashboard `Promise.all` with `.catch(() => [])` (empty quiet grid if the DB hiccups).
+- **Metric note:** counts are real comm volume; the fixed color buckets saturate on heavy fire-days (dark cells on active days, light otherwise) — honest heatmap behaviour; the tooltip shows the true count. *(needs live-DB verification — confirm the per-day counts against production.)*
+
+**Verify on preview:** dashboard shows a violet year heatmap of delivery cadence; scrolls on mobile (390px); "Less/More" legend reads violet.
+
+**Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass.

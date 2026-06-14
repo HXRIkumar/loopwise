@@ -6,10 +6,12 @@ import { CapabilityHero } from "@/components/capability-hero";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { PageHint } from "@/components/page-hint";
 import { Card, CardContent } from "@/components/ui/card";
+import { GitHubCalendar } from "@/components/ui/git-hub-calendar";
 import { PERSONA_LABEL, PERSONAS } from "@/lib/display";
 import { inr } from "@/lib/utils";
 import { getOpportunities } from "@/lib/opportunities-data";
 import { selectDashboardOpportunities } from "@/lib/opportunities";
+import { getDeliveryActivity } from "@/lib/activity-data";
 
 export const dynamic = "force-dynamic";
 
@@ -39,12 +41,13 @@ function Kpi({
 }
 
 export default async function DashboardPage() {
-  const [total, agg, dormant, personaCounts, opportunities] = await Promise.all([
+  const [total, agg, dormant, personaCounts, opportunities, activity] = await Promise.all([
     prisma.customer.count(),
     prisma.customer.aggregate({ _sum: { ltv: true, totalOrders: true } }),
     prisma.customer.count({ where: { persona: "DORMANT" } }),
     prisma.customer.groupBy({ by: ["persona"], _count: true, _sum: { ltv: true } }),
     getOpportunities().catch(() => []),
+    getDeliveryActivity().catch(() => []),
   ]);
 
   const totalLtv = agg._sum.ltv ?? 0;
@@ -151,6 +154,17 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
+        {/* C3: real Loop delivery cadence — communications/day over the last year (violet heatmap) */}
+        <Card>
+          <CardContent className="p-4 sm:p-6">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              Delivery activity
+            </h2>
+            <div className="overflow-x-auto">
+              <GitHubCalendar data={activity} />
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
