@@ -7,7 +7,7 @@ import { SmartSearch } from "@/components/smart-search";
 import { deriveTags } from "@/lib/tags/pipeline";
 import { loadCustomers } from "@/lib/customers/load";
 import { getSession } from "@/lib/session";
-import { getScope, scopeFilter } from "@/lib/scope";
+import { getDataScope, scopeFilter } from "@/lib/scope";
 import { PERSONAS } from "@/lib/display";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export default async function CustomersPage({
   searchParams: Promise<{ q?: string; persona?: string; add?: string; search?: string }>;
 }) {
   const { q, persona, add, search } = await searchParams;
-  const scope = getScope(await getSession());
+  const scope = getDataScope(await getSession());
 
   const where: Prisma.CustomerWhereInput = {};
   if (persona && (PERSONAS as string[]).includes(persona)) {
@@ -31,7 +31,7 @@ export default async function CustomersPage({
     ];
   }
 
-  // Load (with branch when migrated) then apply the session scope — marketer sees only their branch.
+  // Load then apply the session data scope (admin = all; employee = own once ownership lands, Part C).
   const loaded = await loadCustomers(where, 500);
   const customers = scopeFilter(scope, loaded);
 
@@ -39,20 +39,20 @@ export default async function CustomersPage({
     <div>
       <PageHeader
         title="Customers"
-        description={`${customers.length} ${scope.role === "marketer" ? scope.label + " " : ""}customers${
+        description={`${customers.length} ${scope.isAdmin ? "" : "of your "}customers${
           persona || q ? " matching your filters" : ""
         }, sorted by lifetime value.`}
       >
         <div className="flex flex-wrap items-center gap-2">
           <CustomersFilter />
-          <CustomersActions defaultBranch={scope.branch ?? undefined} autoOpenAdd={add === "1"} />
+          <CustomersActions autoOpenAdd={add === "1"} />
         </div>
       </PageHeader>
 
       <div className="space-y-4 p-4 sm:p-8">
         <SmartSearch initialQuery={search}>
           <CustomersTable
-            key={`${q ?? ""}|${persona ?? ""}|${scope.branch ?? "all"}`}
+            key={`${q ?? ""}|${persona ?? ""}|${scope.userId ?? "anon"}`}
             customers={customers.map((c) => ({
               id: c.id,
               name: c.name,

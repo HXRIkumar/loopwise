@@ -1,32 +1,26 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { SESSION_COOKIE } from "@/lib/auth";
+import { SESSION_COOKIE, verifySession, isPublicPath } from "@/lib/auth";
 
 /**
- * Login gate (Item 10) — a SESSION/PRESENTATION gate, not a credential store. Unauthenticated page
- * requests are redirected to /login; once a session cookie is set (POST /api/auth/login), pages work
- * unchanged.
+ * Real auth gate (Part B). Unauthenticated PAGE requests are redirected to /login; a valid jose-signed
+ * JWT cookie (set by POST /api/auth/login) lets them through. Runs in the Edge runtime — jose verifies
+ * there (no bcrypt/prisma in this path).
  *
- * IMPORTANT: this gates PAGES only. The matcher excludes /api/* on purpose — the channel service
- * posts delivery receipts to /api/receipts WITHOUT a browser session, and gating that would break the
- * idempotent receipt loop (the centerpiece). OG images and static assets are excluded too.
+ * SAFETY-CRITICAL: this gates PAGES only. The matcher excludes /api/* (and isPublicPath double-guards
+ * it) so the channel service can POST delivery receipts to /api/receipts WITHOUT a browser session —
+ * gating it would break the idempotent fire→receipts loop. OG images + static assets are excluded too.
  */
-const PUBLIC_PAGES = ["/login", "/landing"];
-
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (isPublicPath(pathname)) return NextResponse.next();
 
-  // Public pages render without a session (the matcher already excludes /api, _next, OG, and assets).
-  if (PUBLIC_PAGES.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
-    return NextResponse.next();
-  }
-
-  if (req.cookies.get(SESSION_COOKIE)?.value) return NextResponse.next();
+  const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (session) return NextResponse.next();
 
   const url = req.nextUrl.clone();
   url.pathname = "/login";
-  // remember where they were headed (sanitized on the login side) so we can return them there
-  url.searchParams.set("next", pathname);
+  url.searchParams.set("next", pathname); // sanitized on the login side
   return NextResponse.redirect(url);
 }
 

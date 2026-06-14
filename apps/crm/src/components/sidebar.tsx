@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, Users, Send, BarChart3, Sparkles, Image as ImageIcon, Menu, X, LogOut, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BuiltBy } from "@/components/built-by";
-import { getScope } from "@/lib/scope";
+import { getDataScope } from "@/lib/scope";
 import type { Session } from "@/lib/auth";
 
 const NAV = [
@@ -61,15 +61,17 @@ function Brand() {
 }
 
 function ScopeBadge({ session }: { session: Session | null }) {
-  const scope = getScope(session);
+  const scope = getDataScope(session);
   return (
     <div className="mx-3 mb-2 flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
-      <div className={cn("rounded-md p-1.5", scope.role === "admin" ? "bg-primary/10 text-primary" : "bg-muted text-foreground/70")}>
-        {scope.role === "admin" ? <Building2 className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}
+      <div className={cn("rounded-md p-1.5", scope.isAdmin ? "bg-primary/10 text-primary" : "bg-muted text-foreground/70")}>
+        {scope.isAdmin ? <Building2 className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}
       </div>
       <div className="min-w-0 leading-tight">
-        <div className="text-xs font-medium capitalize">{scope.role}</div>
-        <div className="truncate text-[11px] text-muted-foreground">{scope.label}</div>
+        <div className="truncate text-xs font-medium">{session?.name ?? "Not signed in"}</div>
+        <div className="truncate text-[11px] text-muted-foreground">
+          {scope.isAdmin ? "Admin · all data" : "Employee · my data"}
+        </div>
       </div>
     </div>
   );
@@ -135,7 +137,7 @@ function Footer() {
 export function Sidebar({ session }: { session: Session | null }) {
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const isAdmin = getScope(session).role === "admin";
+  const isAdmin = getDataScope(session).isAdmin;
 
   // Mobile drawer: lock body scroll, focus the close button, and close on Escape while open.
   useEffect(() => {

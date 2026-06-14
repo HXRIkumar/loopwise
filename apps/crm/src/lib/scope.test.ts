@@ -1,48 +1,40 @@
 import { describe, it, expect } from "vitest";
-import { getScope, scopeFilter } from "./scope";
-import { branchOf } from "./branch";
+import { getDataScope, scopeFilter } from "./scope";
+import type { Session } from "./auth";
 
-describe("getScope", () => {
+const admin: Session = { userId: "a1", email: "admin@loop.test", name: "Admin", role: "ADMIN" };
+const emp: Session = { userId: "e1", email: "emp@loop.test", name: "Emp", role: "EMPLOYEE" };
+
+describe("getDataScope", () => {
   it("admin sees everything", () => {
-    const s = getScope({ role: "admin" });
-    expect(s.role).toBe("admin");
-    expect(s.branch).toBeNull();
-    expect(s.matches({ id: "x", branch: "Kolkata" })).toBe(true);
-    expect(s.matches({ id: "y", branch: null })).toBe(true);
-    expect(s.label).toMatch(/all/i);
+    const s = getDataScope(admin);
+    expect(s.isAdmin).toBe(true);
+    expect(s.role).toBe("ADMIN");
+    expect(s.matches({ ownerId: "anyone" })).toBe(true);
   });
 
-  it("a marketer matches only their branch (persisted column)", () => {
-    const s = getScope({ role: "marketer", branch: "Kolkata" });
-    expect(s.matches({ id: "a", branch: "Kolkata" })).toBe(true);
-    expect(s.matches({ id: "b", branch: "Mumbai" })).toBe(false);
-    expect(s.label).toBe("Kolkata branch");
+  it("employee is not admin and carries their userId (Part C narrows to own data)", () => {
+    const s = getDataScope(emp);
+    expect(s.isAdmin).toBe(false);
+    expect(s.role).toBe("EMPLOYEE");
+    expect(s.userId).toBe("e1");
   });
 
-  it("a marketer matches by DERIVED branch when the column is null (pre-backfill)", () => {
-    // pick an id and target its derived branch so the assertion is deterministic
-    const id = "cust_derived_42";
-    const derived = branchOf(id);
-    expect(getScope({ role: "marketer", branch: derived }).matches({ id, branch: null })).toBe(true);
-    const other = derived === "Mumbai" ? "Delhi" : "Mumbai";
-    expect(getScope({ role: "marketer", branch: other }).matches({ id, branch: null })).toBe(false);
-  });
-
-  it("a null/invalid session defaults to admin (see-all) — non-breaking", () => {
-    expect(getScope(null).role).toBe("admin");
-    expect(getScope(null).matches({ id: "z" })).toBe(true);
+  it("no session sees nothing (safe default)", () => {
+    const s = getDataScope(null);
+    expect(s.isAdmin).toBe(false);
+    expect(s.role).toBeNull();
+    expect(s.matches({ ownerId: "x" })).toBe(false);
   });
 });
 
 describe("scopeFilter", () => {
-  const rows = [
-    { id: "1", branch: "Kolkata" },
-    { id: "2", branch: "Mumbai" },
-    { id: "3", branch: "Kolkata" },
-  ];
-  it("returns all rows for admin, only the branch's rows for a marketer", () => {
-    expect(scopeFilter(getScope({ role: "admin" }), rows)).toHaveLength(3);
-    const kol = scopeFilter(getScope({ role: "marketer", branch: "Kolkata" }), rows);
-    expect(kol.map((r) => r.id)).toEqual(["1", "3"]);
+  it("admin keeps all owned rows", () => {
+    const rows = [{ ownerId: "x" }, { ownerId: "y" }];
+    expect(scopeFilter(getDataScope(admin), rows)).toHaveLength(2);
+  });
+
+  it("no session keeps none", () => {
+    expect(scopeFilter(getDataScope(null), [{ ownerId: "x" }])).toHaveLength(0);
   });
 });

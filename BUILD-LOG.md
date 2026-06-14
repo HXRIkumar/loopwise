@@ -209,3 +209,23 @@ New branch `feat/auth` (off `feat/expansion` `56adb65`); **not merged**; `main`/
 - **Fix:** the controlled `<Dialog open onOpenChange>` is now opened by a **direct `<Button onClick={() => setOpen(true)}>`** (no `asChild`/`Slot` dependency — clicking always sets state), and a **deferred effect** opens it on the `?add=1` deep-link (fires on soft-nav too; timer-deferred → hooks-lint-safe). Applied to **Add customer** + **Import** (`customers-actions.tsx`) and **Save-as-segment** (`save-segment-dialog.tsx`) since all three shared the same pattern.
 - **Verify on preview:** `/customers` → click **Add customer** → the form opens; fill name/email/phone → submit creates the row (table refreshes). The assistant's **Add customer** button opens the form too (from any page, including while already on `/customers`). Import + Save-as-segment dialogs also open.
 - Green: tsc clean · lint baseline unchanged (3) · 148 tests · `next build` passes.
+
+## Part B — Real authentication ✅ (⏸ STOP-AND-VERIFY before Part C/D)
+- **Chosen approach (documented):** email + password via **bcryptjs** hashing + a **jose-signed JWT in an httpOnly cookie** (the plan's sanctioned simpler alternative — most reliable on Next 16 + integrates with the existing Edge middleware; no NextAuth Next-16 compat risk). Passwords are hashed, never stored/logged in plaintext.
+- **Model:** `User { id, email (unique), passwordHash, name, role ADMIN|EMPLOYEE, createdAt }` + `UserRole` enum. Migration `20260615120000_add_user_auth` (additive new table). `scripts/seed-users.ts` upserts 1 admin + 3 employees (bcrypt-hashed; prints nothing sensitive).
+- **`lib/auth.ts` (Edge-safe — jose only, no bcrypt/prisma):** `signSession`/`verifySession` (HS256, `AUTH_SECRET`, 7-day exp), `Session = {userId,email,name,role}`, and the **safety-critical pure `isPublicPath`** (`/api/*` always public). `lib/session.ts` reads the cookie server-side. Unit tests (7): `isPublicPath` (receipts public), `isRole`, and a **JWT sign→verify round-trip** (+ tamper + missing-secret → null, never throws).
+- **`/login`:** real `<form>` with `autocomplete="email"`/`current-password` + `name`/`type` so the browser's own password manager offers to fill (the real version of "auto-filled password"). `POST /api/auth/login` looks up the user, **bcrypt-compares**, signs the session, sets the httpOnly cookie; bad creds → generic 401 (no enumeration). **"Continue with Google"** shows **disabled** with a "configure GOOGLE_CLIENT_ID" tooltip (optional bonus; email+password fully works without it). **Sign out** clears the cookie → `/login`.
+- **Middleware:** verifies the JWT (Edge) and redirects unauthenticated PAGE requests to `/login?next=…`. **`/api/receipts` + channel callbacks stay UNAUTHENTICATED** (matcher excludes `/api` AND `isPublicPath` double-guards it) — the fire→receipts loop is unaffected.
+- **`getDataScope` (single source of truth, server-enforced):** replaced the old branch `getScope`; ADMIN → all, EMPLOYEE → own (Part B is auth-only, so employees temporarily see all; **Part C** adds `Customer.ownerId` + narrows the predicate/where). `/admin` is now gated by `isAdmin` (server redirect); sidebar shows the signed-in user + role and the Admin nav only for admins.
+- **Owner actions + demo creds** in NEEDS-HARI-V2.md (set `AUTH_SECRET`, run migrate + `seed-users.ts`).
+- Green: tsc clean · lint baseline unchanged (3) · **155 tests (+7: isPublicPath, isRole, JWT sign→verify round-trip)** · `next build` passes (login, auth routes, middleware compile).
+
+### ⏸ STOP-AND-VERIFY GATE — please verify on the preview before I continue to Part C/D
+0. First (one-time): set `AUTH_SECRET`, run `npm run db:migrate:prod`, run `seed-users.ts` (NEEDS-HARI-V2).
+1. Visit any page logged-out → you're redirected to **/login**.
+2. **Log in as admin** (`admin@loop.test` / `loop-admin-2026`) in one window → reaches the app; the sidebar shows "Avni Sharma · Admin · all data" and the **Admin** nav link is visible.
+3. **Log in as an employee** (`rahul@loop.test` / `loop-rahul-2026`) in a separate/incognito window → reaches the app; sidebar shows the employee; **no Admin link**, and visiting `/admin` directly **redirects to `/`** (server-enforced).
+4. **Bad password** is rejected with "Invalid email or password."
+5. **Sign out** (sidebar) → back to `/login`; protected pages redirect to `/login`.
+6. **Fire a campaign** (approve → fire) and confirm the **receipts loop still advances** the funnel — `/api/receipts` is not gated.
+> If anything about auth is shaky, tell me and I'll fix it before layering Part C/D. (Data is NOT yet per-employee scoped — that's Part C.)

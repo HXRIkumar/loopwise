@@ -1,40 +1,43 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { SESSION_COOKIE, encodeSession, type Session } from "@/lib/auth";
-import { BRANCHES } from "@/lib/branch";
+import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/prisma";
+import { signSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/auth";
 
-// Role + branch session gate (Part 3): the user picks Admin (sees all) or Marketer + a branch (scoped
-// to that branch). "Continue with Google" is a styled session entry — still picks role/branch; no real
-// OAuth, no password store. Documented as role/session scoping over one dataset, not authentication.
+// Real email+password login (Part B). Looks up the user, bcrypt-compares the password, and on success
+// sets a jose-signed httpOnly session cookie carrying userId + role. Passwords are NEVER logged. Bad
+// credentials → 401 with a generic message (no user enumeration).
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const Body = z.object({
-  role: z.enum(["admin", "marketer"]),
-  branch: z.enum(BRANCHES).optional(),
-  method: z.enum(["email", "google"]).optional(),
-  email: z.string().email().optional(),
-});
-const WEEK = 60 * 60 * 24 * 7;
+const Body = z.object({ email: z.string().trim().email().max(160), password: z.string().min(1).max(200) });
 
 export async function POST(req: Request) {
-  const parsed = Body.safeParse(await req.json().catch(() => ({})));
-  if (!parsed.success) return NextResponse.json({ error: "invalid login" }, { status: 400 });
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Enter a valid email and password." }, { status: 400 });
 
-  const { role, branch } = parsed.data;
-  if (role === "marketer" && !branch) {
-    return NextResponse.json({ error: "pick a branch to continue as a marketer" }, { status: 400 });
+  const email = parsed.data.email.toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email } });
+  // Always run a compare-ish path; reject with one generic message either way.
+  const ok = user ? await bcrypt.compare(parsed.data.password, user.passwordHash) : false;
+  if (!user || !ok) {
+    return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
   }
-  const session: Session = role === "marketer" ? { role, branch: branch! } : { role: "admin" };
 
-  const jar = await cookies();
-  jar.set(SESSION_COOKIE, encodeSession(session), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: WEEK,
-    secure: process.env.NODE_ENV === "production",
-  });
-  return NextResponse.json({ ok: true, session });
+  try {
+    const token = await signSession({ userId: user.id, email: user.email, name: user.name, role: user.role });
+    const jar = await cookies();
+    jar.set(SESSION_COOKIE, token, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: SESSION_MAX_AGE,
+      secure: process.env.NODE_ENV === "production",
+    });
+    return NextResponse.json({ ok: true, role: user.role });
+  } catch {
+    // AUTH_SECRET unset (see NEEDS-HARI-V2) — don't leak details.
+    return NextResponse.json({ error: "Auth is not fully configured yet — set AUTH_SECRET." }, { status: 500 });
+  }
 }

@@ -6,7 +6,7 @@ import { scoreCustomer } from "@/lib/predict/score";
 import { cohortAvgLtv } from "@/lib/predict/score-data";
 import { loadCustomers } from "@/lib/customers/load";
 import { getSession } from "@/lib/session";
-import { getScope, scopeFilter } from "@/lib/scope";
+import { getDataScope, scopeFilter } from "@/lib/scope";
 import {
   applySearchFilter,
   describeSearchFilter,
@@ -69,9 +69,9 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "invalid query" }, { status: 400 });
   const query = parsed.data.query;
 
-  // Real customers, scoped to the session's branch (marketer) or all (admin) — then in-memory
-  // tags & scores. loadCustomers reads branch when migrated, else derives it.
-  const scope = getScope(await getSession());
+  // Real customers, scoped to the session (admin = all; employee = own, once ownership lands in Part C),
+  // then in-memory tags & scores.
+  const scope = getDataScope(await getSession());
   const customers = scopeFilter(scope, await loadCustomers({}));
   const avg = cohortAvgLtv(customers);
   const now = Date.now();

@@ -14,7 +14,7 @@ import { getTriggers } from "@/lib/triggers/rules-data";
 import { getDeliveryActivity } from "@/lib/activity-data";
 import { loadCustomers } from "@/lib/customers/load";
 import { getSession } from "@/lib/session";
-import { getScope, scopeFilter } from "@/lib/scope";
+import { getDataScope, scopeFilter } from "@/lib/scope";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,7 @@ function Kpi({
 }
 
 export default async function DashboardPage() {
-  const scope = getScope(await getSession());
+  const scope = getDataScope(await getSession());
   const [scopedCustomers, opportunities, triggers, activity] = await Promise.all([
     loadCustomers({}).then((all) => scopeFilter(scope, all)),
     getOpportunities().catch(() => []),
@@ -52,8 +52,8 @@ export default async function DashboardPage() {
     getDeliveryActivity().catch(() => []),
   ]);
 
-  // Customer KPIs are scoped to the session's branch (admin → all) — computed in memory over the
-  // scoped set. (Opportunities/triggers and delivery activity remain global for now — documented.)
+  // Customer KPIs are scoped to the session (admin → all; employee → own, once ownership lands in
+  // Part C) — computed in memory. (Opportunities/triggers + delivery activity remain global for now.)
   const total = scopedCustomers.length;
   const totalLtv = scopedCustomers.reduce((s, c) => s + c.ltv, 0);
   const totalOrders = scopedCustomers.reduce((s, c) => s + c.totalOrders, 0);
