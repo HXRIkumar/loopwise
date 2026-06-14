@@ -95,7 +95,14 @@ Two grounded, transparent enhancements (both reuse existing systems — no fork,
 - **Verify on preview:** sidebar shows the Marketer|Admin toggle; `/admin` shows real per-branch rollups + totals. *Counts/revenue reflect live data → needs live-DB verification.*
 - Green: tsc clean · lint baseline unchanged (3) · **118 tests (+4)**.
 
+## Item 13 — Marketing / landing page ✅
+- **`/landing`** — a standalone, on-brand page: logo + tagline **"Close the marketing loop"**, a grounded value prop, four real feature highlights (understand & predict · propose don't auto-send · personalize · attribute & learn), and **"Launch app"** → `/` (once the login gate lands it routes through `/login`). Reuses `Card`/`Button`; one violet palette; responsive 390px.
+- **Route-group restructure (enables standalone marketing/auth pages):** moved the app routes into `src/app/(app)/` with a new `(app)/layout.tsx` holding the **app shell** (sidebar + floating assistant + toasts + page-hint provider). The **root `layout.tsx` is now minimal** (html/body + the shared `AppBackground` + metadata), so `/landing` (and the upcoming `/login`) render standalone on the same background **without the sidebar**. Route groups don't change URLs — `(app)/page.tsx` is still `/`, every existing path is unchanged.
+- **Verified with a real `next build`** (not just tsc): all routes compile — `/` dynamic under `(app)`, `/landing` static & standalone, every API route intact.
+- **Verify on preview:** `/landing` renders full-screen (no sidebar) on the violet background; "Launch app" enters the dashboard; existing pages unchanged.
+- Green: tsc clean · lint baseline unchanged (3) · 118 tests · **`next build` passes**.
+
 ---
 
 ## Remaining items — status for review
-Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅ · 12 ✅**. Not yet built: **13** (landing — next) · **11** (frontend uplift) · **10** (login gate — last). **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.
+Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅ · 12 ✅ · 13 ✅**. Not yet built: **11** (frontend uplift — next) · **10** (login gate — last). *(Items 3 & 4 — add/import customers — remain deferred per the owner's revised AI-first order.)* **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.
