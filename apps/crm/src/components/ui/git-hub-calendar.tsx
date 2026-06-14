@@ -13,7 +13,7 @@ interface GitHubCalendarProps {
 }
 
 // RE-THEMED: GitHub greens → Loop violet scale (light → brand). Foreign green palette rejected.
-const VIOLET_SCALE = ["#f3f0ff", "#ddd6fe", "#c4b5fd", "#a78bfa", "#7c3aed"];
+export const VIOLET_SCALE = ["#f3f0ff", "#ddd6fe", "#c4b5fd", "#a78bfa", "#7c3aed"];
 
 const GitHubCalendar = ({ data, colors = VIOLET_SCALE }: GitHubCalendarProps) => {
   const today = new Date();
