@@ -247,3 +247,16 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 **Verify on preview:** after the Render free-tier sleeps, the first fire may 503 → the retry notice appears (not a red error); "Fire again" succeeds once the service is warm. Non-cold-start failures (e.g. not approved) still show the normal message.
 
 **Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass.
+
+## Real assets wired (logo + Content Studio images) ✅
+- **Content Studio images:** all 6 manifest filenames in `lib/content-studio/library.ts` **exactly match** the files in `public/content-studio/` (winback-vip-01, highspender-01, new-2nd-purchase-01, festive-01, discount-01, dormant-rcs-01 .png) — no mismatch. No code change needed: `LibraryImageProvider` returns `/content-studio/<file>` and `CreativeThumb` now renders the real images (the onError placeholder only shows if a file is missing); "Show another" rotates the full library.
+- **Logo (`public/logo.png`):**
+  - `sidebar.tsx` `LogoMark` now uses `/logo.png` (keeps the "Loop" text + the ∞ missing-file fallback) — desktop sidebar, mobile top bar, and drawer.
+  - **Favicon:** `metadata.icons = { icon/shortcut/apple: "/logo.png" }` in `app/layout.tsx` → the browser tab shows the Loop mark.
+  - **Link previews:** `app/opengraph-image.tsx` (+ `twitter-image.tsx` re-export) generate a **1200×630** card via `next/og` — the real logo (read from `public/logo.png`, ∞ fallback) on a lavender→white wash with "Loop — AI marketing co-pilot" + tagline. `metadata.openGraph`/`twitter` set title + description; `metadataBase` derives from `NEXT_PUBLIC_SITE_URL` / `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` (→ localhost fallback).
+
+**Files changed:** `src/components/sidebar.tsx`, `src/app/layout.tsx`, `src/app/opengraph-image.tsx` (new), `src/app/twitter-image.tsx` (new).
+
+**Verify on preview:** Content Studio (/studio + builder) shows the real PNGs for matching audience/channel and rotates on "Show another"; the browser tab shows the Loop logo; visiting `/opengraph-image` renders the branded card; pasting the deploy URL into a link-preview debugger (or Slack/X) shows the Loop card + title/description.
+
+**Green:** `tsc` clean · lint baseline unchanged (3) · 65/65 tests pass.
