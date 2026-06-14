@@ -212,3 +212,12 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 **Verify on preview:** dashboard shows a violet year heatmap of delivery cadence; scrolls on mobile (390px); "Less/More" legend reads violet.
 
 **Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass.
+
+## Part C4 — date-range filter ✅
+- **`components/date-range-filter.tsx`**: violet preset chips (All time / 7 / 14 / 30 days / This month) → `onChange(range)`. Native `Date` math, no popover → robust at 390px, one cohesive design system.
+- **`components/campaigns-list.tsx`** (client): the campaigns table + the filter; **client-side filters the already-loaded list by created date** (presentational filter — no change to the data query, lower risk). Shows "N of M". `app/campaigns/page.tsx` serializes `createdAt` → ISO and renders `<CampaignsList>`.
+- **Chosen approach (documented):** wired to the **Campaigns list** by created date (a spec-offered target), client-side. **Did NOT use the pasted `calendar.tsx`** — it isn't integrable (missing sibling deps + geist-Input type errors, see Part C prep). Presets cover the spec's required ranges; a full calendar popover can replace this once `calendar.tsx`'s deps are supplied (its blue `--ds-*` "today"/focus tokens would then be re-themed to violet).
+
+**Verify on preview:** Campaigns page shows the preset chips; selecting a range filters the table + updates "N of M"; "This month"/"7 days" behave; usable at 390px.
+
+**Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass.
