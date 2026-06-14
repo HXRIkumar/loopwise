@@ -1,3 +1,11 @@
+/**
+ * Channel simulator — builds a message's lifecycle timeline (the source of the system's
+ * out-of-order behavior). Per channel it rolls outcomes against per-channel probability profiles
+ * (CHANNEL_PROFILES) so WhatsApp/SMS/Email/RCS genuinely differ, then assigns each event an
+ * independent random delay (EVENT_DELAY_MIN/MAX_MS). Because the events are scheduled as separate
+ * timers, receipts arrive at the CRM OUT OF ORDER and sometimes duplicated — exactly what the pure
+ * reducer (crm/src/lib/reducer.ts) is built to reconcile. occurredAt is the true chronological order.
+ */
 import { randomUUID } from "crypto";
 import {
   CHANNEL_PROFILES,

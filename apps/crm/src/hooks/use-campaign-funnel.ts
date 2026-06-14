@@ -45,6 +45,10 @@ export function useCampaignFunnel(campaignId: string) {
   useEffect(() => {
     let cancelled = false;
     doneRef.current = false;
+    // Intentional fetch-on-mount: render the funnel immediately, before Realtime subscribes or the
+    // poll interval first ticks. This is an external-data sync (the React-compiler rule is a
+    // heuristic that doesn't model it), so the setState inside refetch() here is by design.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refetch();
 
     const startPolling = (intervalMs: number, label: ConnMode) => {
