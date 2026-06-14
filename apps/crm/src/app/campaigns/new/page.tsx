@@ -119,6 +119,15 @@ export default function NewCampaignPage() {
           <ArrowLeft className="h-4 w-4" /> All campaigns
         </Link>
 
+        {/* Brief flow guide so the build steps are obvious at a glance. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-primary/20 bg-primary/[0.04] px-3 py-2 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">How it works:</span>
+          <span><span className="font-semibold text-primary">1.</span> Pick audience &amp; channel</span>
+          <span><span className="font-semibold text-primary">2.</span> Write or generate the message</span>
+          <span><span className="font-semibold text-primary">3.</span> Add on-brand creative</span>
+          <span><span className="font-semibold text-primary">4.</span> Save &amp; fire</span>
+        </div>
+
         <div className="grid gap-6 lg:grid-cols-3">
           {/* form */}
           <div className="space-y-6 lg:col-span-2">
@@ -231,9 +240,11 @@ export default function NewCampaignPage() {
             {/* AI Content Studio (Feature 3) — chip-driven, discovery-critical. The nudge introduces
                 it; chips pre-select from the campaign's channel + persona so one tap on Generate works. */}
             <div id="content-studio" className="scroll-mt-20 space-y-2">
-              <p className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">Add on-brand creative</span> — let Loop
-                generate it. No copywriting required.
+              <div className="flex items-center gap-2 text-sm font-medium text-primary">
+                <Sparkles className="h-4 w-4" /> Add on-brand creative — let Loop generate it
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Attach a campaign image, not just text — pick an audience &amp; channel and tap Generate.
               </p>
               <ContentStudio
                 defaultChannel={channel}

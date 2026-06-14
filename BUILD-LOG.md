@@ -268,3 +268,10 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 - Verified locally: **`npm run build` succeeds** (all 27 routes; `/opengraph-image` + `/twitter-image` static), `tsc` clean, lint baseline unchanged (3), 65/65 tests.
 
 **Files:** `src/lib/og-card.tsx` (new), `src/app/opengraph-image.tsx` (rewritten), `src/app/twitter-image.tsx` (rewritten).
+
+## Campaigns-area discovery guidance (presentation only) ✅
+- **/campaigns** (`app/campaigns/page.tsx`): header description → explainer "Create, fire, and track campaigns — or let Loop propose one for you" (the prominent "＋ New campaign" primary CTA was already in the header, kept). Rewrote the first-time `PageHint` to guide creation — tap **＋ New campaign** *or* ask **Loop** to propose one — with an inline link to the **Content Studio** (session-scoped, dismissible, "?" replay).
+- **/campaigns/new** (`app/campaigns/new/page.tsx`): added a compact 4-step flow strip at the top ("How it works: 1. Pick audience & channel · 2. Write or generate the message · 3. Add on-brand creative · 4. Save & fire", violet `border-primary/20 bg-primary/[0.04]`). Upgraded the Content Studio nudge to a prominent **✨ Add on-brand creative — let Loop generate it** header + subline.
+- **/campaigns/[id]** (`app/campaigns/[id]/page.tsx`): the pre-fire card now leads with the next action — PROPOSED → "**Next: approve, then fire to start delivery.**"; APPROVED → "**Next: fire to start delivery.** Use Fire campaign (top right)…" — violet-accented, points at the fire control. Post-fire is unchanged (the live funnel tells the story).
+
+Reuses the existing hint/CTA styling + violet palette; session-scoped React hints (no storage). No backend/logic changes. `tsc` clean · lint baseline unchanged (3) · 65/65 tests.
