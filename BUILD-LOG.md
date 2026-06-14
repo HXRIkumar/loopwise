@@ -144,3 +144,11 @@ Owner dropped 5 real component files into `src/components/ui/`. Handled before w
 The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29KB) imports **four sibling files that were never supplied** — `@/components/ui/button-1`, `material-1`, `select-1`, `use-click-outside` — **and** has its own type errors (it's built for a geist/"shugar" `Input` with `onChange(value:string)`, plus string/number mismatches). It cannot compile or be re-themed in place. To keep `tsc` + lint clean it's **excluded** in `tsconfig.json` and `eslint.config.mjs` (with comments). **C4 is delivered with the app's existing primitives instead** (violet date-range filter + presets, wired to filters) — which also avoids importing the parallel geist design system the spec warns against. *To use the real `calendar.tsx`:* supply the 4 missing files (+ a compatible geist `Input`), then I can swap it in and re-theme its blue `--ds-*` "today"/focus tokens to violet.
 
 **Green:** `tsc` clean · lint baseline unchanged (3 pre-existing problems, untouched files) · 60/60 tests pass.
+
+## Part A1 — mobile fixes ✅
+- **Sidebar drawer** (`sidebar.tsx`): added body scroll-lock while open, focus the close button on open, Escape-to-close, and `role="dialog" aria-modal` on the panel. Hamburger toggle / backdrop-tap / link-tap close were already wired and kept.
+- **Loop launcher** (`floating-loop.tsx`): hardened for touch — explicit `type="button"`, dynamic `aria-label` + `aria-expanded`, `touch-manipulation`, Escape-to-close, and bumped to `z-[60]` so it sits above content and the mobile top bar.
+- **Logo on mobile**: the mobile top bar + drawer header use the shared `LogoMark` (from the showcase logo work) — single mark per surface, sized (h-7/h-8), text/∞ fallback; not duplicated or oversized.
+- **390px overflow audit (code-level):** no uncapped fixed-width offenders in active code — `layout` is `max-w-[1440px]`, `floating-loop` is `max-w-[calc(100vw-2.5rem)]`, `learnings-panel` scrolls (`overflow-x-auto`). Long tables (customers/analytics) get overflow handling in B1/C5. *Needs a 390px preview pass to confirm the drawer + launcher behaviours on a real device.*
+
+**Green:** `tsc` clean · lint baseline unchanged · 60/60 tests pass.
