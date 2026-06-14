@@ -3,13 +3,14 @@ import { PrismaClient } from "@prisma/client";
 // Singleton so Next.js dev hot-reload doesn't open a new pool on every change.
 // At runtime DATABASE_URL is the POOLED (pgbouncer) url; migrations use DIRECT_URL.
 //
-// Globally omit Customer.tags so default reads never SELECT it until the additive migration is
-// applied (the column may not exist yet). Code that needs persisted tags opts in explicitly with a
-// guarded `select: { tags: true }`. Derived tags are computed in-memory (lib/tags/pipeline.ts).
+// Globally omit Customer.tags AND Customer.branch so default reads never SELECT them until their
+// additive migrations are applied (the columns may not exist yet). Code that needs them opts in with
+// a guarded `select`. Derived tags compute in-memory (lib/tags/pipeline.ts); a customer's effective
+// branch falls back to a stable derivation when the column is absent (lib/branch.ts).
 function createPrismaClient() {
   return new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-    omit: { customer: { tags: true } },
+    omit: { customer: { tags: true, branch: true } },
   });
 }
 

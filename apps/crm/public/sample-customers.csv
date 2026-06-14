@@ -1,0 +1,7 @@
+name,email,phone,persona,branch,ltv,totalOrders
+Asha Rao,asha.rao@example.com,9876543210,HIGH_SPENDER,Kolkata,52000,7
+Vikram Singh,vikram.singh@example.com,9811122233,DORMANT,Mumbai,18000,2
+Neha Gupta,neha.gupta@example.com,9700011122,NEW,Delhi,4200,1
+Imran Khan,imran.khan@example.com,9933344455,BRAND_LOYAL,Bengaluru,76000,12
+Priya Nair,priya.nair@example.com,9888812345,DISCOUNT_HUNTER,Kolkata,9100,3
+Rohan Mehta,rohan.mehta@example.com,9090909090,,,,
