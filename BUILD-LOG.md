@@ -85,7 +85,17 @@ Two grounded, transparent enhancements (both reuse existing systems — no fork,
 - **Verify on preview:** open the floating Loop button on any page → it shows that page's real numbers + deep links; ask "what should I do next?" → grounded answer; it never claims to have sent/changed anything.
 - Green: tsc clean · lint baseline unchanged (3) · **114 tests (+3)**.
 
+> **Ordering note:** after Item 9, building **12 → 13 → 11 → 10** (instead of 11 → 12 → 13 → 10). Item 11 is a cross-cutting polish pass, so running it *after* the new `/admin` (12) and `/landing` (13) pages exist means the polish covers them too. **Login (10) stays last** (the hard constraint). Minor, in-spirit reorder.
+
+## Item 12 — Org / Admin multi-branch view ✅
+- **`lib/admin/rollup.ts` (pure, unit-tested, 4 tests):** `branchOf(customerId)` deterministically maps each customer to one of `BRANCHES` (Mumbai/Delhi/Bengaluru/Kolkata) via a stable hash; `rollupBranches(rows)` aggregates per-branch (customers, total LTV, at-risk, attributed revenue) + centralized totals, sorted by LTV. **Honest framing:** a multi-branch *view* over the one real dataset (partitioned by a stable id rule), not separate tenants — documented in NEEDS-HARI-V2.
+- **Loader `lib/admin/rollup-data.ts`:** scores real customers (at-risk = high churn), joins per-customer campaign-attributed revenue (`order.groupBy`), assigns branches, and runs the pure rollup. Reuses Prisma + scoring; no fork.
+- **`/admin` page:** centralized KPI row (customers · LTV · attributed revenue · at-risk · campaigns) + a by-branch table with LTV bars. Clear note that branches are a derived view over real data.
+- **Marketer / Admin toggle (`components/role-toggle.tsx`)** in the sidebar (desktop + mobile drawer): a view switch reflecting the current route — Marketer (`/`) vs Admin (`/admin`). Presentational session/view toggle (documented).
+- **Verify on preview:** sidebar shows the Marketer|Admin toggle; `/admin` shows real per-branch rollups + totals. *Counts/revenue reflect live data → needs live-DB verification.*
+- Green: tsc clean · lint baseline unchanged (3) · **118 tests (+4)**.
+
 ---
 
 ## Remaining items — status for review
-Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅**. Not yet built: **11** (frontend uplift — next) · **12** (org/admin) · **13** (landing) · **10** (login gate — last). **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.
+Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅ · 12 ✅**. Not yet built: **13** (landing — next) · **11** (frontend uplift) · **10** (login gate — last). **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.
