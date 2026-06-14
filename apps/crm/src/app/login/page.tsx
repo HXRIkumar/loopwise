@@ -8,7 +8,7 @@ export const metadata = { title: "Sign in · Loop" };
 /** Login (Part B/D) — standalone (root layout, no app shell), on the light-blue background. The sign-in
  *  card is the centered hero; the "Built by Hari K" card is a smaller notification-style aside, floated
  *  to the bottom-left corner on desktop and stacked below the form on mobile. Reads ?next (sanitized,
- *  no open redirect); Google enabled only if its client id is set (bonus). */
+ *  no open redirect). */
 export default async function LoginPage({
   searchParams,
 }: {
@@ -16,7 +16,6 @@ export default async function LoginPage({
 }) {
   const { next } = await searchParams;
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
-  const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center gap-6 px-5 py-10">
@@ -32,7 +31,7 @@ export default async function LoginPage({
         </div>
         <Card>
           <CardContent className="p-6">
-            <LoginForm next={safeNext} googleEnabled={googleEnabled} />
+            <LoginForm next={safeNext} />
           </CardContent>
         </Card>
       </div>

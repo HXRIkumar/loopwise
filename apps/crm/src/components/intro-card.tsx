@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 // Builder identity — shown as a tasteful aside beside the sign-in card (opening shot of the demo video).
 const BUILDER = {
   name: "Hari K",
-  tagline: "AI marketing co-pilot for StyleArc",
   email: "hk0219@srmist.edu.in",
   registerNo: "RA2311003011666",
   phone: "7418692770",
@@ -16,8 +15,8 @@ const BUILDER = {
 
 /**
  * "Built by Hari K" — a compact, notification-style aside (NOT equal-weight with the sign-in card,
- * which is the page's hero). Default shows photo + name + tagline + a "Details" toggle; expanding
- * reveals contact details, and an X collapses it. Positioning/width are controlled by the parent via
+ * which is the page's hero). Default shows photo + name + a "Details" toggle; expanding reveals
+ * contact details, and an X collapses it. Positioning/width are controlled by the parent via
  * `className` (in-flow + full-width on mobile; floated to a corner on desktop).
  */
 export function IntroCard({ className }: { className?: string }) {
@@ -36,7 +35,6 @@ export function IntroCard({ className }: { className?: string }) {
         <div className="min-w-0">
           <div className="text-[10px] font-medium uppercase tracking-wide text-primary">Built by</div>
           <div className="truncate text-base font-semibold leading-tight tracking-tight">{BUILDER.name}</div>
-          <div className="truncate text-xs text-muted-foreground">{BUILDER.tagline}</div>
         </div>
       </div>
 
