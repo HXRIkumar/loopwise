@@ -14,7 +14,8 @@ Things only you can provide or decide. I append here the moment a question arise
 - **[Item 2] Backfill** — `scripts/backfill-tags.ts` is idempotent; run it once after the migration with your hotspot: `cd apps/crm && npx tsx scripts/backfill-tags.ts` (writes derived tags into the new column). Optional — read paths don't depend on it.
 
 ## 🔐 Decisions to confirm
-- **[Item 10] Login gate is a SESSION/PRESENTATION gate**, not a credential store: "Continue" / "Continue with Google" set a session cookie and proceed into the app (no real OAuth, no password DB). This is the honest description for a take-home; tell me if you later want real OAuth (e.g. NextAuth + a provider key) and I'll note the key here.
+- **[Item 10] Login gate — BUILT as a SESSION/PRESENTATION gate**, not a credential store: `/login`'s "Continue" / "Continue with Google" set an httpOnly `loop_session` cookie and proceed into the app (no password check, no OAuth, no user DB). Middleware redirects logged-out page requests to `/login`; "Sign out" is in the sidebar. **Describe it as a presentation gate, not authentication.** To make it real later: swap in NextAuth (or similar) + a Google OAuth client id/secret — I'll record the env names here when you want it.
+  - **By design, `/api/*` is NOT gated** (the channel service posts receipts to `/api/receipts` without a browser session — gating it would break the idempotent receipt loop). The gate protects pages only; the app's APIs are open exactly as before.
 - **[Item 12] Admin "branches/orgs"** are **derived** by partitioning the existing customers (e.g. by a stable bucket of customer id / region label) into named groups — it's a multi-branch *view* over the one real dataset, not separate tenants. Confirm you're happy with that framing (or give me a real `orgLabel` rule).
 
 ## 🤖 LLM / keys

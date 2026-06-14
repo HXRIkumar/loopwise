@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Send, BarChart3, Sparkles, Image as ImageIcon, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, Send, BarChart3, Sparkles, Image as ImageIcon, Menu, X, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BuiltBy } from "@/components/built-by";
 import { RoleToggle } from "@/components/role-toggle";
@@ -89,6 +89,11 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+async function signOut() {
+  await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+  window.location.href = "/login";
+}
+
 function Footer() {
   return (
     <div className="space-y-3 px-5 py-4 text-[11px] leading-relaxed text-muted-foreground">
@@ -97,6 +102,13 @@ function Footer() {
         <p>The agent proposes. You approve. Nothing fires unsupervised.</p>
       </div>
       <BuiltBy />
+      <button
+        type="button"
+        onClick={signOut}
+        className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <LogOut className="h-3.5 w-3.5" /> Sign out
+      </button>
     </div>
   );
 }
