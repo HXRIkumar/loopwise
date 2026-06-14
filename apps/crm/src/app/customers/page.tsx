@@ -1,19 +1,9 @@
-import Link from "next/link";
 import { Prisma, type Persona } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { PageHint } from "@/components/page-hint";
 import { CustomersFilter } from "@/components/customers-filter";
-import { PersonaBadge, ChannelBadge } from "@/components/badges";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { inr, relativeDays } from "@/lib/utils";
+import { CustomersTable } from "@/components/customers-table";
 import { PERSONAS } from "@/lib/display";
 
 export const dynamic = "force-dynamic";
@@ -59,56 +49,19 @@ export default async function CustomersPage({
             Tip: filter to a segment, then head to <strong>Loop</strong> or <strong>New campaign</strong> to act on it.
           </PageHint>
         </div>
-        <div className="overflow-x-auto rounded-xl border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead>Persona</TableHead>
-                <TableHead className="text-right">LTV</TableHead>
-                <TableHead className="text-right">Orders</TableHead>
-                <TableHead>Last order</TableHead>
-                <TableHead>Prefers</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {customers.map((c) => (
-                <TableRow key={c.id} className="cursor-pointer">
-                  <TableCell>
-                    <Link href={`/customers/${c.id}`} className="block">
-                      <div className="font-medium">{c.name}</div>
-                      <div className="text-xs text-muted-foreground">{c.email}</div>
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <Link href={`/customers/${c.id}`}>
-                      <PersonaBadge persona={c.persona} />
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {inr(c.ltv)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
-                    {c.totalOrders}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {relativeDays(c.lastOrderDate)}
-                  </TableCell>
-                  <TableCell>
-                    <ChannelBadge channel={c.preferredChannel} />
-                  </TableCell>
-                </TableRow>
-              ))}
-              {customers.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-16 text-center text-muted-foreground">
-                    No customers match those filters.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <CustomersTable
+          key={`${q ?? ""}|${persona ?? ""}`}
+          customers={customers.map((c) => ({
+            id: c.id,
+            name: c.name,
+            email: c.email,
+            persona: c.persona,
+            ltv: c.ltv,
+            totalOrders: c.totalOrders,
+            lastOrderDate: c.lastOrderDate ? c.lastOrderDate.toISOString() : null,
+            preferredChannel: c.preferredChannel,
+          }))}
+        />
       </div>
     </div>
   );
