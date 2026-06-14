@@ -1,5 +1,6 @@
 import { Sidebar } from "@/components/sidebar";
 import { FloatingLoop } from "@/components/floating-loop";
+import { AppContent } from "@/components/app-content";
 import { getSession } from "@/lib/session";
 
 /**
@@ -14,9 +15,9 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <Sidebar session={session} />
       {/* mobile: clear the fixed top bar (pt-14) + the floating button (pb-20); desktop unchanged */}
       <main className="flex-1 overflow-y-auto pt-14 pb-20 md:pt-0 md:pb-0">
-        {/* cap + center content on very wide screens; w-full below that; h-full preserves the
-            height chain the /loop chat relies on. */}
-        <div className="mx-auto h-full w-full max-w-[1440px]">{children}</div>
+        {/* AppContent centers + caps width, and applies h-full only on /loop (its chat needs the full
+            height chain); other pages get natural height so the scroll area can't over-scroll. */}
+        <AppContent>{children}</AppContent>
       </main>
       <FloatingLoop />
     </div>

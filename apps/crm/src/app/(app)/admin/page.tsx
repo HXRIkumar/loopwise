@@ -41,6 +41,9 @@ export default async function AdminPage() {
   const stageCount = (s: (typeof FUNNEL_STAGES)[number]) => (funnel as unknown as Record<string, number>)[s.toLowerCase()] ?? 0;
   const maxRev = Math.max(1, ...employees.map((e) => e.attributedRevenue));
   const maxStage = Math.max(1, ...FUNNEL_STAGES.map(stageCount));
+  // Manager highlights — derived from the per-employee rollup.
+  const topPerformer = employees[0]; // already sorted by attributed revenue desc
+  const needsAttention = employees.length ? [...employees].sort((a, b) => b.atRisk - a.atRisk)[0] : undefined;
 
   return (
     <div>
@@ -57,6 +60,44 @@ export default async function AdminPage() {
           <Kpi icon={IndianRupee} label="Attributed rev." value={inr(totals.attributedRevenue)} />
           <Kpi icon={AlertTriangle} label="At-risk" value={String(totals.atRisk)} />
           <Kpi icon={Send} label="Campaigns" value={String(totals.campaigns)} />
+        </div>
+
+        {/* Manager highlights — who's leading, who needs attention, team-attributed revenue. */}
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
+          <Card className="border-success/30">
+            <CardContent className="flex items-center gap-3 p-4 sm:p-5">
+              <div className="rounded-lg bg-success/10 p-2.5 text-success"><Trophy className="h-5 w-5" /></div>
+              <div className="min-w-0">
+                <div className="text-xs uppercase tracking-wide text-muted-foreground">Top performer</div>
+                <div className="truncate font-semibold">{topPerformer ? topPerformer.name : "—"}</div>
+                <div className="text-xs text-muted-foreground">
+                  {topPerformer ? `${inr(topPerformer.attributedRevenue)} attributed` : "no data yet"}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-destructive/30">
+            <CardContent className="flex items-center gap-3 p-4 sm:p-5">
+              <div className="rounded-lg bg-destructive/10 p-2.5 text-destructive"><AlertTriangle className="h-5 w-5" /></div>
+              <div className="min-w-0">
+                <div className="text-xs uppercase tracking-wide text-muted-foreground">Needs attention</div>
+                <div className="truncate font-semibold">{needsAttention && needsAttention.atRisk > 0 ? needsAttention.name : "All clear"}</div>
+                <div className="text-xs text-muted-foreground">
+                  {needsAttention && needsAttention.atRisk > 0 ? `${needsAttention.atRisk} at-risk customers` : "no high-risk concentration"}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-primary/30">
+            <CardContent className="flex items-center gap-3 p-4 sm:p-5">
+              <div className="rounded-lg bg-primary/10 p-2.5 text-primary"><IndianRupee className="h-5 w-5" /></div>
+              <div className="min-w-0">
+                <div className="text-xs uppercase tracking-wide text-muted-foreground">Team attributed revenue</div>
+                <div className="truncate text-xl font-semibold tabular-nums">{inr(totals.attributedRevenue)}</div>
+                <div className="text-xs text-muted-foreground">across {employees.length} employees</div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Admin-only forecast (heuristic) */}

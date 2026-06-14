@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Users, IndianRupee, MoonStar, ShoppingBag, ArrowRight, Zap } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { TriggerCard } from "@/components/trigger-card";
 import { SectionHeader } from "@/components/section-header";
@@ -71,12 +70,7 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Dashboard"
-        description="StyleArc at a glance. Head to Loop to let the agent surface opportunities."
-      />
-
-      <div className="space-y-6 p-4 sm:p-8">
+      <div className="space-y-6 p-4 pt-6 sm:p-8">
         {/* Part 1.4: ONE compact "Loop suggests" strip (top 1–2 actionable items — triggers Loop
             prepared, then opportunities). A human approves; nothing auto-sends. Stats sit right below. */}
         <div className="space-y-3">
