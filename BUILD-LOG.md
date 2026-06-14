@@ -110,7 +110,21 @@ The app was already a shipped, polished build (single `Card` primitive with a tw
 - **Verify on preview:** dashboard section headers are uniform with violet icons; hovering an opportunity/trigger card lifts its border; consistent look at 390/768/1280.
 - Green: tsc clean · lint baseline unchanged (3) · 118 tests.
 
+## Item 10 — Login gate (LAST, as instructed) ✅
+- **`/login`** — standalone, on-brand: Loop logo, a clean card, **email + "Continue"**, and a styled **"Continue with Google"** (real Google "G" SVG since lucide has no brand glyph). Premium, responsive, human-in-the-loop note.
+- **Gate via `src/middleware.ts`:** unauthenticated PAGE requests redirect to `/login?next=…`; once the session cookie is set the app works unchanged. `POST /api/auth/login` sets an httpOnly `loop_session` cookie (no password — a session/presentation gate); `POST /api/auth/logout` clears it (wired to a **"Sign out"** in the sidebar footer). Shared `lib/auth.ts` holds the cookie name (so the Edge middleware + Node routes don't couple).
+- **CRITICAL safety — the matcher excludes `/api/*`:** the channel service posts delivery receipts to `/api/receipts` **without a browser session**; gating it would break the idempotent receipt loop (the centerpiece). OG image routes + static assets are excluded too, so link previews and the logo on `/login` still load. `/landing` stays public; "Launch app" → `/` naturally routes through the gate when logged out, straight to the dashboard when logged in. Open-redirect-safe `next` (must start with a single `/`).
+- **Honesty:** a session/presentation gate, NOT auth — documented in NEEDS-HARI-V2 (and how to swap in real OAuth later). The cookie value is a marker, never a secret.
+- **Verified with a full `next build`:** middleware registered (`ƒ Proxy (Middleware)`), `/login` + `/api/auth/*` compile; all existing routes intact.
+- **Verify on preview:** visiting any app page when logged out → `/login`; Continue / Continue with Google → dashboard; Sign out → back to `/login`; `/api/receipts` (channel webhook) is NOT gated.
+- Green: tsc clean · lint baseline unchanged (3) · 118 tests · **`next build` passes**.
+
 ---
 
+## ✅ Expansion complete — all built items green on `feat/expansion`
+**Done (in build order, login last):** 0 (background) · 1 (about/contact) · 2 (tag backbone) · 5 (predictive scoring) · 6 (NLP search) · 7 (trigger proposals) · 8 (personalization + timing) · 9 (page-aware assistant) · 12 (org/admin) · 13 (landing) · 11 (frontend uplift) · **10 (login gate — last)**.
+**Deferred (owner's revised AI-first order):** 3 (add single customer) · 4 (CSV import) — queued, not blocking; the tag/score backbone they'd feed already exists.
+**Final state:** tsc clean · ESLint at the **unchanged 3-problem baseline** · **118 tests** (was 65 → +53 new pure-logic tests across tags/predict/search/triggers/timing/admin/assistant) · **`next build` passes** · `feat/expansion` only — **`main`/`dev` never touched**. The migration (`Customer.tags`) is generated but owner-applied (NEEDS-HARI-V2); every AI/data feature derives in-memory so nothing blocks on it. LLM-dependent outputs (copy, search filter, assistant answers, risk phrasing) need live verification on the preview; all have deterministic fallbacks and were exercised offline.
+
 ## Remaining items — status for review
-Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅ · 11 ✅ · 12 ✅ · 13 ✅**. Not yet built: **10** (login gate — LAST, next). *(Items 3 & 4 — add/import customers — remain deferred per the owner's revised AI-first order.)* **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.
+Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅ · 10 ✅ · 11 ✅ · 12 ✅ · 13 ✅** — **all done**. *(Items 3 & 4 — add/import customers — remain deferred per the owner's revised AI-first order; not blocking.)* **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.
