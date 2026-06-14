@@ -76,7 +76,16 @@ Two grounded, transparent enhancements (both reuse existing systems — no fork,
 - **Verify on preview:** New campaign → channel card shows "Best time to send" (or "learning…" when sparse); Content Studio → Generate Text with "Personalize" on shows the injected-context panel above the copy.
 - Green: tsc clean · lint baseline unchanged (3) · **111 tests (+6)**.
 
+## Item 9 — Page-aware Loop assistant ✅
+- **Upgraded the floating launcher into a context-aware assistant** on every page (was the full agent chat; the full agent still lives at `/loop`, which the assistant deep-links to).
+- **`lib/assistant/page-context.ts`:** pure `pageKeyFromPath(pathname)` (unit-tested, 3 tests; specific-before-generic so `/campaigns/new` ≠ a campaign id) + `getPageContext(pathname)` that assembles COMPACT, REAL facts per page by **reusing existing loaders** (analytics `getInsights`, `getRiskSummary`, opportunities, triggers, campaign/customer counts, creative library) — no fork. Each context ships grounded `facts[]` + `suggestions[]` (deep links).
+- **`POST /api/assistant`:** no question → returns the page context (the panel's "what I can see" view); with a question → answers grounded ONLY in those facts via the existing provider, with a **read-only system prompt** (cannot fire/delete/mutate — points to the agent/builder for that). Degrades to a deterministic facts summary if the LLM is unavailable (never fakes/breaks).
+- **`components/loop-assistant.tsx`:** on open shows the current page's real facts + suggested next actions as deep links, plus starter chips; answers questions in a compact chat. 390px; reuses styling; consistent human-in-the-loop posture with the core agent (it explains & routes, it doesn't act).
+- **Honesty:** strictly read-only and grounded in the per-page facts; *LLM answers need live verification, but the context assembly + path routing are real/tested and the fallback works offline.*
+- **Verify on preview:** open the floating Loop button on any page → it shows that page's real numbers + deep links; ask "what should I do next?" → grounded answer; it never claims to have sent/changed anything.
+- Green: tsc clean · lint baseline unchanged (3) · **114 tests (+3)**.
+
 ---
 
 ## Remaining items — status for review
-Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅**. Not yet built: **9** (page-aware assistant — next) · **11** (frontend uplift) · **12** (org/admin) · **13** (landing) · **10** (login gate — last). **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.
+Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅**. Not yet built: **11** (frontend uplift — next) · **12** (org/admin) · **13** (landing) · **10** (login gate — last). **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.
