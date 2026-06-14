@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getProvider } from "@/lib/llm";
 import { getPageContext } from "@/lib/assistant/page-context";
+import { suggestActions, resolveActions } from "@/lib/assistant/actions";
 
 // Page-aware assistant (Item 9). With no question → returns just the page context (so the panel can
 // show what it can see on open). With a question → answers grounded ONLY in that real context via the
@@ -35,6 +36,10 @@ export async function POST(req: Request) {
     `FACTS:\n- ${context.facts.join("\n- ")}`,
   ].join(" ");
 
+  // Part 4: map the request to the TYPED, safe action set (navigations / form-opens only). The LLM
+  // writes the prose; this rule-based mapping guarantees no invented or destructive action.
+  const actions = resolveActions(suggestActions(question), question);
+
   const fallback = `Here's what I can see on the ${context.title} page: ${context.facts.join(" ")}`;
   try {
     const turn = await getProvider().runTurn({
@@ -43,8 +48,8 @@ export async function POST(req: Request) {
       tools: [],
     });
     const answer = (turn.text ?? "").trim();
-    return NextResponse.json({ context, answer: answer || fallback, source: answer ? "llm" : "heuristic" });
+    return NextResponse.json({ context, answer: answer || fallback, source: answer ? "llm" : "heuristic", actions });
   } catch {
-    return NextResponse.json({ context, answer: fallback, source: "heuristic" });
+    return NextResponse.json({ context, answer: fallback, source: "heuristic", actions });
   }
 }

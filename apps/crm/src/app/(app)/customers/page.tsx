@@ -15,9 +15,9 @@ export const dynamic = "force-dynamic";
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; persona?: string }>;
+  searchParams: Promise<{ q?: string; persona?: string; add?: string; search?: string }>;
 }) {
-  const { q, persona } = await searchParams;
+  const { q, persona, add, search } = await searchParams;
   const scope = getScope(await getSession());
 
   const where: Prisma.CustomerWhereInput = {};
@@ -45,12 +45,12 @@ export default async function CustomersPage({
       >
         <div className="flex flex-wrap items-center gap-2">
           <CustomersFilter />
-          <CustomersActions defaultBranch={scope.branch ?? undefined} />
+          <CustomersActions defaultBranch={scope.branch ?? undefined} autoOpenAdd={add === "1"} />
         </div>
       </PageHeader>
 
       <div className="space-y-4 p-4 sm:p-8">
-        <SmartSearch>
+        <SmartSearch initialQuery={search}>
           <CustomersTable
             key={`${q ?? ""}|${persona ?? ""}|${scope.branch ?? "all"}`}
             customers={customers.map((c) => ({

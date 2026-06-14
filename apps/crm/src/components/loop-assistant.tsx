@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Send, Loader2, ArrowUpRight, Eye } from "lucide-react";
+import { Send, Loader2, ArrowUpRight, Eye, Plus, Search, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { PageContext } from "@/lib/assistant/page-context";
+import type { ResolvedAction, ActionIcon } from "@/lib/assistant/actions";
 
-type Msg = { role: "user" | "assistant"; text: string };
+type Msg = { role: "user" | "assistant"; text: string; actions?: ResolvedAction[] };
+
+const ACTION_ICON: Record<ActionIcon, typeof Plus> = { plus: Plus, send: Send, sparkles: Sparkles, search: Search };
 
 const STARTERS = ["What's on this page?", "What should I do next?", "Who's most at risk?"];
 
@@ -57,7 +60,10 @@ export function LoopAssistant({ pathname }: { pathname: string }) {
         body: JSON.stringify({ pathname, question: q }),
       });
       const d = await r.json().catch(() => null);
-      setMsgs((m) => [...m, { role: "assistant", text: d?.answer ?? "Sorry, I couldn't answer that right now." }]);
+      setMsgs((m) => [
+        ...m,
+        { role: "assistant", text: d?.answer ?? "Sorry, I couldn't answer that right now.", actions: d?.actions ?? [] },
+      ]);
       if (d?.context) setCtx(d.context);
     } catch {
       setMsgs((m) => [...m, { role: "assistant", text: "Network error — try again." }]);
@@ -100,16 +106,33 @@ export function LoopAssistant({ pathname }: { pathname: string }) {
         )}
 
         {msgs.map((m, i) => (
-          <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+          <div key={i} className={m.role === "user" ? "flex justify-end" : "flex flex-col items-start gap-1.5"}>
             <div
               className={
                 m.role === "user"
-                  ? "max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-foreground"
+                  ? "max-w-[85%] self-end rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-foreground"
                   : "max-w-[85%] rounded-2xl rounded-bl-sm border bg-card px-3 py-2 text-sm"
               }
             >
               {m.text}
             </div>
+            {/* Part 4: typed action buttons — navigations / form-opens the human completes. */}
+            {m.role === "assistant" && m.actions && m.actions.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {m.actions.map((a) => {
+                  const Icon = ACTION_ICON[a.icon];
+                  return (
+                    <Link
+                      key={a.id}
+                      href={a.href}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/[0.06] px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+                    >
+                      <Icon className="h-3.5 w-3.5" /> {a.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </div>
         ))}
 
