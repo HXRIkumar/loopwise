@@ -12,8 +12,9 @@ interface GitHubCalendarProps {
   colors?: string[]; // Custom color scale (default: GitHub-like greens)
 }
 
-// RE-THEMED: GitHub greens → Loop violet scale (light → brand). Foreign green palette rejected.
-export const VIOLET_SCALE = ["#f3f0ff", "#ddd6fe", "#c4b5fd", "#a78bfa", "#7c3aed"];
+// RE-THEMED for dark (Part 6): empty/low = a faint dark surface, ramping to bright violet — so
+// "no activity" cells blend into the dark canvas instead of glowing near-white.
+export const VIOLET_SCALE = ["#1e1e2b", "#3a2f63", "#5a44a8", "#7c5cf0", "#a98bff"];
 
 const GitHubCalendar = ({ data, colors = VIOLET_SCALE }: GitHubCalendarProps) => {
   const today = new Date();
