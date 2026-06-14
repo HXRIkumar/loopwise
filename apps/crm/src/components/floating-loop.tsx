@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Sparkles, X } from "lucide-react";
 import { ChatPanel } from "@/components/chat-panel";
@@ -10,6 +10,17 @@ import { cn } from "@/lib/utils";
 export function FloatingLoop() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+
+  // Close on Escape (mobile + desktop). Hook runs before the early return to keep hook order stable.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   if (pathname.startsWith("/loop")) return null;
 
   return (
@@ -41,15 +52,17 @@ export function FloatingLoop() {
       )}
 
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
         style={{
           bottom: "max(1.25rem, env(safe-area-inset-bottom))",
           right: "max(1.25rem, env(safe-area-inset-right))",
         }}
         className={cn(
-          "fixed z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105"
+          "fixed z-[60] flex h-14 w-14 touch-manipulation items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 motion-reduce:transition-none"
         )}
-        aria-label="Open Loop"
+        aria-label={open ? "Close Loop" : "Open Loop"}
+        aria-expanded={open}
       >
         {open ? <X className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
       </button>
