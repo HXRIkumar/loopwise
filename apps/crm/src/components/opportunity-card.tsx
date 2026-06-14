@@ -11,7 +11,12 @@ import type { Opportunity } from "@/lib/opportunities";
 export function OpportunityCard({ o }: { o: Opportunity }) {
   const addressed = o.status === "addressed";
   return (
-    <Card className={cn("flex flex-col border-primary/20", addressed && "opacity-70")}>
+    <Card
+      className={cn(
+        "flex flex-col border-primary/20 transition-colors hover:border-primary/40",
+        addressed && "opacity-70"
+      )}
+    >
       <CardContent className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] uppercase tracking-wide text-muted-foreground">{o.segmentLabel}</span>
