@@ -9,7 +9,7 @@ import type { TriggerSuggestion } from "@/lib/triggers/rules";
  *  prefilled — the human approves in the existing propose → approve → fire flow. Never auto-sends. */
 export function TriggerCard({ t }: { t: TriggerSuggestion }) {
   return (
-    <Card className="flex flex-col border-primary/20">
+    <Card className="flex flex-col border-primary/20 transition-colors hover:border-primary/40">
       <CardContent className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-primary">
           <Zap className="h-3.5 w-3.5" /> Loop prepared this

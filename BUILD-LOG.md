@@ -102,7 +102,15 @@ Two grounded, transparent enhancements (both reuse existing systems — no fork,
 - **Verify on preview:** `/landing` renders full-screen (no sidebar) on the violet background; "Launch app" enters the dashboard; existing pages unchanged.
 - Green: tsc clean · lint baseline unchanged (3) · 118 tests · **`next build` passes**.
 
+## Item 11 — Frontend uplift (consistency pass) ✅
+The app was already a shipped, polished build (single `Card` primitive with a two-layer shadow + consistent `--radius`; cohesive violet tokens in `globals.css`; responsive throughout), so per the spec's "**refine, do not rebuild**" this is a focused consistency pass, not a churn:
+- **Shared `SectionHeader`** (`components/section-header.tsx`) — the one "small violet icon + title (+ hint / right action)" pattern the spec calls for. Adopted on the dashboard's three section strips (opportunities, predictive signals, Loop suggests) so page-level section intros read identically; distinct icons (Sparkles / TrendingUp / Zap). In-card titles keep their existing uppercase-muted style (consistent with the rest of the app — two intentional, separate contexts).
+- **Hover affordances** on the clickable proposal cards (`OpportunityCard`, `TriggerCard`): `transition-colors hover:border-primary/40` (the predictive-signals cards already had group-hover) — a premium, subtle active state, no heavy animation.
+- Card depth/border/radius were already centralized in the `Card` primitive (one source → uniform), and the grid+glow background (Item 0) sits behind every page; verified the new surfaces (`/admin`, `/landing`) use the same primitives.
+- **Verify on preview:** dashboard section headers are uniform with violet icons; hovering an opportunity/trigger card lifts its border; consistent look at 390/768/1280.
+- Green: tsc clean · lint baseline unchanged (3) · 118 tests.
+
 ---
 
 ## Remaining items — status for review
-Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅ · 12 ✅ · 13 ✅**. Not yet built: **11** (frontend uplift — next) · **10** (login gate — last). *(Items 3 & 4 — add/import customers — remain deferred per the owner's revised AI-first order.)* **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.
+Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅ · 11 ✅ · 12 ✅ · 13 ✅**. Not yet built: **10** (login gate — LAST, next). *(Items 3 & 4 — add/import customers — remain deferred per the owner's revised AI-first order.)* **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.

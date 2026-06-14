@@ -8,12 +8,14 @@ import {
   Sparkles,
   AlertTriangle,
   TrendingUp,
+  Zap,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { CapabilityHero } from "@/components/capability-hero";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { TriggerCard } from "@/components/trigger-card";
+import { SectionHeader } from "@/components/section-header";
 import { PageHint } from "@/components/page-hint";
 import { Card, CardContent } from "@/components/ui/card";
 import { GitHubCalendar } from "@/components/ui/git-hub-calendar";
@@ -91,18 +93,18 @@ export default async function DashboardPage() {
         {/* A2: a COMPACT strip of the 1–2 freshest OPEN opportunities — "act on this now". The full
             history (in-progress + addressed) lives on /opportunities so the dashboard isn't a wall. */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-primary" />
-              An opportunity to act on now
-            </div>
-            <Link
-              href="/opportunities"
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-            >
-              Previously spotted <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          <SectionHeader
+            icon={Sparkles}
+            title="An opportunity to act on now"
+            action={
+              <Link
+                href="/opportunities"
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+              >
+                Previously spotted <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            }
+          />
           {dashOpps.length === 0 ? (
             <Card>
               <CardContent className="p-5 text-sm text-muted-foreground">
@@ -123,13 +125,11 @@ export default async function DashboardPage() {
             "Review & propose" deep-links into the agent prefilled — a human approves. Never auto-sends. */}
         {triggers.length > 0 && (
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-primary" />
-              Loop suggests
-              <span className="text-xs font-normal text-muted-foreground">
-                detected from live scores · you approve before anything sends
-              </span>
-            </div>
+            <SectionHeader
+              icon={Zap}
+              title="Loop suggests"
+              hint="detected from live scores · you approve before anything sends"
+            />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {triggers.map((t) => (
                 <TriggerCard key={t.id} t={t} />
@@ -154,13 +154,11 @@ export default async function DashboardPage() {
             to the matching /customers view. Counts are estimates from real data, not a trained model. */}
         {risk && (
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-primary" />
-              Predictive signals
-              <span className="text-xs font-normal text-muted-foreground">
-                heuristic estimates from real RFM data
-              </span>
-            </div>
+            <SectionHeader
+              icon={TrendingUp}
+              title="Predictive signals"
+              hint="heuristic estimates from real RFM data"
+            />
             <div className="grid gap-4 sm:grid-cols-2">
               <Link href="/customers?risk=high" className="group">
                 <Card className="border-destructive/20 transition-colors group-hover:border-destructive/40">
