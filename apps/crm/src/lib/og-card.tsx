@@ -34,7 +34,7 @@ export async function renderOgCard() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "radial-gradient(125% 125% at 50% -20%, #ede9fe 38%, #ffffff 100%)",
+          background: "radial-gradient(125% 125% at 50% -20%, #CDDFF9 38%, #ffffff 100%)",
           fontFamily: "sans-serif",
         }}
       >
@@ -48,7 +48,7 @@ export async function renderOgCard() {
               width: 148,
               height: 148,
               borderRadius: 30,
-              background: "#6d28d9",
+              background: "#1C59A9",
               color: "#ffffff",
               fontSize: 88,
               fontWeight: 700,
@@ -60,8 +60,8 @@ export async function renderOgCard() {
             ∞
           </div>
         )}
-        <div style={{ marginTop: 40, fontSize: 66, fontWeight: 700, color: "#1e1b2e" }}>Loop</div>
-        <div style={{ marginTop: 10, fontSize: 30, fontWeight: 600, color: "#6d28d9" }}>
+        <div style={{ marginTop: 40, fontSize: 66, fontWeight: 700, color: "#001141" }}>Loop</div>
+        <div style={{ marginTop: 10, fontSize: 30, fontWeight: 600, color: "#1C59A9" }}>
           AI marketing co-pilot for StyleArc
         </div>
         <div style={{ marginTop: 22, fontSize: 24, color: "#555555", maxWidth: 860, textAlign: "center" }}>

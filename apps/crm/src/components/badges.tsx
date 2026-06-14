@@ -9,7 +9,7 @@ import {
 import type { Persona, Channel, CommStatus, CampaignStatus } from "@prisma/client";
 
 const PERSONA_CLASS: Record<Persona, string> = {
-  HIGH_SPENDER: "bg-violet-100 text-violet-700",
+  HIGH_SPENDER: "bg-blue-100 text-blue-800",
   DORMANT: "bg-amber-100 text-amber-700",
   NEW: "bg-sky-100 text-sky-700",
   DISCOUNT_HUNTER: "bg-rose-100 text-rose-700",
@@ -28,7 +28,7 @@ const CHANNEL_CLASS: Record<Channel, string> = {
   WHATSAPP: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
   SMS: "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
   EMAIL: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
-  RCS: "bg-fuchsia-50 text-fuchsia-700 ring-1 ring-fuchsia-200",
+  RCS: "bg-teal-50 text-teal-700 ring-1 ring-teal-200",
 };
 
 export function ChannelBadge({ channel }: { channel: Channel }) {

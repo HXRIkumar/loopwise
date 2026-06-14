@@ -12,11 +12,11 @@ interface GitHubCalendarProps {
   colors?: string[]; // Custom color scale (default: GitHub-like greens)
 }
 
-// RE-THEMED for dark (Part 6): empty/low = a faint dark surface, ramping to bright violet — so
-// "no activity" cells blend into the dark canvas instead of glowing near-white.
-export const VIOLET_SCALE = ["#1e1e2b", "#3a2f63", "#5a44a8", "#7c5cf0", "#a98bff"];
+// RE-THEMED for the light blue system (Part D): empty/low = a faint cool-gray, ramping to the deep
+// brand blue (#1C59A9). No purple.
+export const BLUE_SCALE = ["#E8EEF6", "#CDDFF9", "#9CC0F5", "#5B8FE0", "#1C59A9"];
 
-const GitHubCalendar = ({ data, colors = VIOLET_SCALE }: GitHubCalendarProps) => {
+const GitHubCalendar = ({ data, colors = BLUE_SCALE }: GitHubCalendarProps) => {
   const today = new Date();
   const startDate = subDays(today, 364); // One year back
   const weeks = 53;

@@ -4,56 +4,56 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  Loop design tokens — PREMIUM DARK (Part 6). Neutral deep-charcoal surfaces with a restrained
-  violet accent (used only on buttons / active / links / key chips), light AA text, and channel/
-  chart hues brightened to read on dark. The page background is a fixed navy→black gradient
-  (components/ui/app-background.tsx); these surfaces sit on top of it.
+  Loop design tokens — LIGHT ENTERPRISE BLUE (Part D). Bright, clean, data-dense CRM: white/very-
+  light-blue surfaces, deep-navy text, a professional blue primary (#1C59A9) with a bright blue accent
+  (#78A9FF) and a light tint (#CDDFF9). NO purple/violet anywhere. AA contrast on every surface.
+  Hex anchors: primary #1C59A9 · accent #78A9FF · tint #CDDFF9 · navy #001141 · white #FFF.
 */
 :root {
   --radius: 0.7rem;
 
-  --background: oklch(0.15 0.012 285); /* deep base under the fixed gradient (no white flash) */
-  --foreground: oklch(0.95 0.004 285); /* ~#EDEDF0 */
+  --background: oklch(0.985 0.006 250); /* near-white, faint cool blue */
+  --foreground: oklch(0.22 0.07 268); /* deep navy ~#001141 */
 
-  --card: oklch(0.205 0.013 285); /* elevated dark panel ~#1A1A26 */
-  --card-foreground: oklch(0.95 0.004 285);
+  --card: oklch(1 0 0); /* white surface */
+  --card-foreground: oklch(0.22 0.07 268);
 
-  --popover: oklch(0.205 0.013 285);
-  --popover-foreground: oklch(0.95 0.004 285);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.07 268);
 
-  --primary: oklch(0.62 0.17 300); /* violet, lightened to read on dark */
-  --primary-foreground: oklch(0.99 0.002 285);
+  --primary: oklch(0.46 0.125 257); /* #1C59A9 deep professional blue */
+  --primary-foreground: oklch(1 0 0); /* white on blue (AA) */
 
-  --secondary: oklch(0.26 0.015 285);
-  --secondary-foreground: oklch(0.93 0.004 285);
+  --secondary: oklch(0.9 0.045 256); /* #CDDFF9 light tint */
+  --secondary-foreground: oklch(0.33 0.1 260);
 
-  --muted: oklch(0.24 0.012 285);
-  --muted-foreground: oklch(0.72 0.012 285); /* ~#A0A0AB */
+  --muted: oklch(0.965 0.01 250); /* light blue-gray fills */
+  --muted-foreground: oklch(0.48 0.04 258); /* readable slate-blue */
 
-  --accent: oklch(0.3 0.03 300);
-  --accent-foreground: oklch(0.95 0.01 300);
+  --accent: oklch(0.9 0.045 256); /* #CDDFF9 hover/chip background */
+  --accent-foreground: oklch(0.34 0.1 258);
 
-  --destructive: oklch(0.63 0.2 25);
-  --destructive-foreground: oklch(0.99 0.002 285);
+  --destructive: oklch(0.58 0.21 27);
+  --destructive-foreground: oklch(1 0 0);
 
-  --success: oklch(0.72 0.15 150);
-  --warning: oklch(0.78 0.15 80);
+  --success: oklch(0.58 0.14 150);
+  --warning: oklch(0.66 0.15 70);
 
-  --border: oklch(0.3 0.012 285); /* subtle light-on-dark hairline */
-  --input: oklch(0.32 0.012 285);
-  --ring: oklch(0.62 0.17 300);
+  --border: oklch(0.9 0.014 252); /* soft cool-gray hairline */
+  --input: oklch(0.9 0.014 252);
+  --ring: oklch(0.68 0.13 260); /* #78A9FF bright-blue focus ring */
 
-  /* channel hues — brightened to read on dark (reused by badges + charts) */
-  --channel-whatsapp: oklch(0.72 0.16 150);
-  --channel-sms: oklch(0.7 0.15 250);
-  --channel-email: oklch(0.78 0.15 75);
-  --channel-rcs: oklch(0.68 0.18 320);
+  /* channel hues — distinct, NO purple (reused by badges + charts) */
+  --channel-whatsapp: oklch(0.6 0.14 150); /* green */
+  --channel-sms: oklch(0.55 0.14 255); /* blue */
+  --channel-email: oklch(0.66 0.13 70); /* amber */
+  --channel-rcs: oklch(0.62 0.1 200); /* teal (was purple) */
 
-  --chart-1: oklch(0.66 0.17 300);
-  --chart-2: oklch(0.72 0.16 150);
-  --chart-3: oklch(0.78 0.15 75);
-  --chart-4: oklch(0.7 0.15 250);
-  --chart-5: oklch(0.68 0.18 320);
+  --chart-1: oklch(0.46 0.125 257); /* primary blue */
+  --chart-2: oklch(0.6 0.14 150); /* green */
+  --chart-3: oklch(0.66 0.13 70); /* amber */
+  --chart-4: oklch(0.68 0.13 250); /* bright blue accent */
+  --chart-5: oklch(0.62 0.1 200); /* teal */
 }
 
 @theme inline {
