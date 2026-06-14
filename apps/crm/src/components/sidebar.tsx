@@ -15,23 +15,29 @@ const NAV = [
   { href: "/loop", label: "Loop", icon: Sparkles },
 ];
 
-/** Brand mark — renders /public/logo.png, falling back to the ∞ text mark if the file is missing. */
-function LogoMark({ className, markClass }: { className?: string; markClass?: string }) {
+/** Brand mark — renders /public/logo.png at a fixed HEIGHT (width auto → keeps aspect ratio, never
+ *  stretched, vertically centered), falling back to a square ∞ mark if the file is missing. */
+function LogoMark({ heightClass, markClass }: { heightClass: string; markClass?: string }) {
   const [ok, setOk] = useState(true);
   if (ok) {
     return (
-      // Brand logo from /public; onError falls back to the ∞ text mark (file dropped in later) — next/image can't fall back on a missing file.
+      // Brand logo from /public; onError falls back to the ∞ text mark. next/image can't fall back on a missing file.
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src="/logo.png"
         alt="Loop"
         onError={() => setOk(false)}
-        className={cn("object-contain", className)}
+        className={cn(heightClass, "w-auto object-contain")}
       />
     );
   }
   return (
-    <div className={cn("flex items-center justify-center rounded-lg bg-primary text-primary-foreground", className)}>
+    <div
+      className={cn(
+        heightClass,
+        "flex aspect-square items-center justify-center rounded-lg bg-primary text-primary-foreground"
+      )}
+    >
       <span className={cn("font-bold", markClass)}>∞</span>
     </div>
   );
@@ -40,7 +46,7 @@ function LogoMark({ className, markClass }: { className?: string; markClass?: st
 function Brand() {
   return (
     <div className="flex items-center gap-2.5 px-5 py-5">
-      <LogoMark className="h-8 w-8 rounded-lg" markClass="text-base" />
+      <LogoMark heightClass="h-9" markClass="text-lg" />
       <div className="leading-tight">
         <div className="text-sm font-semibold tracking-tight">Loop</div>
         <div className="text-[11px] text-muted-foreground">StyleArc co-pilot</div>
@@ -129,7 +135,7 @@ export function Sidebar() {
           <Menu className="h-5 w-5" />
         </button>
         <div className="flex items-center gap-2">
-          <LogoMark className="h-7 w-7 rounded-lg" markClass="text-sm" />
+          <LogoMark heightClass="h-8" markClass="text-base" />
           <span className="text-sm font-semibold tracking-tight">Loop</span>
         </div>
       </header>
