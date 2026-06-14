@@ -22,6 +22,7 @@ Things only you can provide or decide. I append here the moment a question arise
 
 ## 🌐 Verification I couldn't do on this network (do on the preview / with hotspot)
 - Anything that reads the **live Supabase data** (real customer counts behind scores/search/triggers/admin rollups) — verify the numbers on the Vercel preview once it builds. Flagged per-item in `BUILD-LOG.md` as "needs live-DB verification."
+- **[Item 5] Optional LLM rationale** (`/api/predict/rationale`, "Explain with Loop" on a customer) reuses the live provider; if the key/network is unavailable it falls back to the deterministic heuristic text (never fakes one). The churn/likelihood **numbers are always the heuristic** — verify the LLM phrasing on the preview.
 - The **tags migration** + **backfill** (above).
 
 _(Appended to as the build proceeds.)_
