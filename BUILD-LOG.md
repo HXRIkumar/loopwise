@@ -163,3 +163,13 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 **Verify on preview:** dashboard shows ≤2 fresh open cards + prominent stats; firing a campaign moves that card off the dashboard and onto `/opportunities` as in-progress→addressed; numbers match `/customers` + `/analytics` *(needs live-DB verification)*; empty state when all addressed.
 
 **Green:** `tsc` clean · lint baseline unchanged · 64/64 tests pass (+4).
+
+## Part B1 — depth & separation ✅
+- **Mounted the lavender `AppBackground` once** in `app/layout.tsx` (fixed, `-z-10`, pointer-events-none) — every page now gets the subtle violet wash; content/sidebar backgrounds are transparent/`bg-card/60` so it shows through, and opaque white cards lift off it. Text stays near-black on near-white → AA.
+- **Consistent card depth:** the shared `Card` now uses a soft two-layer shadow (`0 1px 2px / 0 10px 28px -14px`, ~0.04/0.12 alpha) + the existing 1px border + `rounded-xl`. One change → uniform depth across dashboard, analytics, campaigns, customers, loop, studio (fixes "too plain / not separated").
+- Typography hierarchy already runs on one scale via `PageHeader` (page title) → section headers → `CardTitle`/`font-medium` → body; left as-is to avoid churn.
+- **Palette tokens used:** `--primary` (violet), `bg-card`, `--border`, lavender `#ede9fe`.
+
+**Verify on preview:** every page reads as distinct white panels floating on a faint violet wash; no flat-white sheet; contrast AA at 390/768/1280.
+
+**Green:** `tsc` clean · lint baseline unchanged · 64/64 tests pass.
