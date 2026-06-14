@@ -1,5 +1,8 @@
+import { redirect } from "next/navigation";
 import { Building2, Users, IndianRupee, AlertTriangle, Send } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { getSession } from "@/lib/session";
+import { getScope } from "@/lib/scope";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -37,6 +40,9 @@ function Kpi({
 }
 
 export default async function AdminPage() {
+  // Admin is the only role that sees cross-branch totals; marketers are sent back to their scope.
+  if (getScope(await getSession()).role !== "admin") redirect("/");
+
   const { branches, totals, campaignCount } = await getAdminRollup();
   const maxLtv = Math.max(1, ...branches.map((b) => b.totalLtv));
 

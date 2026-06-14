@@ -1,11 +1,13 @@
 import { Prisma, type Persona } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { CustomersFilter } from "@/components/customers-filter";
 import { CustomersActions } from "@/components/customers-actions";
 import { CustomersTable } from "@/components/customers-table";
 import { SmartSearch } from "@/components/smart-search";
 import { deriveTags } from "@/lib/tags/pipeline";
+import { loadCustomers } from "@/lib/customers/load";
+import { getSession } from "@/lib/session";
+import { getScope, scopeFilter } from "@/lib/scope";
 import { PERSONAS } from "@/lib/display";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +18,7 @@ export default async function CustomersPage({
   searchParams: Promise<{ q?: string; persona?: string }>;
 }) {
   const { q, persona } = await searchParams;
+  const scope = getScope(await getSession());
 
   const where: Prisma.CustomerWhereInput = {};
   if (persona && (PERSONAS as string[]).includes(persona)) {
@@ -28,28 +31,28 @@ export default async function CustomersPage({
     ];
   }
 
-  const customers = await prisma.customer.findMany({
-    where,
-    orderBy: { ltv: "desc" },
-    take: 500,
-  });
+  // Load (with branch when migrated) then apply the session scope — marketer sees only their branch.
+  const loaded = await loadCustomers(where, 500);
+  const customers = scopeFilter(scope, loaded);
 
   return (
     <div>
       <PageHeader
         title="Customers"
-        description={`${customers.length} StyleArc customers${persona || q ? " matching your filters" : ""}, sorted by lifetime value.`}
+        description={`${customers.length} ${scope.role === "marketer" ? scope.label + " " : ""}customers${
+          persona || q ? " matching your filters" : ""
+        }, sorted by lifetime value.`}
       >
         <div className="flex flex-wrap items-center gap-2">
           <CustomersFilter />
-          <CustomersActions />
+          <CustomersActions defaultBranch={scope.branch ?? undefined} />
         </div>
       </PageHeader>
 
       <div className="space-y-4 p-4 sm:p-8">
         <SmartSearch>
           <CustomersTable
-            key={`${q ?? ""}|${persona ?? ""}`}
+            key={`${q ?? ""}|${persona ?? ""}|${scope.branch ?? "all"}`}
             customers={customers.map((c) => ({
               id: c.id,
               name: c.name,
