@@ -5,6 +5,8 @@ import { Search, Loader2, X, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CustomersTable, type CustomerRow } from "@/components/customers-table";
+import { SaveSegmentDialog } from "@/components/save-segment-dialog";
+import type { SearchFilter } from "@/lib/search/filter";
 
 const EXAMPLES = [
   "dormant high spenders who bought once",
@@ -17,6 +19,7 @@ type SearchResponse = {
   interpreted: string;
   total: number;
   results: CustomerRow[];
+  filter: SearchFilter;
 };
 
 /** NLP search (Item 6). Wraps the default customers table: when a search is active it shows the
@@ -35,9 +38,12 @@ export function SmartSearch({
   const [error, setError] = useState<string | null>(null);
   const autoRan = useRef(false);
 
+  const [lastQuery, setLastQuery] = useState("");
+
   async function run(q: string) {
     const text = q.trim();
     if (!text) return;
+    setLastQuery(text);
     setBusy(true);
     setError(null);
     try {
@@ -138,6 +144,16 @@ export function SmartSearch({
               <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                 text search
               </span>
+            )}
+            {res.mode === "structured" && res.total > 0 && (
+              <div className="ml-auto">
+                <SaveSegmentDialog
+                  query={lastQuery}
+                  interpreted={res.interpreted}
+                  filter={res.filter}
+                  count={res.total}
+                />
+              </div>
             )}
           </div>
           {res.total === 0 ? (

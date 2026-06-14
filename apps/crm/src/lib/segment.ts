@@ -7,6 +7,7 @@ import { Prisma, type Persona, type Channel } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { PERSONA_LABEL, CHANNEL_LABEL } from "@/lib/display";
+import { BRANCHES } from "@/lib/branch";
 import { inr } from "@/lib/utils";
 
 export const SegmentFilterSchema = z
@@ -22,6 +23,9 @@ export const SegmentFilterSchema = z
     minOrders: z.number().int().min(0).optional(), // frequency
     maxOrders: z.number().int().min(0).optional(),
     preferredChannel: z.enum(["WHATSAPP", "SMS", "EMAIL", "RCS"]).optional(),
+    // Optional branch scope (Part 3/5) — additive; existing filters omit it (no behaviour change).
+    // A marketer's saved segment carries their branch so it resolves within that branch.
+    branch: z.enum(BRANCHES).optional(),
   })
   .strict();
 
@@ -35,6 +39,7 @@ export function buildCustomerWhere(f: SegmentFilter): Prisma.CustomerWhereInput 
 
   if (f.personas?.length) where.persona = { in: f.personas as Persona[] };
   if (f.preferredChannel) where.preferredChannel = f.preferredChannel as Channel;
+  if (f.branch) where.branch = f.branch; // branch-scoped segment (resolves within the branch)
 
   if (f.minLtv != null || f.maxLtv != null) {
     where.ltv = { ...(f.minLtv != null && { gte: f.minLtv }), ...(f.maxLtv != null && { lte: f.maxLtv }) };

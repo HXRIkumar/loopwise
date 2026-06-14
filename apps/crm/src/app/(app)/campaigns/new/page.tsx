@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ChannelRecommendation } from "@/components/channel-recommendation";
 import { SendTimeRecommendation } from "@/components/send-time-recommendation";
+import { SegmentPicker } from "@/components/segment-picker";
 import { ContentStudio, CreativeThumb } from "@/components/content-studio";
 import {
   Select,
@@ -24,6 +25,7 @@ import { PERSONAS, PERSONA_LABEL, CHANNELS, CHANNEL_LABEL } from "@/lib/display"
 import { inr } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { buildSegmentFilter } from "@/lib/segment-filter";
+import type { SegmentFilter } from "@/lib/segment";
 import type { GeneratedCreative } from "@/lib/content-studio";
 import type { Persona, Channel } from "@prisma/client";
 
@@ -109,6 +111,14 @@ export default function NewCampaignPage() {
     setPersonas((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
   }
 
+  // Part 5: apply a saved segment's filter to the builder form (the fields the form exposes).
+  function applySegment(f: SegmentFilter) {
+    setPersonas((f.personas as Persona[]) ?? []);
+    setMinDays(f.minDaysSinceOrder != null ? String(f.minDaysSinceOrder) : "");
+    setMinLtv(f.minLtv != null ? String(f.minLtv) : "");
+    setPreview(null);
+  }
+
   return (
     <div>
       <PageHeader title="New campaign" description="Build an audience, write the message, propose it." />
@@ -176,6 +186,7 @@ export default function NewCampaignPage() {
             <Card>
               <CardContent className="space-y-4 p-6">
                 <div className="text-sm font-semibold">Audience</div>
+                <SegmentPicker onApply={applySegment} />
                 <div className="space-y-1.5">
                   <Label>Personas</Label>
                   <div className="flex flex-wrap gap-2">
