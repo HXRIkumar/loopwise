@@ -25,8 +25,16 @@ export function getDataScope(session: Session | null): DataScope {
     return { role: "ADMIN", userId: session.userId, isAdmin: true, label: "All customers", matches: () => true, where: () => ({}) };
   }
   if (session?.role === "EMPLOYEE") {
-    // Part C will set: matches = (r) => r.ownerId === session.userId; where = () => ({ ownerId: session.userId }).
-    return { role: "EMPLOYEE", userId: session.userId, isAdmin: false, label: "My customers", matches: () => true, where: () => ({}) };
+    const uid = session.userId;
+    // EMPLOYEE sees ONLY their own owned rows — server-enforced via both the predicate and the where.
+    return {
+      role: "EMPLOYEE",
+      userId: uid,
+      isAdmin: false,
+      label: "My customers",
+      matches: (row) => row.ownerId === uid,
+      where: () => ({ ownerId: uid }),
+    };
   }
   return { role: null, userId: null, isAdmin: false, label: "", matches: () => false, where: () => ({}) };
 }

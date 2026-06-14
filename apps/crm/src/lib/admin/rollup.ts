@@ -56,3 +56,39 @@ export function rollupBranches(rows: BranchInput[]): AdminRollup {
   );
   return { branches, totals };
 }
+
+// ── Per-EMPLOYEE rollup (Part C) — the admin-only, owner-based company view ─────────────────────────
+export type EmployeeStat = {
+  userId: string;
+  name: string;
+  email: string;
+  customers: number;
+  totalLtv: number;
+  campaigns: number;
+  atRisk: number; // high-churn customers
+  attributedRevenue: number;
+};
+
+export type EmployeeRollup = {
+  employees: EmployeeStat[]; // sorted: attributed revenue desc, then LTV
+  totals: { employees: number; customers: number; totalLtv: number; campaigns: number; atRisk: number; attributedRevenue: number };
+};
+
+/** PURE: sort employees by performance + compute company totals. */
+export function rollupEmployees(rows: EmployeeStat[]): EmployeeRollup {
+  const employees = [...rows].sort(
+    (a, b) => b.attributedRevenue - a.attributedRevenue || b.totalLtv - a.totalLtv
+  );
+  const totals = employees.reduce(
+    (t, e) => ({
+      employees: t.employees + 1,
+      customers: t.customers + e.customers,
+      totalLtv: t.totalLtv + e.totalLtv,
+      campaigns: t.campaigns + e.campaigns,
+      atRisk: t.atRisk + e.atRisk,
+      attributedRevenue: t.attributedRevenue + e.attributedRevenue,
+    }),
+    { employees: 0, customers: 0, totalLtv: 0, campaigns: 0, atRisk: 0, attributedRevenue: 0 }
+  );
+  return { employees, totals };
+}

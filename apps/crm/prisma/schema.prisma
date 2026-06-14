@@ -92,6 +92,10 @@ model Customer {
   // safe before the migration; a customer's effective branch falls back to a stable id-derivation
   // (lib/branch.ts) until set. One of: Mumbai, Delhi, Bengaluru, Kolkata.
   branch           String?
+  // Per-employee data ownership (Part C). References User.id (kept a scalar, not a hard FK, so the
+  // migration is a simple additive ADD COLUMN). Globally omitted in lib/prisma.ts so reads are safe
+  // pre-migration; getDataScope scopes EMPLOYEEs to ownerId === their userId.
+  ownerId          String?
   createdAt        DateTime  @default(now())
 
   orders         Order[]
@@ -100,6 +104,7 @@ model Customer {
   @@index([persona])
   @@index([preferredChannel])
   @@index([branch])
+  @@index([ownerId])
 }
 
 model Order {
@@ -141,11 +146,14 @@ model Campaign {
   expectedImpactJson  Json? // agent's predicted impact (open/click/convert/revenue)
   reasoningJson       Json? // agent's shown reasoning + the data it pulled
   status              CampaignStatus @default(PROPOSED)
+  // Per-employee ownership (Part C). Scalar ref to User.id; globally omitted (safe pre-migration).
+  ownerId             String?
   createdAt           DateTime       @default(now())
 
   communications Communication[]
 
   @@index([status])
+  @@index([ownerId])
 }
 
 model Communication {

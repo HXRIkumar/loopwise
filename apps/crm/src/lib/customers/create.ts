@@ -27,13 +27,18 @@ function baseData(input: NewCustomerInput) {
   };
 }
 
-/** Create one customer. Throws P2002 (caller maps to a clear "email exists"). */
-export async function createCustomer(input: NewCustomerInput): Promise<{ id: string; branchPersisted: boolean }> {
+/** Create one customer, owned by the creating user (Part C). Throws P2002 → caller maps to "email exists". */
+export async function createCustomer(
+  input: NewCustomerInput,
+  ownerId?: string | null
+): Promise<{ id: string; branchPersisted: boolean }> {
   const base = baseData(input);
   try {
-    const c = await prisma.customer.create({ data: { ...base, branch: input.branch ?? null } });
+    const c = await prisma.customer.create({ data: { ...base, branch: input.branch ?? null, ownerId: ownerId ?? null } });
     return { id: c.id, branchPersisted: true };
   } catch (e) {
+    // Pre-migration fallback (branch/ownerId column missing): create the base row so add-customer
+    // still works; ownership/branch get set once the migration lands.
     if (isMissingBranch(e)) {
       const c = await prisma.customer.create({ data: base });
       return { id: c.id, branchPersisted: false };
@@ -42,9 +47,10 @@ export async function createCustomer(input: NewCustomerInput): Promise<{ id: str
   }
 }
 
-/** Bulk create in bounded batches, skipping emails that already exist (DB) — never throws on dupes. */
+/** Bulk create in bounded batches owned by the importer; skips existing emails — never throws on dupes. */
 export async function createCustomersBulk(
-  rows: NewCustomerInput[]
+  rows: NewCustomerInput[],
+  ownerId?: string | null
 ): Promise<{ created: number; skippedExisting: number; branchPersisted: boolean }> {
   if (rows.length === 0) return { created: 0, skippedExisting: 0, branchPersisted: true };
 
@@ -61,9 +67,9 @@ export async function createCustomersBulk(
   const BATCH = 100;
   for (let i = 0; i < fresh.length; i += BATCH) {
     const chunk = fresh.slice(i, i + BATCH);
-    const withBranch = chunk.map((r) => ({ ...baseData(r), branch: r.branch ?? null }));
+    const withExtras = chunk.map((r) => ({ ...baseData(r), branch: r.branch ?? null, ownerId: ownerId ?? null }));
     try {
-      const res = await prisma.customer.createMany({ data: withBranch, skipDuplicates: true });
+      const res = await prisma.customer.createMany({ data: withExtras, skipDuplicates: true });
       created += res.count;
     } catch (e) {
       if (!isMissingBranch(e)) throw e;

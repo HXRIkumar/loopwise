@@ -13,11 +13,15 @@ describe("getDataScope", () => {
     expect(s.matches({ ownerId: "anyone" })).toBe(true);
   });
 
-  it("employee is not admin and carries their userId (Part C narrows to own data)", () => {
+  it("employee sees ONLY their own owned rows (predicate + where)", () => {
     const s = getDataScope(emp);
     expect(s.isAdmin).toBe(false);
     expect(s.role).toBe("EMPLOYEE");
     expect(s.userId).toBe("e1");
+    expect(s.matches({ ownerId: "e1" })).toBe(true);
+    expect(s.matches({ ownerId: "e2" })).toBe(false);
+    expect(s.matches({ ownerId: null })).toBe(false);
+    expect(s.where()).toEqual({ ownerId: "e1" });
   });
 
   it("no session sees nothing (safe default)", () => {
@@ -29,12 +33,17 @@ describe("getDataScope", () => {
 });
 
 describe("scopeFilter", () => {
-  it("admin keeps all owned rows", () => {
-    const rows = [{ ownerId: "x" }, { ownerId: "y" }];
-    expect(scopeFilter(getDataScope(admin), rows)).toHaveLength(2);
+  const rows = [{ ownerId: "e1" }, { ownerId: "e2" }, { ownerId: "e1" }, { ownerId: null }];
+
+  it("admin keeps all rows", () => {
+    expect(scopeFilter(getDataScope(admin), rows)).toHaveLength(4);
+  });
+
+  it("employee keeps only their own", () => {
+    expect(scopeFilter(getDataScope(emp), rows)).toEqual([{ ownerId: "e1" }, { ownerId: "e1" }]);
   });
 
   it("no session keeps none", () => {
-    expect(scopeFilter(getDataScope(null), [{ ownerId: "x" }])).toHaveLength(0);
+    expect(scopeFilter(getDataScope(null), rows)).toHaveLength(0);
   });
 });

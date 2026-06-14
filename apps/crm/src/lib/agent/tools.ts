@@ -9,6 +9,7 @@ import { SegmentFilterSchema, previewSegment, describeFilter } from "@/lib/segme
 import { getInsights } from "@/lib/analytics";
 import { getCampaignLearnings } from "@/lib/learnings-data";
 import { createCampaign } from "@/lib/campaigns";
+import { getSession } from "@/lib/session";
 import { PERSONA_LABEL } from "@/lib/display";
 
 export type Tool = {
@@ -190,6 +191,8 @@ const proposeCampaign: Tool = {
   },
   run: async (args) => {
     const data = validate(ProposeSchema, args);
+    // The proposing user owns the campaign (read the session here — the tool runs in the request).
+    const session = await getSession();
     const campaign = await createCampaign({
       name: data.name,
       goal: data.goal,
@@ -199,6 +202,7 @@ const proposeCampaign: Tool = {
       channel: data.channel,
       expectedImpact: data.expectedImpact,
       reasoning: data.reasoning,
+      ownerId: session?.userId ?? null,
     });
     return {
       campaignId: campaign.id,
