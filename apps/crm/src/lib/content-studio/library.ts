@@ -57,8 +57,13 @@ export function rankCreatives(brief: CreativeBrief): CreativeLibraryItem[] {
  * matches for "Show another".
  */
 export function selectCreative(brief: CreativeBrief): { item: CreativeLibraryItem; matched: boolean } {
-  const pool = rankCreatives(brief);
+  // Rotate over the FULL library ranked best-first (not just the top tier) so "Show another" cycles
+  // through DIFFERENT on-brand creatives across themes instead of repeating the same 1–2.
+  const ranked = CREATIVE_LIBRARY.map((item, i) => ({ item, i, score: scoreCreative(item, brief) })).sort(
+    (a, b) => b.score - a.score || a.i - b.i
+  );
+  const maxScore = ranked[0]?.score ?? 0;
+  const pool = maxScore === 0 ? rankCreatives(brief) : ranked.map((r) => r.item);
   const idx = (((brief.nonce ?? 0) % pool.length) + pool.length) % pool.length;
-  const matched = Math.max(0, ...CREATIVE_LIBRARY.map((it) => scoreCreative(it, brief))) > 0;
-  return { item: pool[idx], matched };
+  return { item: pool[idx], matched: maxScore > 0 };
 }

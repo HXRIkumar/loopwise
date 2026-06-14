@@ -22,15 +22,18 @@ describe("content-studio library matching", () => {
     expect(matched).toBe(true);
   });
 
-  it("rotation: same brief + different nonce rotates among equally-good matches", () => {
+  it("rankCreatives returns the top-scoring tier (best matches first)", () => {
     // For RCS + winback + DORMANT, both winback-vip-01 (WHATSAPP,RCS) and dormant-rcs-01 (RCS) score 7.
-    const brief: CreativeBrief = { theme: "winback", persona: "DORMANT", channel: "RCS" };
-    const top = rankCreatives(brief);
+    const top = rankCreatives({ theme: "winback", persona: "DORMANT", channel: "RCS" });
     expect(top.map((i) => i.file)).toEqual(["winback-vip-01.png", "dormant-rcs-01.png"]);
-    const a = selectCreative({ ...brief, nonce: 0 }).item.file;
-    const b = selectCreative({ ...brief, nonce: 1 }).item.file;
-    expect(a).not.toBe(b);
-    expect(selectCreative({ ...brief, nonce: 2 }).item.file).toBe(a); // wraps around deterministically
+  });
+
+  it("rotation cycles through the FULL ranked library best-first (variety on 'Show another')", () => {
+    const brief: CreativeBrief = { theme: "winback", persona: "DORMANT", channel: "RCS" };
+    const files = [0, 1, 2, 3, 4, 5].map((n) => selectCreative({ ...brief, nonce: n }).item.file);
+    expect(new Set(files).size).toBe(6); // every nonce yields a distinct creative — no repeats
+    expect(files[0]).toBe("winback-vip-01.png"); // best match leads
+    expect(selectCreative({ ...brief, nonce: 6 }).item.file).toBe(files[0]); // wraps around
   });
 
   it("generic fallback path: nothing matches → a generic on-brand creative, matched=false", () => {

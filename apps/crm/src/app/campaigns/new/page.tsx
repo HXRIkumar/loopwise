@@ -239,6 +239,7 @@ export default function NewCampaignPage() {
                 defaultChannel={channel}
                 defaultPersona={personas.length === 1 ? personas[0] : undefined}
                 onUse={setCreative}
+                onUseText={setTemplate}
               />
             </div>
 

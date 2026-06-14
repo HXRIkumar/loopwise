@@ -182,3 +182,15 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 **Verify on preview:** first visit to each page shows its tip once; dismiss hides it (stays hidden across navigation that session); the "?" replays it; never blocks; reduced-motion = no entrance animation.
 
 **Green:** `tsc` clean · lint baseline unchanged · 64/64 tests pass.
+
+## Part B3 — Content Studio rebuild (two tabs) ✅
+- **`components/content-studio.tsx` rebuilt**: segmented **Generate Text | Generate Image** tabs (existing `Tabs` primitive), shared **Channel** chips + **Target Audience** tags (High Spender / Dormant / New / Discount Hunter / Brand Loyal / Festive — tap to set, no typing). Two-column on desktop (controls left, preview right), stacked on mobile.
+  - **Text tab:** optional instruction field → `POST /api/studio/text` → reuses the agent's `draft_message` capability (no fork). Result has Copy + "Use in campaign".
+  - **Image tab:** optional prompt + an **upload control** (JPG/PNG, reference-only object URLs in state — prototype, not persisted) + audience tags drive the library match. **Prominent honest banner** ("Prototype — served from Loop's curated on-brand library… generated live by an image model in production"). Result has Download, "Use in campaign", thumbs (visual). Truthful "Loop library · 6 on-brand assets".
+- **Fixed the "Show another" repeat bug:** `selectCreative` now rotates over the **full library ranked best-first** (was: top tier only), so each tap yields a distinct creative across themes. Test updated (6 distinct over 6 nonces, wraps).
+- **New route** `app/api/studio/text/route.ts` (reuses `TOOLS.draft_message.run`). **Builder** passes `onUse` (image → campaign creative) **and** `onUseText` (copy → message template).
+- Placement unchanged: `/studio`, dashboard tile, and embedded in `/campaigns/new` (pre-selects the builder's channel/persona).
+
+**Verify on preview:** both tabs generate; audience+channel tap-driven; "Show another" varies; honest banner visible; copy/use/download work; stacks at 390px. Text + image generation work offline (draft is deterministic; images are the library) — no live-DB needed.
+
+**Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass (+1).

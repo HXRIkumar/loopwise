@@ -1,37 +1,53 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Sparkles, Image as ImageIcon, RefreshCw, Check, ThumbsUp, ThumbsDown, Loader2 } from "lucide-react";
+import {
+  Sparkles,
+  Image as ImageIcon,
+  RefreshCw,
+  Check,
+  ThumbsUp,
+  ThumbsDown,
+  Loader2,
+  Copy,
+  Download,
+  Upload,
+  Info,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CHANNELS, CHANNEL_LABEL } from "@/lib/display";
 import { cn } from "@/lib/utils";
+import { CREATIVE_LIBRARY } from "@/lib/content-studio/library";
 import type { GeneratedCreative } from "@/lib/content-studio";
 import type { Channel, Persona } from "@prisma/client";
 
 /**
- * AI Content Studio — chip-driven (NO manual typing). Tap an audience + a channel, hit Generate, and
- * get on-brand creative + copy via the ImageProvider interface (library by default). The image is
- * served from Loop's curated on-brand library and labelled honestly; a real image model plugs in
- * behind the same interface. Missing image files degrade to a tasteful placeholder (onError).
+ * AI Content Studio (rebuilt, Part B3) — two tabs: Generate Text | Generate Image, with shared
+ * Channel + tappable Audience tags (no typing required to start). Text reuses the agent's
+ * draft_message capability (/api/studio/text); Image uses the ImageProvider library (/api/studio/
+ * generate) with full-library rotation on "Show another". Images are honestly labelled as a curated
+ * library prototype. Two-column on desktop, stacked on mobile.
  */
-type ThemeChip = { key: string; label: string; theme: string; persona?: string };
+type Audience = { key: string; label: string; persona?: string; theme: string };
 
-const THEME_CHIPS: ThemeChip[] = [
-  { key: "winback", label: "Win-back", theme: "winback", persona: "DORMANT" },
-  { key: "highspender", label: "High-spender", theme: "loyalty", persona: "HIGH_SPENDER" },
-  { key: "new", label: "New customer", theme: "new", persona: "NEW" },
+const AUDIENCE: Audience[] = [
+  { key: "high", label: "High Spender", persona: "HIGH_SPENDER", theme: "loyalty" },
+  { key: "dormant", label: "Dormant", persona: "DORMANT", theme: "winback" },
+  { key: "new", label: "New", persona: "NEW", theme: "new" },
+  { key: "discount", label: "Discount Hunter", persona: "DISCOUNT_HUNTER", theme: "discount" },
+  { key: "loyal", label: "Brand Loyal", persona: "BRAND_LOYAL", theme: "loyalty" },
   { key: "festive", label: "Festive", theme: "festive" },
-  { key: "discount", label: "Discount", theme: "discount", persona: "DISCOUNT_HUNTER" },
-  { key: "loyalty", label: "Loyalty", theme: "loyalty", persona: "BRAND_LOYAL" },
 ];
-
-const PERSONA_TO_CHIP: Record<string, string> = {
-  DORMANT: "winback",
-  HIGH_SPENDER: "highspender",
+const PERSONA_TO_AUD: Record<string, string> = {
+  HIGH_SPENDER: "high",
+  DORMANT: "dormant",
   NEW: "new",
   DISCOUNT_HUNTER: "discount",
-  BRAND_LOYAL: "loyalty",
+  BRAND_LOYAL: "loyal",
 };
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -85,58 +101,101 @@ export function ContentStudio({
   defaultChannel,
   defaultPersona,
   onUse,
+  onUseText,
   className,
 }: {
   defaultChannel?: Channel;
   defaultPersona?: Persona;
   onUse?: (creative: GeneratedCreative) => void;
+  onUseText?: (copy: string) => void;
   className?: string;
 }) {
+  const [tab, setTab] = useState<"text" | "image">("image");
   const [channel, setChannel] = useState<Channel>(defaultChannel ?? "WHATSAPP");
-  const [chipKey, setChipKey] = useState<string>((defaultPersona && PERSONA_TO_CHIP[defaultPersona]) || "winback");
+  const [audienceKey, setAudienceKey] = useState<string>(
+    (defaultPersona && PERSONA_TO_AUD[defaultPersona]) || "dormant"
+  );
+  const audience = AUDIENCE.find((a) => a.key === audienceKey);
+
+  // ---- text ----
+  const [instruction, setInstruction] = useState("");
+  const [copy, setCopy] = useState<string | null>(null);
+  const [copyLoading, setCopyLoading] = useState(false);
+  const [copyErr, setCopyErr] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [textUsed, setTextUsed] = useState(false);
+
+  // ---- image ----
+  const [imgPrompt, setImgPrompt] = useState("");
+  const [uploads, setUploads] = useState<string[]>([]); // object URLs — reference-only prototype
   const [creative, setCreative] = useState<GeneratedCreative | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [used, setUsed] = useState(false);
+  const [imgLoading, setImgLoading] = useState(false);
+  const [imgErr, setImgErr] = useState<string | null>(null);
+  const [imgUsed, setImgUsed] = useState(false);
   const [vote, setVote] = useState<"up" | "down" | null>(null);
   const nonceRef = useRef(0);
 
-  async function generate(nonce: number) {
-    const chip = THEME_CHIPS.find((c) => c.key === chipKey);
-    setLoading(true);
-    setError(null);
-    setUsed(false);
+  async function generateText() {
+    setCopyLoading(true);
+    setCopyErr(null);
+    setCopied(false);
+    setTextUsed(false);
+    try {
+      const res = await fetch("/api/studio/text", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          goal: instruction.trim() || `an on-brand ${CHANNEL_LABEL[channel]} message`,
+          persona: audience?.persona,
+        }),
+      });
+      if (!res.ok) {
+        setCopyErr("Couldn't generate copy. Try again.");
+        return;
+      }
+      const d = (await res.json()) as { messageTemplate: string };
+      setCopy(d.messageTemplate);
+    } catch {
+      setCopyErr("Network error reaching the studio.");
+    } finally {
+      setCopyLoading(false);
+    }
+  }
+
+  async function generateImage(nonce: number) {
+    setImgLoading(true);
+    setImgErr(null);
+    setImgUsed(false);
     setVote(null);
     try {
       const res = await fetch("/api/studio/generate", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ channel, theme: chip?.theme, persona: chip?.persona, nonce }),
+        body: JSON.stringify({ channel, theme: audience?.theme, persona: audience?.persona, nonce }),
       });
       if (!res.ok) {
-        setError("Couldn't generate creative. Try again.");
+        setImgErr("Couldn't generate creative. Try again.");
         return;
       }
       setCreative((await res.json()) as GeneratedCreative);
     } catch {
-      setError("Network error reaching the studio.");
+      setImgErr("Network error reaching the studio.");
     } finally {
-      setLoading(false);
+      setImgLoading(false);
     }
   }
 
-  function handleGenerate() {
-    nonceRef.current = 0;
-    generate(0);
+  function onUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []).slice(0, 4);
+    setUploads(files.map((f) => URL.createObjectURL(f)));
   }
-  function showAnother() {
-    nonceRef.current += 1;
-    generate(nonceRef.current);
-  }
-  function handleUse() {
-    if (creative && onUse) {
-      onUse(creative);
-      setUsed(true);
+  async function copyToClipboard() {
+    if (!copy) return;
+    try {
+      await navigator.clipboard.writeText(copy);
+      setCopied(true);
+    } catch {
+      /* clipboard blocked — no-op */
     }
   }
 
@@ -145,88 +204,180 @@ export function ContentStudio({
       <CardContent className="space-y-4 p-5 sm:p-6">
         <div>
           <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-            <Sparkles className="h-4 w-4" /> AI Content Studio — on-brand creative in one tap
+            <Sparkles className="h-4 w-4" /> AI Content Studio
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Tap an audience and a channel, then Generate. No copywriting required.
+            Generate on-brand campaign copy and creative. Tap an audience and a channel to start — no
+            typing required.
           </p>
         </div>
 
-        <div className="space-y-2">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Audience</div>
-          <div className="flex flex-wrap gap-2">
-            {THEME_CHIPS.map((c) => (
-              <Chip key={c.key} active={chipKey === c.key} onClick={() => setChipKey(c.key)}>
-                {c.label}
-              </Chip>
-            ))}
-          </div>
-        </div>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as "text" | "image")}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="text">Generate Text</TabsTrigger>
+            <TabsTrigger value="image">Generate Image</TabsTrigger>
+          </TabsList>
 
-        <div className="space-y-2">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Channel</div>
-          <div className="flex flex-wrap gap-2">
-            {CHANNELS.map((c) => (
-              <Chip key={c} active={channel === c} onClick={() => setChannel(c)}>
-                {CHANNEL_LABEL[c]}
-              </Chip>
-            ))}
-          </div>
-        </div>
-
-        <Button onClick={handleGenerate} disabled={loading} className="w-fit">
-          {loading ? <Loader2 className="animate-spin" /> : <Sparkles />} Generate creative
-        </Button>
-
-        {error && <p className="text-sm text-destructive">{error}</p>}
-
-        {creative && (
-          <div className="space-y-3 rounded-lg border bg-card p-3">
-            <CreativeThumb key={creative.imageUrl} creative={creative} />
-
-            <p className="text-sm font-medium">{creative.caption}</p>
-
-            <p className="rounded-md bg-muted px-2.5 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
-              Served from Loop&apos;s on-brand library — a live image model plugs in behind this same
-              interface in production.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" size="sm" onClick={showAnother} disabled={loading}>
-                <RefreshCw className="h-3.5 w-3.5" /> Show another
-              </Button>
-              {onUse &&
-                (used ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
-                    <Check className="h-3.5 w-3.5" /> Added to campaign
-                  </span>
-                ) : (
-                  <Button size="sm" onClick={handleUse}>
-                    <Check className="h-3.5 w-3.5" /> Use this
-                  </Button>
+          {/* shared controls */}
+          <div className="mt-4 space-y-3">
+            <div className="space-y-2">
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">Target audience</div>
+              <div className="flex flex-wrap gap-2">
+                {AUDIENCE.map((a) => (
+                  <Chip key={a.key} active={audienceKey === a.key} onClick={() => setAudienceKey(a.key)}>
+                    {a.label}
+                  </Chip>
                 ))}
-              <div className="ml-auto flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-label="Good creative"
-                  onClick={() => setVote("up")}
-                  className={cn("rounded-md p-1.5 hover:bg-muted", vote === "up" ? "text-primary" : "text-muted-foreground")}
-                >
-                  <ThumbsUp className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Poor creative"
-                  onClick={() => setVote("down")}
-                  className={cn("rounded-md p-1.5 hover:bg-muted", vote === "down" ? "text-destructive" : "text-muted-foreground")}
-                >
-                  <ThumbsDown className="h-3.5 w-3.5" />
-                </button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">Channel</div>
+              <div className="flex flex-wrap gap-2">
+                {CHANNELS.map((c) => (
+                  <Chip key={c} active={channel === c} onClick={() => setChannel(c)}>
+                    {CHANNEL_LABEL[c]}
+                  </Chip>
+                ))}
               </div>
             </div>
           </div>
-        )}
+
+          <div className="mt-4 grid gap-6 lg:grid-cols-2">
+            {/* ---- left: per-tab controls ---- */}
+            <div>
+              <TabsContent value="text" className="space-y-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Instruction (optional)
+                  </label>
+                  <Textarea
+                    value={instruction}
+                    onChange={(e) => setInstruction(e.target.value)}
+                    rows={3}
+                    placeholder="e.g. Warm win-back with a 20% off nudge"
+                  />
+                </div>
+                <Button onClick={generateText} disabled={copyLoading} className="w-fit">
+                  {copyLoading ? <Loader2 className="animate-spin" /> : <Sparkles />} Generate copy
+                </Button>
+                {copyErr && <p className="text-sm text-destructive">{copyErr}</p>}
+              </TabsContent>
+
+              <TabsContent value="image" className="space-y-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Image prompt (optional)
+                  </label>
+                  <Input
+                    value={imgPrompt}
+                    onChange={(e) => setImgPrompt(e.target.value)}
+                    placeholder="e.g. Festive flat-lay, warm tones"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground hover:bg-muted">
+                    <Upload className="h-3.5 w-3.5" /> Upload from drive or device — JPG/PNG up to 10MB
+                    <input type="file" accept="image/png,image/jpeg" multiple className="hidden" onChange={onUpload} />
+                  </label>
+                  {uploads.length > 0 && (
+                    <div className="flex gap-2">
+                      {uploads.map((u) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={u} src={u} alt="reference" className="h-12 w-12 rounded border object-cover" />
+                      ))}
+                      <span className="self-center text-[11px] text-muted-foreground">reference only (prototype)</span>
+                    </div>
+                  )}
+                </div>
+                <Button onClick={() => { nonceRef.current = 0; generateImage(0); }} disabled={imgLoading} className="w-fit">
+                  {imgLoading ? <Loader2 className="animate-spin" /> : <Sparkles />} Generate creative
+                </Button>
+                {imgErr && <p className="text-sm text-destructive">{imgErr}</p>}
+                <p className="text-[11px] text-muted-foreground">Loop library · {CREATIVE_LIBRARY.length} on-brand assets</p>
+              </TabsContent>
+            </div>
+
+            {/* ---- right: preview ---- */}
+            <div className="min-w-0">
+              {tab === "text" ? (
+                copy ? (
+                  <div className="space-y-3 rounded-lg border bg-card p-3">
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{copy}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button variant="outline" size="sm" onClick={copyToClipboard}>
+                        <Copy className="h-3.5 w-3.5" /> {copied ? "Copied" : "Copy"}
+                      </Button>
+                      {onUseText &&
+                        (textUsed ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                            <Check className="h-3.5 w-3.5" /> Added to campaign
+                          </span>
+                        ) : (
+                          <Button size="sm" onClick={() => { onUseText(copy); setTextUsed(true); }}>
+                            <Check className="h-3.5 w-3.5" /> Use in campaign
+                          </Button>
+                        ))}
+                    </div>
+                  </div>
+                ) : (
+                  <PreviewEmpty label="Your on-brand copy appears here." />
+                )
+              ) : creative ? (
+                <div className="space-y-3 rounded-lg border bg-card p-3">
+                  <CreativeThumb key={creative.imageUrl} creative={creative} />
+                  <p className="text-sm font-medium">{creative.caption}</p>
+                  <p className="flex items-start gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    Prototype — images are served from Loop&apos;s curated on-brand library. In production
+                    this is generated live by an image model that plugs in behind the same interface.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => { nonceRef.current += 1; generateImage(nonceRef.current); }} disabled={imgLoading}>
+                      <RefreshCw className="h-3.5 w-3.5" /> Show another
+                    </Button>
+                    <Button asChild variant="outline" size="sm">
+                      <a href={creative.imageUrl} download>
+                        <Download className="h-3.5 w-3.5" /> Download
+                      </a>
+                    </Button>
+                    {onUse &&
+                      (imgUsed ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                          <Check className="h-3.5 w-3.5" /> Added to campaign
+                        </span>
+                      ) : (
+                        <Button size="sm" onClick={() => { onUse(creative); setImgUsed(true); }}>
+                          <Check className="h-3.5 w-3.5" /> Use in campaign
+                        </Button>
+                      ))}
+                    <div className="ml-auto flex items-center gap-1">
+                      <button type="button" aria-label="Good creative" onClick={() => setVote("up")} className={cn("rounded-md p-1.5 hover:bg-muted", vote === "up" ? "text-primary" : "text-muted-foreground")}>
+                        <ThumbsUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button type="button" aria-label="Poor creative" onClick={() => setVote("down")} className={cn("rounded-md p-1.5 hover:bg-muted", vote === "down" ? "text-destructive" : "text-muted-foreground")}>
+                        <ThumbsDown className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <PreviewEmpty label="Your on-brand creative appears here." />
+              )}
+            </div>
+          </div>
+        </Tabs>
       </CardContent>
     </Card>
+  );
+}
+
+function PreviewEmpty({ label }: { label: string }) {
+  return (
+    <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg border border-dashed bg-muted/30 text-center">
+      <div className="px-4">
+        <ImageIcon className="mx-auto h-7 w-7 text-muted-foreground/60" />
+        <p className="mt-2 text-xs text-muted-foreground">{label}</p>
+      </div>
+    </div>
   );
 }
