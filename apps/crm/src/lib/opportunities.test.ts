@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   computeOpportunities,
+  selectDashboardOpportunities,
   OPPORTUNITY_WINDOW_DAYS,
   type OpportunityMetric,
   type OpportunityCampaignSignal,
@@ -75,5 +76,43 @@ describe("computeOpportunities", () => {
 
   it("empty metrics → empty list (never throws)", () => {
     expect(computeOpportunities([], [])).toEqual([]);
+  });
+
+  it("carries the raw ₹ value for ranking", () => {
+    const out = computeOpportunities([metric("winback-dormant-highspenders", 5, 99000)], []);
+    expect(out[0].value).toBe(99000);
+  });
+});
+
+describe("selectDashboardOpportunities", () => {
+  const all = computeOpportunities(
+    [
+      metric("winback-dormant-highspenders", 5, 500000), // open, highest value
+      metric("convert-new-second-order", 5, 120000), // open
+      metric("reengage-discount-hunters", 5, 300000), // will be addressed
+      metric("reward-brand-loyal", 5, 90000), // will be in_progress
+    ],
+    [campaign(["DISCOUNT_HUNTER"], "COMPLETED"), campaign(["BRAND_LOYAL"], "SENDING")]
+  );
+
+  it("returns only open opportunities, highest value first, capped at 2", () => {
+    const top = selectDashboardOpportunities(all, 2);
+    expect(top).toHaveLength(2);
+    expect(top.every((o) => o.status === "open")).toBe(true);
+    expect(top.map((o) => o.id)).toEqual(["winback-dormant-highspenders", "convert-new-second-order"]);
+  });
+
+  it("never surfaces addressed or in_progress on the dashboard", () => {
+    const ids = selectDashboardOpportunities(all, 5).map((o) => o.id);
+    expect(ids).not.toContain("reengage-discount-hunters"); // addressed
+    expect(ids).not.toContain("reward-brand-loyal"); // in_progress
+  });
+
+  it("empty when nothing is open (dashboard shows the calm empty state)", () => {
+    const addressed = computeOpportunities(
+      [metric("winback-dormant-highspenders", 5)],
+      [campaign(["DORMANT"], "COMPLETED")]
+    );
+    expect(selectDashboardOpportunities(addressed)).toEqual([]);
   });
 });
