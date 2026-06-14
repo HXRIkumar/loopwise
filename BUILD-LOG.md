@@ -194,3 +194,11 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 **Verify on preview:** both tabs generate; audience+channel tap-driven; "Show another" varies; honest banner visible; copy/use/download work; stacks at 390px. Text + image generation work offline (draft is deterministic; images are the library) — no live-DB needed.
 
 **Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass (+1).
+
+## Part C1 + C2 — lavender background + spotlight (sparingly) ✅
+- **C1:** `AppBackground` (lavender radial) mounted once in the root layout — done in B1.
+- **C2:** the re-themed purple-only `GlowCard` is applied to **two hero moments only** — the dashboard **capability hero** and the **"What Loop learned"** panel — kept sparing per the spec (every other card stays the calm standard style). The glow is disabled on touch + reduced-motion; cards keep the consistent card shadow so they sit in the same depth system.
+
+**Verify on preview:** on desktop, moving the pointer gives a subtle violet sheen on the hero + learnings card only; no glow on touch/reduced-motion; no pointer-event trapping over the buttons/links inside.
+
+**Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass.

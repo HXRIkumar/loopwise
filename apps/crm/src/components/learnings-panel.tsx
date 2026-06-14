@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { GlowCard } from "@/components/ui/spotlight-card";
 import { ChannelBadge } from "@/components/badges";
 import { inr } from "@/lib/utils";
 import type { CampaignLearnings } from "@/lib/learnings";
@@ -31,8 +31,7 @@ export function LearningsPanel() {
   if (failed) return null; // supplementary panel — fail quiet, never block the chat
 
   return (
-    <Card className="border-primary/30 bg-primary/[0.03]">
-      <CardContent className="space-y-3 p-4">
+    <GlowCard className="space-y-3 rounded-xl p-4 shadow-[0_1px_2px_rgb(17_17_17/0.04),0_10px_28px_-14px_rgb(17_17_17/0.12)]">
         <div className="flex items-center gap-2 text-sm font-semibold text-primary">
           <Sparkles className="h-4 w-4" /> What Loop learned
         </div>
@@ -76,7 +75,6 @@ export function LearningsPanel() {
             )}
           </>
         )}
-      </CardContent>
-    </Card>
+    </GlowCard>
   );
 }

@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Sparkles, Bot, Radio, Image as ImageIcon, X, PlayCircle, ArrowRight } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { GlowCard } from "@/components/ui/spotlight-card";
 import { GuidedTour } from "@/components/guided-tour";
 
 /**
@@ -44,15 +44,14 @@ export function CapabilityHero() {
           </Button>
         </div>
       ) : (
-        <Card className="relative overflow-hidden border-primary/20 bg-primary/[0.03]">
-          <CardContent className="p-5 sm:p-6">
-            <button
-              onClick={() => setDismissed(true)}
-              aria-label="Dismiss"
-              className="absolute right-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </button>
+        <GlowCard className="relative overflow-hidden rounded-xl p-5 shadow-[0_1px_2px_rgb(17_17_17/0.04),0_10px_28px_-14px_rgb(17_17_17/0.12)] sm:p-6">
+          <button
+            onClick={() => setDismissed(true)}
+            aria-label="Dismiss"
+            className="absolute right-3 top-3 z-10 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
 
             <div className="flex items-center gap-2 text-sm font-semibold text-primary">
               <Sparkles className="h-4 w-4" /> Loop — your AI marketing co-pilot
@@ -87,8 +86,7 @@ export function CapabilityHero() {
                 <PlayCircle className="h-4 w-4" /> Take the tour
               </Button>
             </div>
-          </CardContent>
-        </Card>
+        </GlowCard>
       )}
     </>
   );
