@@ -23,3 +23,18 @@ Per `BUILD-EXPANSION-V2.md`. Branch off `main` (`ce481b6`); **not merged** — `
 - `app/about/page.tsx`: `/about` with a "what Loop is" blurb + a get-in-touch grid using the contact values; violet, responsive.
 - **Verify on preview:** sidebar footer shows the links; `/about` renders; links open (placeholders until you fill them). 390px OK.
 - Green: tsc clean · lint baseline unchanged (3) · 65 tests.
+
+## Item 2 — Tag system + pipeline (BACKBONE) ✅ (manual-tag persistence needs the migration)
+- **Schema:** added `Customer.tags String[] @default([])` (additive). **Migration generated** at `prisma/migrations/20260614000000_add_customer_tags/migration.sql` (`ALTER TABLE "Customer" ADD COLUMN "tags" TEXT[] …`). **Owner applies** with hotspot (NEEDS-HARI-V2) — `npm run db:migrate:prod` or the ALTER directly. `prisma generate` run (offline).
+- **Pre-migration safety:** `lib/prisma.ts` now **globally omits `customer.tags`**, so every default read (list, detail `include`, previewSegment, etc.) never SELECTs the maybe-missing column. Nothing breaks before the migration.
+- **`lib/tags/pipeline.ts` (pure, unit-tested, 8 tests):** `deriveTags(customer, now?)` from real denormalized fields — persona (from `Customer.persona`, not re-derived) · recency `active-30d`/`lapsed-90d`/`dormant-180d` · value `vip`(≥₹50k)/`mid-value`(≥₹10k)/`low-value` · behavior `repeat-buyer`/`one-order`. `mergeTags()` keeps manual tags separate from derived. `DERIVED_TAG_SLUGS` exported.
+- **In-memory everywhere (no migration needed):** derived tags render as **violet chips** on `/customers` rows (`TagChips`, max 4) and the detail page; they also power Items 5/6/7.
+- **Manual tags:** `app/api/customers/[id]/tags` (POST/DELETE, Zod, rejects derived slugs) + `CustomerTagsEditor` on the detail page (derived chips read-only, manual chips removable, add input). **Guarded:** until the migration lands, writes return a clear 409 "needs the migration" (never a 500); the detail read of persisted tags is try/caught → falls back to none. Derived chips always show.
+- **Backfill:** `scripts/backfill-tags.ts` (idempotent; own PrismaClient). Owner runs once post-migration (NEEDS-HARI-V2).
+- **Verify on preview:** customer rows + detail show derived violet chips (works now); adding a manual tag shows the "needs migration" note until you apply it, then persists. *Counts/derivation against live data → needs live-DB verification.*
+- Green: tsc clean · lint baseline unchanged (3) · 73 tests (+8).
+
+---
+
+## Remaining items — status for review
+Built so far on `feat/expansion`: **Item 0 ✅ · Item 1 ✅ · Item 2 ✅**. Not yet built (in order, login last): **3** (add customer) · **4** (CSV import) · **5** (predictive scoring) · **6** (NLP search) · **7** (trigger proposals) · **8** (generative personalization + timing) · **9** (page-aware assistant) · **11** (frontend uplift) · **12** (org/admin) · **13** (landing) · **10** (login gate — last). The Item 2 tag pipeline + (forthcoming) scores are the backbone 5/6/7 read from; all derive in-memory so none block on the migration.

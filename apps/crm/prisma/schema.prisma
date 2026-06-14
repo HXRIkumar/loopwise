@@ -67,6 +67,10 @@ model Customer {
   totalOrders      Int       @default(0)
   lastOrderDate    DateTime?
   preferredChannel Channel
+  // Additive (default []) so existing rows are safe. Derived tags are computed in-memory at read
+  // time (lib/tags/pipeline.ts); this column persists MANUAL tags + an optional backfill. Globally
+  // omitted in lib/prisma.ts so reads never touch it until the migration is applied (see NEEDS-HARI-V2).
+  tags             String[]  @default([])
   createdAt        DateTime  @default(now())
 
   orders         Order[]

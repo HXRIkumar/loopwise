@@ -4,6 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { PersonaBadge, ChannelBadge } from "@/components/badges";
+import { CustomerTagsEditor } from "@/components/customer-tags-editor";
+import { deriveTags, mergeTags } from "@/lib/tags/pipeline";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -41,6 +43,17 @@ export default async function CustomerDetailPage({
 
   if (!customer) notFound();
 
+  // Manual tags live in Customer.tags (additive migration). Read them guarded — if the column isn't
+  // applied yet, fall back to none. Derived tags always compute in-memory.
+  let persistedTags: string[] = [];
+  try {
+    const row = await prisma.customer.findUnique({ where: { id }, select: { tags: true } });
+    persistedTags = row?.tags ?? [];
+  } catch {
+    persistedTags = [];
+  }
+  const allTags = mergeTags(deriveTags(customer), persistedTags);
+
   return (
     <div>
       <PageHeader title={customer.name} description={customer.email}>
@@ -69,6 +82,16 @@ export default async function CustomerDetailPage({
             value={inr(customer.totalOrders ? customer.ltv / customer.totalOrders : 0)}
           />
         </div>
+
+        <Card>
+          <CardContent className="space-y-3 p-5">
+            <div className="text-xs uppercase tracking-wide text-muted-foreground">Tags</div>
+            <CustomerTagsEditor customerId={customer.id} initialTags={allTags} />
+            <p className="text-[11px] text-muted-foreground">
+              Violet = auto-derived from this customer&apos;s data; others are manual.
+            </p>
+          </CardContent>
+        </Card>
 
         <div>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
