@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { validateRows } from "@/lib/customers/import";
 import { createCustomersBulk } from "@/lib/customers/create";
+import { getSession } from "@/lib/session";
+import { getDataScope } from "@/lib/scope";
 
 // Bulk CSV import (Part 2). The client parses + previews; this re-validates the raw rows server-side
 // (trust boundary), dedupes vs the DB, and bulk-creates in bounded batches. Never crashes on bad input.
@@ -16,8 +18,9 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "expected { rows: [...] }" }, { status: 400 });
 
   const { valid, errors } = validateRows(parsed.data.rows);
+  const scope = getDataScope(await getSession());
   try {
-    const { created, skippedExisting, branchPersisted } = await createCustomersBulk(valid);
+    const { created, skippedExisting, branchPersisted } = await createCustomersBulk(valid, scope.userId);
     return NextResponse.json({
       received: parsed.data.rows.length,
       created,

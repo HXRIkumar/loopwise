@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createCampaign } from "@/lib/campaigns";
 import { SegmentFilterSchema } from "@/lib/segment";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "validation failed", issues: parsed.error.flatten() }, { status: 400 });
   }
-  const campaign = await createCampaign(parsed.data);
+  const session = await getSession();
+  const campaign = await createCampaign({ ...parsed.data, ownerId: session?.userId ?? null });
   return NextResponse.json({ id: campaign.id, status: campaign.status }, { status: 201 });
 }

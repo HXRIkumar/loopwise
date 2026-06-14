@@ -10,7 +10,9 @@ import { PrismaClient } from "@prisma/client";
 function createPrismaClient() {
   return new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-    omit: { customer: { tags: true, branch: true } },
+    // Additive columns are omitted from default reads so the app is safe before each migration is
+    // applied; code that needs them opts in with a guarded `select`.
+    omit: { customer: { tags: true, branch: true, ownerId: true }, campaign: { ownerId: true } },
   });
 }
 

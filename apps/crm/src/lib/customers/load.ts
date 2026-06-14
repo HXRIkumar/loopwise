@@ -1,8 +1,7 @@
 /**
- * Scoped customer loader (Part 3) — the one place reads pick up the branch column. Resilient: if the
- * branch column isn't migrated yet (P2022) it retries without it, so the row's effective branch then
- * derives in-memory (lib/branch.ts). Callers apply the session Scope to filter. Keeps marketer/admin
- * scoping working against the real data before any backfill.
+ * Scoped customer loader (Part 3/C) — the one place reads pick up the additive owner/branch columns.
+ * Resilient: if a column isn't migrated yet (P2022) it retries without it (branch/ownerId → null), so
+ * the app never crashes pre-migration. Callers apply the session DataScope (ownerId) to filter.
  */
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -22,13 +21,14 @@ const FIELDS = {
 
 export type LoadedCustomer = Prisma.CustomerGetPayload<{ select: typeof FIELDS }> & {
   branch: string | null;
+  ownerId: string | null;
 };
 
 function missingColumn(e: unknown): boolean {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2022";
 }
 
-/** Load customers (with branch when available) for in-memory scoping. */
+/** Load customers (with branch + ownerId when migrated) for in-memory scoping. */
 export async function loadCustomers(
   where: Prisma.CustomerWhereInput = {},
   take?: number
@@ -38,11 +38,11 @@ export async function loadCustomers(
       where,
       orderBy: { ltv: "desc" },
       take,
-      select: { ...FIELDS, branch: true },
+      select: { ...FIELDS, branch: true, ownerId: true },
     });
   } catch (e) {
     if (!missingColumn(e)) throw e;
     const rows = await prisma.customer.findMany({ where, orderBy: { ltv: "desc" }, take, select: FIELDS });
-    return rows.map((r) => ({ ...r, branch: null }));
+    return rows.map((r) => ({ ...r, branch: null, ownerId: null }));
   }
 }

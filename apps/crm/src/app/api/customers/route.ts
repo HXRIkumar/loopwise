@@ -2,16 +2,20 @@ import { NextResponse } from "next/server";
 import { parseCustomerRow } from "@/lib/customers/import";
 import { createCustomer, isDuplicateEmail } from "@/lib/customers/create";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/session";
+import { getDataScope } from "@/lib/scope";
 
-// Add a single customer (Part 2). Validates with the shared Zod schema, dedupes on email (clear
-// error), creates via the existing Prisma client. Branch persists once the migration is applied
-// (resilient otherwise). Human-initiated; nothing automated.
+// Add a single customer (Part 2/C). Validates with the shared Zod schema, dedupes on email, creates
+// it OWNED by the signed-in user (Part C). Human-initiated; nothing automated.
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   const parsed = parseCustomerRow(((await req.json().catch(() => ({}))) as Record<string, unknown>) ?? {});
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+
+  // The creating user owns the new customer (admin-created rows are owned by the admin).
+  const scope = getDataScope(await getSession());
 
   // Clear, friendly dedupe (the unique constraint is the real guard against races).
   const exists = await prisma.customer.findUnique({ where: { email: parsed.data.email }, select: { id: true } });
@@ -20,7 +24,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { id, branchPersisted } = await createCustomer(parsed.data);
+    const { id, branchPersisted } = await createCustomer(parsed.data, scope.userId);
     return NextResponse.json({ id, branchPersisted }, { status: 201 });
   } catch (e) {
     if (isDuplicateEmail(e)) {

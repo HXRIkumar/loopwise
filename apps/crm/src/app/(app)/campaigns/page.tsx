@@ -1,31 +1,44 @@
 import Link from "next/link";
 import { Plus, Inbox } from "lucide-react";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { CampaignsList } from "@/components/campaigns-list";
+import { getSession } from "@/lib/session";
+import { getDataScope, scopeFilter } from "@/lib/scope";
 
 export const dynamic = "force-dynamic";
 
+const SELECT = {
+  id: true,
+  name: true,
+  goal: true,
+  status: true,
+  channel: true,
+  audienceSize: true,
+  createdAt: true,
+} as const;
+
 export default async function CampaignsPage() {
-  const campaigns = await prisma.campaign.findMany({
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      name: true,
-      goal: true,
-      status: true,
-      channel: true,
-      audienceSize: true,
-      createdAt: true,
-    },
-  });
+  // Scope to the session (employee → own campaigns; admin → all). ownerId is read guarded (omitted
+  // by default); pre-migration it's null → employees see none, admin sees all.
+  const scope = getDataScope(await getSession());
+  let rows: (Prisma.CampaignGetPayload<{ select: typeof SELECT }> & { ownerId: string | null })[];
+  try {
+    rows = await prisma.campaign.findMany({ orderBy: { createdAt: "desc" }, select: { ...SELECT, ownerId: true } });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2022") {
+      rows = (await prisma.campaign.findMany({ orderBy: { createdAt: "desc" }, select: SELECT })).map((r) => ({ ...r, ownerId: null }));
+    } else throw e;
+  }
+  const campaigns = scopeFilter(scope, rows);
 
   return (
     <div>
       <PageHeader
         title="Campaigns"
-        description="Create, fire, and track campaigns — or let Loop propose one for you."
+        description={scope.isAdmin ? "All campaigns across the company." : "Your campaigns — create, fire, and track."}
       >
         <Button asChild>
           <Link href="/campaigns/new">

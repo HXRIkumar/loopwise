@@ -8,7 +8,7 @@ import {
 import { renderMessage } from "@/lib/render";
 import { sendBatchToChannel, wakeChannel, type ChannelSend } from "@/lib/channel";
 import { PERSONA_LABEL } from "@/lib/display";
-import type { Channel, Prisma } from "@prisma/client";
+import { Prisma, type Channel } from "@prisma/client";
 
 export type CreateCampaignInput = {
   name: string;
@@ -19,6 +19,7 @@ export type CreateCampaignInput = {
   channel: Channel;
   expectedImpact?: Prisma.InputJsonValue;
   reasoning?: Prisma.InputJsonValue;
+  ownerId?: string | null; // Part C: the creating user owns the campaign (builder + agent both pass it)
 };
 
 /** Create a campaign in PROPOSED state. Used by the manual form AND the agent's propose tool. */
@@ -26,20 +27,27 @@ export async function createCampaign(input: CreateCampaignInput) {
   const filter = SegmentFilterSchema.parse(input.filter);
   const { count } = await previewSegment(filter);
 
-  return prisma.campaign.create({
-    data: {
-      name: input.name,
-      goal: input.goal,
-      segmentSnapshotJson: filter as Prisma.InputJsonValue,
-      audienceSize: count,
-      messageTemplate: input.messageTemplate,
-      offer: input.offer ?? null,
-      channel: input.channel,
-      expectedImpactJson: input.expectedImpact ?? undefined,
-      reasoningJson: input.reasoning ?? undefined,
-      status: "PROPOSED",
-    },
-  });
+  const data = {
+    name: input.name,
+    goal: input.goal,
+    segmentSnapshotJson: filter as Prisma.InputJsonValue,
+    audienceSize: count,
+    messageTemplate: input.messageTemplate,
+    offer: input.offer ?? null,
+    channel: input.channel,
+    expectedImpactJson: input.expectedImpact ?? undefined,
+    reasoningJson: input.reasoning ?? undefined,
+    status: "PROPOSED" as const,
+  };
+  try {
+    return await prisma.campaign.create({ data: { ...data, ownerId: input.ownerId ?? null } });
+  } catch (e) {
+    // Pre-migration fallback: ownerId column not applied yet → create without it.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2022") {
+      return await prisma.campaign.create({ data });
+    }
+    throw e;
+  }
 }
 
 export type FireResult =

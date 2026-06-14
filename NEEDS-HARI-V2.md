@@ -14,7 +14,11 @@ Real email+password auth is built (jose-signed JWT httpOnly cookie + bcrypt). To
    - Employee — `sana@loop.test` / `loop-sana-2026`
 5. **Google sign-in (OPTIONAL bonus, NOT implemented yet):** the button shows disabled until `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` exist. Email+password works fully without it. (If you later want real Google, create an OAuth client in Google Cloud Console and I'll wire it.)
 6. `/api/receipts` + channel callbacks stay **UNAUTHENTICATED** (verified) — the fire→receipts loop is unaffected.
-**This is the STOP-AND-VERIFY gate:** please confirm login/logout + a campaign fire works on the preview before I build Part C (data ownership) and Part D (blue theme).
+
+## 👥 PART C (ownership) — run after seeding users
+7. **Apply the ownership migration:** `cd apps/crm && npm run db:migrate:prod` (adds `Customer.ownerId` + `Campaign.ownerId`).
+8. **Backfill owners:** `cd apps/crm && npx dotenv -e .env -- npx tsx scripts/backfill-owners.ts` — assigns the 200 customers + 22 campaigns across the seeded employees (deterministic, idempotent), so each employee has data.
+9. Then: log in as an **employee** → you see ONLY your own customers/campaigns/dashboard/search; `/admin` redirects you to `/`. Log in as **admin** → everything + `/admin` (employee leaderboard, company funnel, forecast). New customers/campaigns you create are owned by you.
 
 ## 🔑 Owner-supplied values
 - **[Item 1] Contact details** for `lib/contact.ts` + `/about` + sidebar footer — I've put **placeholders** in; replace with the real ones:
