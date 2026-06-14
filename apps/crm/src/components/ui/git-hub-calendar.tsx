@@ -84,7 +84,7 @@ const GitHubCalendar = ({ data, colors = VIOLET_SCALE }: GitHubCalendarProps) =>
   const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   return (
-    <div className="p-4 border rounded-lg">
+    <div className="w-max">
       <div className="flex">
         <div className="flex flex-col justify-between mt-6 mr-2">
           {dayLabels.map((day, index) => (
