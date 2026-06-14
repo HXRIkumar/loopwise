@@ -239,3 +239,9 @@ New branch `feat/auth` (off `feat/expansion` `56adb65`); **not merged**; `main`/
 - **Owner actions (hotspot):** `cd apps/crm && npm run db:migrate:prod` (applies `add_owner_id`), then `npx dotenv -e .env -- npx tsx scripts/backfill-owners.ts`.
 - **Verify on preview (after migrate + backfill):** log in as an **employee** → `/customers`, dashboard KPIs, search, `/campaigns` show ONLY their data; `/admin` redirects to `/`; no Admin nav. Log in as **admin** → sees everything + `/admin` (leaderboard + company funnel + forecast). Add a customer as an employee → it's owned by them (appears for them, not for another employee).
 - Green: tsc clean · lint baseline unchanged (3) · **158 tests (+3: rollupEmployees + ownership scope)** · `next build` passes.
+
+## PLUS — one-tap demo logins on /login ✅
+- Two buttons — **Admin** ("full company view") and **Employee** ("own data only") — auto-fill the SEEDED demo account's email+password and sign in (one tap → straight into the app), so reviewers never type credentials. Uses the exact seeded accounts (`admin@loop.test`, `rahul@loop.test`) from `scripts/seed-users.ts` / NEEDS-HARI-V2 — **demo-only creds meant to be shared, not production secrets**. Honest label "Demo logins — for reviewer access". The manual email/password form (+ disabled Google) stays below.
+- (Lint note: used `window.location.assign(next)` instead of an `href =` assignment to satisfy the React-compiler immutability rule.)
+- **Verify on preview:** `/login` shows the two demo buttons; tapping **Admin** lands in the admin company view, **Employee** lands in the scoped employee app — no credential entry needed.
+- Green: tsc clean · lint baseline unchanged (3) · 158 tests · `next build` passes.
