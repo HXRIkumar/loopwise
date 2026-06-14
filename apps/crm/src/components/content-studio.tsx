@@ -23,6 +23,7 @@ import { CHANNELS, CHANNEL_LABEL } from "@/lib/display";
 import { cn } from "@/lib/utils";
 import { CREATIVE_LIBRARY } from "@/lib/content-studio/library";
 import type { GeneratedCreative } from "@/lib/content-studio";
+import type { SegmentContext } from "@/lib/personalize/context";
 import type { Channel, Persona } from "@prisma/client";
 
 /**
@@ -124,6 +125,8 @@ export function ContentStudio({
   const [copyErr, setCopyErr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [textUsed, setTextUsed] = useState(false);
+  const [personalize, setPersonalize] = useState(true); // Item 8: weave in real CRM context
+  const [injected, setInjected] = useState<SegmentContext | null>(null);
 
   // ---- image ----
   const [imgPrompt, setImgPrompt] = useState("");
@@ -140,24 +143,27 @@ export function ContentStudio({
     setCopyErr(null);
     setCopied(false);
     setTextUsed(false);
+    setInjected(null);
     try {
       const res = await fetch("/api/studio/text", {
         method: "POST",
         headers: { "content-type": "application/json" },
         // The instruction is the creative brief (or blank → channel + audience alone); the route
-        // generates on-brand copy via the agent's LLM provider.
+        // generates on-brand copy via the agent's LLM provider, optionally with real CRM context.
         body: JSON.stringify({
           channel,
           persona: audience?.persona,
           instruction: instruction.trim() || undefined,
+          personalize: personalize && !!audience?.persona,
         }),
       });
       if (!res.ok) {
         setCopyErr("Couldn't generate copy. Try again.");
         return;
       }
-      const d = (await res.json()) as { messageTemplate: string };
+      const d = (await res.json()) as { messageTemplate: string; injectedContext: SegmentContext | null };
       setCopy(d.messageTemplate);
+      setInjected(d.injectedContext ?? null);
     } catch {
       setCopyErr("Network error reaching the studio.");
     } finally {
@@ -260,6 +266,17 @@ export function ContentStudio({
                     placeholder="e.g. Warm win-back with a 20% off nudge"
                   />
                 </div>
+                {audience?.persona && (
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={personalize}
+                      onChange={(e) => setPersonalize(e.target.checked)}
+                      className="h-3.5 w-3.5 accent-[var(--primary)]"
+                    />
+                    Personalize with real CRM data (top categories &amp; traits for {audience.label})
+                  </label>
+                )}
                 <Button onClick={generateText} disabled={copyLoading} className="w-fit">
                   {copyLoading ? <Loader2 className="animate-spin" /> : <Sparkles />} Generate copy
                 </Button>
@@ -313,6 +330,16 @@ export function ContentStudio({
               {tab === "text" ? (
                 copy ? (
                   <div className="space-y-3 rounded-lg border bg-card p-3">
+                    {injected && (injected.topCategories.length > 0 || injected.topTags.length > 0) && (
+                      <div className="rounded-md border border-primary/20 bg-primary/[0.04] px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                        <span className="font-medium text-primary">Personalized with real data:</span>{" "}
+                        {injected.topCategories.length > 0 && (
+                          <>top categories {injected.topCategories.map((c) => c.category).join(", ")}</>
+                        )}
+                        {injected.topTags.length > 0 && <> · traits {injected.topTags.join(", ")}</>}
+                        {injected.customerCount > 0 && <> · across {injected.customerCount} customers</>}
+                      </div>
+                    )}
                     <p className="whitespace-pre-wrap text-sm leading-relaxed">{copy}</p>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button variant="outline" size="sm" onClick={copyToClipboard}>
