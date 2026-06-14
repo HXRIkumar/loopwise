@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { CapabilityHero } from "@/components/capability-hero";
 import { OpportunityCard } from "@/components/opportunity-card";
+import { TriggerCard } from "@/components/trigger-card";
 import { PageHint } from "@/components/page-hint";
 import { Card, CardContent } from "@/components/ui/card";
 import { GitHubCalendar } from "@/components/ui/git-hub-calendar";
@@ -21,6 +22,7 @@ import { inr } from "@/lib/utils";
 import { getOpportunities } from "@/lib/opportunities-data";
 import { selectDashboardOpportunities } from "@/lib/opportunities";
 import { getRiskSummary } from "@/lib/predict/score-data";
+import { getTriggers } from "@/lib/triggers/rules-data";
 import { getDeliveryActivity } from "@/lib/activity-data";
 
 export const dynamic = "force-dynamic";
@@ -51,13 +53,14 @@ function Kpi({
 }
 
 export default async function DashboardPage() {
-  const [total, agg, dormant, personaCounts, opportunities, risk, activity] = await Promise.all([
+  const [total, agg, dormant, personaCounts, opportunities, risk, triggers, activity] = await Promise.all([
     prisma.customer.count(),
     prisma.customer.aggregate({ _sum: { ltv: true, totalOrders: true } }),
     prisma.customer.count({ where: { persona: "DORMANT" } }),
     prisma.customer.groupBy({ by: ["persona"], _count: true, _sum: { ltv: true } }),
     getOpportunities().catch(() => []),
     getRiskSummary().catch(() => null),
+    getTriggers().catch(() => []),
     getDeliveryActivity().catch(() => []),
   ]);
 
@@ -115,6 +118,25 @@ export default async function DashboardPage() {
             </div>
           )}
         </div>
+
+        {/* Item 7: Loop autonomously DETECTS situations from real scores and PREPARES a proposal.
+            "Review & propose" deep-links into the agent prefilled — a human approves. Never auto-sends. */}
+        {triggers.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <Sparkles className="h-4 w-4 text-primary" />
+              Loop suggests
+              <span className="text-xs font-normal text-muted-foreground">
+                detected from live scores · you approve before anything sends
+              </span>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {triggers.map((t) => (
+                <TriggerCard key={t.id} t={t} />
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Kpi icon={Users} label="Customers" value={String(total)} />
