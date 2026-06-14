@@ -22,18 +22,18 @@ import { validateRows, type RowError } from "@/lib/customers/import";
 
 /** Part 2: "Add customer" + "Import CSV" — native primary actions on /customers (also surfaced by the
  *  assistant in Part 4). Both are human-initiated; the table refreshes on success. */
-export function CustomersActions({ defaultBranch }: { defaultBranch?: string }) {
+export function CustomersActions({ defaultBranch, autoOpenAdd }: { defaultBranch?: string; autoOpenAdd?: boolean }) {
   return (
     <div className="flex items-center gap-2">
       <ImportDialog defaultBranch={defaultBranch} />
-      <AddCustomerDialog defaultBranch={defaultBranch} />
+      <AddCustomerDialog defaultBranch={defaultBranch} initialOpen={autoOpenAdd} />
     </div>
   );
 }
 
-function AddCustomerDialog({ defaultBranch }: { defaultBranch?: string }) {
+function AddCustomerDialog({ defaultBranch, initialOpen }: { defaultBranch?: string; initialOpen?: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({

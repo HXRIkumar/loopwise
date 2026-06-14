@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Search, Loader2, X, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -22,11 +22,18 @@ type SearchResponse = {
 /** NLP search (Item 6). Wraps the default customers table: when a search is active it shows the
  *  interpreted filter + matched real customers; otherwise it renders the normal table (children).
  *  The LLM only produces the structured filter — every row shown is a real, matched customer. */
-export function SmartSearch({ children }: { children: React.ReactNode }) {
-  const [query, setQuery] = useState("");
+export function SmartSearch({
+  children,
+  initialQuery,
+}: {
+  children: React.ReactNode;
+  initialQuery?: string;
+}) {
+  const [query, setQuery] = useState(initialQuery ?? "");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<SearchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const autoRan = useRef(false);
 
   async function run(q: string) {
     const text = q.trim();
@@ -57,6 +64,15 @@ export function SmartSearch({ children }: { children: React.ReactNode }) {
     setQuery("");
     setError(null);
   }
+
+  // Part 4: auto-run a search deep-linked from the assistant (/customers?search=…), once. Deferred via
+  // a timer so the setState happens in the callback (not synchronously in the effect → hooks-lint-safe).
+  useEffect(() => {
+    if (!initialQuery || !initialQuery.trim() || autoRan.current) return;
+    autoRan.current = true;
+    const t = setTimeout(() => run(initialQuery), 0);
+    return () => clearTimeout(t);
+  }, [initialQuery]);
 
   return (
     <div className="space-y-4">
