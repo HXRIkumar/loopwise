@@ -4,14 +4,29 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 /**
- * Centers page content and caps width. Applies `h-full` ONLY on /loop, whose chat relies on a
- * definite full-viewport height chain (pinned input + internally-scrolling messages). Every other
- * page gets natural height so the scroll container shrink-wraps the content — fixes the /customers
- * "over-scroll into empty background" bug (h-full was forcing the wrapper to the viewport height,
- * leaving dead space below shorter/odd content).
+ * Centers page content and caps width.
+ *
+ * The (app) shell uses natural WINDOW scroll, so by default the body sizes to its content and a page
+ * can never over-scroll into empty background (fixes the /customers bug at its root).
+ *
+ * /loop is the exception: its chat needs a definite full-viewport height chain (pinned composer +
+ * internally-scrolling messages), so here we LOCK the wrapper to the viewport — `100dvh` minus the
+ * fixed mobile top bar (3.5rem, cleared by the layout's pt-14), and the full viewport on desktop
+ * (md:pt-0). That keeps /loop exactly one screen tall (no window scroll) while every other page flows.
  */
 export function AppContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const fullHeight = pathname.startsWith("/loop");
-  return <div className={cn("mx-auto w-full max-w-[1440px]", fullHeight && "h-full")}>{children}</div>;
+  const isLoop = pathname.startsWith("/loop");
+  return (
+    <div
+      className={cn(
+        "mx-auto w-full max-w-[1440px]",
+        isLoop
+          ? "h-[calc(100dvh-3.5rem)] md:h-screen" // viewport-locked: internal chat scroll, no window scroll
+          : "pb-24 md:pb-10" // natural height; bottom clearance so the floating Loop button never overlaps content
+      )}
+    >
+      {children}
+    </div>
+  );
 }
