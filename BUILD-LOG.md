@@ -122,3 +122,25 @@ Sidebar/header renders `apps/crm/public/loop-logo.svg` with a ∞ text fallback 
 
 ## Branch / merge
 On `feat/showcase-suite` (off `dev`). **Not merged** — `main`/`dev` untouched. Pushed for a Vercel preview. Owner reviews and merges selectively. The spec file `BUILD-FEATURES.md` and prior root docs (`BUILD-PLAN-*`, `PROJECT-REPORT.md`, `campaigns-backup-*.json`) are intentionally left untracked.
+
+---
+---
+
+# POLISH SUITE — `feat/ui-polish` (off `feat/showcase-suite`)
+
+Per `BUILD-POLISH.md`. **Not merged.** One cohesive **violet** palette; lavender radial background; consistent card depth; mobile works at 390px.
+
+## Part C prep — integrate + re-theme the pasted components ✅
+
+Owner dropped 5 real component files into `src/components/ui/`. Handled before wiring:
+
+- **Installed deps:** `date-fns@4.4.0`, `date-fns-tz@3.2.0` (git-hub-calendar needs `date-fns`).
+- **`spotlight-card.tsx` (GlowCard)** — **re-themed purple-only**: removed the rainbow `glowColorMap` (blue/green/red/orange); locked hue to violet (`base 280`, spread toned to 110 so it never drifts off-violet); dropped `--bg-spot-opacity` to 0.08 + brightness 2→1.3 for a subtle sheen; **disabled the pointer glow on touch + reduced-motion**; content-sized (removed the forced portrait `aspect-[3/4]`/sizeMap); fixed 2 type errors (CSS-props object typing).
+- **`git-hub-calendar.tsx`** — **re-themed to the violet scale** `["#f3f0ff","#ddd6fe","#c4b5fd","#a78bfa","#7c3aed"]` (GitHub greens rejected); `text-gray-500`→`text-muted-foreground`, invalid `mt-5.5`→`mt-6`; removed the needless prop-mirror `useState`/`useEffect` (fixed its type bug **and** avoided the `set-state-in-effect` lint error — reads `data` directly).
+- **`pagination.tsx`** — already reuses the app's `Button`/`buttonVariants` (no duplicate design system); clean. Violet active state applied at integration (C5).
+- **`app-background.tsx`** — the pasted file was the **rejected YELLOW** glow (`#FFF991`); **replaced** with the spec's lavender radial `AppBackground` (violet `#ede9fe`), `fixed -z-10 pointer-events-none`.
+
+### ⚠️ `calendar.tsx` — NOT integrable as supplied (needs owner action)
+The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29KB) imports **four sibling files that were never supplied** — `@/components/ui/button-1`, `material-1`, `select-1`, `use-click-outside` — **and** has its own type errors (it's built for a geist/"shugar" `Input` with `onChange(value:string)`, plus string/number mismatches). It cannot compile or be re-themed in place. To keep `tsc` + lint clean it's **excluded** in `tsconfig.json` and `eslint.config.mjs` (with comments). **C4 is delivered with the app's existing primitives instead** (violet date-range filter + presets, wired to filters) — which also avoids importing the parallel geist design system the spec warns against. *To use the real `calendar.tsx`:* supply the 4 missing files (+ a compatible geist `Input`), then I can swap it in and re-theme its blue `--ds-*` "today"/focus tokens to violet.
+
+**Green:** `tsc` clean · lint baseline unchanged (3 pre-existing problems, untouched files) · 60/60 tests pass.

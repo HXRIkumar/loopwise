@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Pasted Part C component pending its un-supplied sibling deps (button-1/material-1/select-1/
+    // use-click-outside) + a geist-style Input — not integrated, also excluded in tsconfig. See BUILD-LOG.
+    "src/components/ui/calendar.tsx",
   ]),
 ]);
 
