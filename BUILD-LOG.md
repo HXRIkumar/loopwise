@@ -239,3 +239,11 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 - **Needs live-DB verification (owner hotspot):** opportunity counts, the activity heatmap per-day counts, and the campaigns date-range results all read the real DB — confirm numbers on the preview.
 - **Owner-supplied assets still pending** (from the showcase suite): `public/content-studio/*.png` (6) + `public/loop-logo.svg`. **To use the real `calendar.tsx`:** supply `button-1`/`material-1`/`select-1`/`use-click-outside` (+ a compatible geist `Input`), then it can be re-themed (blue → violet) and swapped into C4.
 - **Mobile (390px):** verified at code level (no uncapped widths; tables scroll; pagination collapses; studio stacks; drawer + launcher hardened). Needs a real 390px preview pass.
+
+## Cold-start "Fire again" retry prompt (presentation only) ✅
+- `components/campaign-actions.tsx`: when a fire fails with **HTTP 503** (the fire route's `DISPATCH_FAILED` cold-start/wake path **only** — 404/409 still show the normal error), show a friendly inline violet notice ("The delivery service was waking up (free-tier cold start). It should be ready now — tap **Fire again** to retry.") with a **Fire again** button that re-runs the fire. Reuses the existing violet inline-notice styling (`border-primary/30 bg-primary/[0.04]`) + the `ChannelWakeNotice` "waking…" toast still shows during a slow fire.
+- **No backend change:** the fire/wake/retry logic and the route are untouched — this only reads the existing 503 and surfaces the retry. Campaign stays `APPROVED` on a 503 (rows persisted), so re-firing is the existing idempotent path.
+
+**Verify on preview:** after the Render free-tier sleeps, the first fire may 503 → the retry notice appears (not a red error); "Fire again" succeeds once the service is warm. Non-cold-start failures (e.g. not approved) still show the normal message.
+
+**Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass.

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Send, Loader2 } from "lucide-react";
+import { Check, Send, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChannelWakeNotice } from "@/components/channel-wake-notice";
 import type { CampaignStatus } from "@prisma/client";
@@ -16,6 +16,9 @@ export function CampaignActions({ id, status }: { id: string; status: CampaignSt
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [waking, setWaking] = useState(false);
+  // The fire route returns 503 only on the channel cold-start/wake failure (DISPATCH_FAILED) — the
+  // rows are persisted and the campaign is still re-fireable, so we offer a friendly "Fire again".
+  const [coldStartFailed, setColdStartFailed] = useState(false);
   const coldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearColdTimer = () => {
@@ -30,6 +33,7 @@ export function CampaignActions({ id, status }: { id: string; status: CampaignSt
   async function act(path: "approve" | "fire") {
     setBusy(true);
     setError(null);
+    setColdStartFailed(false);
     // Only a fire reaches the (possibly-asleep) channel service — arm the cold-start notice for it.
     if (path === "fire") {
       coldTimer.current = setTimeout(() => setWaking(true), COLD_START_NOTICE_MS);
@@ -37,8 +41,14 @@ export function CampaignActions({ id, status }: { id: string; status: CampaignSt
     try {
       const res = await fetch(`/api/campaigns/${id}/${path}`, { method: "POST" });
       if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        setError(j.error ?? "Something went wrong");
+        // 503 = the channel cold-start/wake failure only — surface the friendly retry prompt, not a
+        // hard error. Any other status is a real error (404/409/etc.) → show the normal message.
+        if (path === "fire" && res.status === 503) {
+          setColdStartFailed(true);
+        } else {
+          const j = await res.json().catch(() => ({}));
+          setError(j.error ?? "Something went wrong");
+        }
       } else {
         router.refresh();
       }
@@ -65,6 +75,26 @@ export function CampaignActions({ id, status }: { id: string; status: CampaignSt
         </Button>
       )}
       {error && <span className="text-xs text-destructive">{error}</span>}
+
+      {/* Cold-start/wake failure only (503): friendly retry — the rows are saved, re-firing is safe. */}
+      {coldStartFailed && (
+        <div
+          role="status"
+          className="mt-1 w-full max-w-xs rounded-lg border border-primary/30 bg-primary/[0.04] p-3 text-left"
+        >
+          <div className="flex items-start gap-2">
+            <RefreshCw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <p className="text-xs leading-relaxed text-foreground/80">
+              The delivery service was waking up (free-tier cold start). It should be ready now — tap{" "}
+              <strong>Fire again</strong> to retry.
+            </p>
+          </div>
+          <Button size="sm" className="mt-2 w-full" onClick={() => act("fire")} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <Send />} Fire again
+          </Button>
+        </div>
+      )}
+
       {waking && <ChannelWakeNotice />}
     </div>
   );
