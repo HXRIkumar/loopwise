@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { PageHint } from "@/components/page-hint";
 import { CustomersFilter } from "@/components/customers-filter";
 import { CustomersTable } from "@/components/customers-table";
+import { SmartSearch } from "@/components/smart-search";
 import { deriveTags } from "@/lib/tags/pipeline";
 import { scoreCustomer, PURCHASE_HIGH } from "@/lib/predict/score";
 import { cohortAvgLtv } from "@/lib/predict/score-data";
@@ -67,23 +68,25 @@ export default async function CustomersPage({
             Churn risk &amp; purchase likelihood are heuristic estimates from each customer&apos;s real RFM signals.
           </PageHint>
         </div>
-        <CustomersTable
-          key={`${q ?? ""}|${persona ?? ""}|${risk ?? ""}|${intent ?? ""}`}
-          customers={scored.map(({ c, s }) => ({
-            id: c.id,
-            name: c.name,
-            email: c.email,
-            persona: c.persona,
-            ltv: c.ltv,
-            totalOrders: c.totalOrders,
-            lastOrderDate: c.lastOrderDate ? c.lastOrderDate.toISOString() : null,
-            preferredChannel: c.preferredChannel,
-            tags: deriveTags(c), // derived in-memory — no DB column needed
-            churnRisk: s.churnRisk,
-            churnBand: s.churnBand,
-            purchaseLikelihood: s.purchaseLikelihood,
-          }))}
-        />
+        <SmartSearch>
+          <CustomersTable
+            key={`${q ?? ""}|${persona ?? ""}|${risk ?? ""}|${intent ?? ""}`}
+            customers={scored.map(({ c, s }) => ({
+              id: c.id,
+              name: c.name,
+              email: c.email,
+              persona: c.persona,
+              ltv: c.ltv,
+              totalOrders: c.totalOrders,
+              lastOrderDate: c.lastOrderDate ? c.lastOrderDate.toISOString() : null,
+              preferredChannel: c.preferredChannel,
+              tags: deriveTags(c), // derived in-memory — no DB column needed
+              churnRisk: s.churnRisk,
+              churnBand: s.churnBand,
+              purchaseLikelihood: s.purchaseLikelihood,
+            }))}
+          />
+        </SmartSearch>
       </div>
     </div>
   );
