@@ -86,11 +86,23 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
             </Card>
 
             {preFire ? (
-              <Card>
-                <CardContent className="p-6 text-sm text-muted-foreground">
-                  {campaign.status === "PROPOSED"
-                    ? "Awaiting your approval. Nothing has been sent — approve to enable firing."
-                    : `Approved and ready. Fire to send to ${campaign.audienceSize} customers and watch the funnel update live.`}
+              <Card className="border-primary/20 bg-primary/[0.03]">
+                <CardContent className="flex items-start gap-2 p-6 text-sm">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <p className="text-muted-foreground">
+                    {campaign.status === "PROPOSED" ? (
+                      <>
+                        <span className="font-medium text-foreground">Next: approve, then fire to start delivery.</span>{" "}
+                        Nothing has been sent yet — approve to enable firing.
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-medium text-foreground">Next: fire to start delivery.</span> Use{" "}
+                        <span className="font-medium text-foreground">Fire campaign</span> (top right) to send to{" "}
+                        {campaign.audienceSize} customers and watch the funnel update live.
+                      </>
+                    )}
+                  </p>
                 </CardContent>
               </Card>
             ) : (
