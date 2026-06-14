@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Users, Send, BarChart3, Sparkles, Image as ImageIcon, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BuiltBy } from "@/components/built-by";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -89,9 +90,12 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 function Footer() {
   return (
-    <div className="px-5 py-4 text-[11px] leading-relaxed text-muted-foreground">
-      <p className="font-medium text-foreground/70">Human-in-the-loop</p>
-      <p>The agent proposes. You approve. Nothing fires unsupervised.</p>
+    <div className="space-y-3 px-5 py-4 text-[11px] leading-relaxed text-muted-foreground">
+      <div>
+        <p className="font-medium text-foreground/70">Human-in-the-loop</p>
+        <p>The agent proposes. You approve. Nothing fires unsupervised.</p>
+      </div>
+      <BuiltBy />
     </div>
   );
 }
