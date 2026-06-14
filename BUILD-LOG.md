@@ -172,3 +172,12 @@ Owner reviewed the preview and listed concrete fixes. Same branch (`feat/expansi
 - Read-only for answers; the only "actions" are navigations/forms the human then confirms — consistent human-in-the-loop posture.
 - **Verify on preview:** open the floating Loop on any page, ask "add a customer" / "propose a win-back campaign" / "find dormant VIPs" → the matching button appears and deep-links correctly (opens the form / agent / runs the search); it never acts on its own.
 - Green: tsc clean · lint baseline unchanged (3) · **143 tests (+9)** · `next build` passes.
+
+## Part 5 — Search → Save as segment ✅
+- **First real use of the existing `Segment` model** (it was unused; the app's "customer-linking" is the re-resolvable `SegmentFilter`/`filterJson` the builder + agent already use — reused, not forked).
+- **Pure mapping** `lib/segments/from-search.ts` (**5 unit tests**): `searchToSegmentFilter` maps the NLP `SearchFilter` → `SegmentFilter` for what it can re-resolve (persona / LTV / recency / exact order count / branch); tag + predictive-score constraints can't be re-resolved by a filter, so they're **recorded in the description** (`buildSegmentDescription`) — intent preserved, nothing silently dropped. `suggestSegmentName` prefills the name from the query.
+- **`SegmentFilter` gained an optional `branch`** (additive in `lib/segment.ts` + `buildCustomerWhere`) so a marketer's saved segment re-resolves within their branch; existing filters omit it → **no behaviour change** to the agent/builder.
+- **APIs:** `POST /api/segments` (create via the existing model, dedupe name → clear 409, **marketer branch forced server-side** so they can't save cross-branch) + `GET /api/segments` (branch-scoped list).
+- **UI:** a **"Save as segment"** button on structured search results → `SaveSegmentDialog` (name prefilled, description = query + interpreted filter + any tag/score note). `SegmentPicker` in **`/campaigns/new`** loads saved segments and applies the chosen filter to the builder form — so **search → save → use in a campaign** works end-to-end.
+- **Verify on preview:** `/customers` → search "VIP customers at churn risk" → "Save as segment" → name it → it appears in `/campaigns/new`'s "Apply a saved segment" and pre-fills the audience. (As a marketer, the segment is saved within your branch.)
+- Green: tsc clean · lint baseline unchanged (3) · **148 tests (+5)** · `next build` passes.
