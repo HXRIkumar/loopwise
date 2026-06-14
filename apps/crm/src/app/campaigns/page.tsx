@@ -3,17 +3,8 @@ import { Plus, Inbox } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { PageHint } from "@/components/page-hint";
-import { CampaignStatusBadge, ChannelBadge } from "@/components/badges";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { relativeDays } from "@/lib/utils";
+import { CampaignsList } from "@/components/campaigns-list";
 
 export const dynamic = "force-dynamic";
 
@@ -64,41 +55,9 @@ export default async function CampaignsPage() {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Campaign</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Channel</TableHead>
-                  <TableHead className="text-right">Audience</TableHead>
-                  <TableHead>Created</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {campaigns.map((c) => (
-                  <TableRow key={c.id}>
-                    <TableCell>
-                      <Link href={`/campaigns/${c.id}`} className="block">
-                        <div className="font-medium">{c.name}</div>
-                        <div className="line-clamp-1 text-xs text-muted-foreground">{c.goal}</div>
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={`/campaigns/${c.id}`}>
-                        <CampaignStatusBadge status={c.status} />
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <ChannelBadge channel={c.channel} />
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{c.audienceSize}</TableCell>
-                    <TableCell className="text-muted-foreground">{relativeDays(c.createdAt)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <CampaignsList
+            campaigns={campaigns.map((c) => ({ ...c, createdAt: c.createdAt.toISOString() }))}
+          />
         )}
       </div>
     </div>
