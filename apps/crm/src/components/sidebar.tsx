@@ -157,8 +157,9 @@ export function Sidebar({ session }: { session: Session | null }) {
 
   return (
     <>
-      {/* Desktop sidebar — md+ only, unchanged from before */}
-      <aside className="hidden h-full w-60 shrink-0 flex-col border-r bg-card/60 md:flex">
+      {/* Desktop sidebar — md+ only. Sticky + h-screen so it stays pinned to the viewport while the
+          page content scrolls the window (the shell uses natural window scroll, not an inner scroller). */}
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-card/60 md:flex">
         <Brand />
         <ScopeBadge session={session} />
         <NavLinks isAdmin={isAdmin} />

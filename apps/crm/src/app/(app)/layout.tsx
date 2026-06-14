@@ -11,12 +11,12 @@ import { getSession } from "@/lib/session";
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const session = await getSession();
   return (
-    <div className="flex h-screen overflow-hidden">
+    // Natural WINDOW scroll: body sizes to content, so a page can never over-scroll into empty space.
+    // The sidebar is sticky (stays pinned while content scrolls); /loop locks itself to the viewport
+    // for its internally-scrolling chat (see AppContent). pt-14 clears the fixed mobile top bar.
+    <div className="flex min-h-dvh">
       <Sidebar session={session} />
-      {/* mobile: clear the fixed top bar (pt-14) + the floating button (pb-20); desktop unchanged */}
-      <main className="flex-1 overflow-y-auto pt-14 pb-20 md:pt-0 md:pb-0">
-        {/* AppContent centers + caps width, and applies h-full only on /loop (its chat needs the full
-            height chain); other pages get natural height so the scroll area can't over-scroll. */}
+      <main className="min-w-0 flex-1 pt-14 md:pt-0">
         <AppContent>{children}</AppContent>
       </main>
       <FloatingLoop />
