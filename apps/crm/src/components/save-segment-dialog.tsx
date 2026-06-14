@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,11 +67,9 @@ export function SaveSegmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setSavedId(null); setError(null); } }}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
-          <Plus className="h-3.5 w-3.5" /> Save as segment
-        </Button>
-      </DialogTrigger>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+        <Plus className="h-3.5 w-3.5" /> Save as segment
+      </Button>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Save {count} customer{count === 1 ? "" : "s"} as a segment</DialogTitle>

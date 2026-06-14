@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Papa from "papaparse";
 import { Plus, Upload, Loader2, FileDown, CheckCircle2, AlertCircle } from "lucide-react";
@@ -10,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,8 +32,17 @@ export function CustomersActions({ defaultBranch, autoOpenAdd }: { defaultBranch
 
 function AddCustomerDialog({ defaultBranch, initialOpen }: { defaultBranch?: string; initialOpen?: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState(initialOpen ?? false);
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // Deep-link open from the assistant (/customers?add=1). An effect (not useState init) so it also
+  // fires on a SOFT navigation where the component isn't remounted; deferred → hooks-lint-safe.
+  useEffect(() => {
+    if (!initialOpen) return;
+    const t = setTimeout(() => setOpen(true), 0);
+    return () => clearTimeout(t);
+  }, [initialOpen]);
+
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: "",
@@ -82,11 +90,10 @@ function AddCustomerDialog({ defaultBranch, initialOpen }: { defaultBranch?: str
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="h-4 w-4" /> Add customer
-        </Button>
-      </DialogTrigger>
+      {/* Direct onClick (not DialogTrigger/asChild) so the click reliably opens the controlled Dialog. */}
+      <Button onClick={() => setOpen(true)}>
+        <Plus className="h-4 w-4" /> Add customer
+      </Button>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add a customer</DialogTitle>
@@ -221,11 +228,9 @@ function ImportDialog({ defaultBranch }: { defaultBranch?: string }) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      <DialogTrigger asChild>
-        <Button variant="outline">
-          <Upload className="h-4 w-4" /> Import
-        </Button>
-      </DialogTrigger>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <Upload className="h-4 w-4" /> Import
+      </Button>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Import customers from CSV</DialogTitle>
