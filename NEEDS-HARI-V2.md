@@ -7,6 +7,13 @@ Things only you can provide or decide. I append here the moment a question arise
   - `LINKEDIN_URL`, `INSTAGRAM_URL`, `CONTACT_EMAIL`, `CONTACT_PHONE`.
 - **[Item 4] Sample CSV columns** — confirm the import columns. I'm assuming: `name, email, phone, persona?, ltv?, totalOrders?` (header row; `persona` one of HIGH_SPENDER/DORMANT/NEW/DISCOUNT_HUNTER/BRAND_LOYAL; `ltv`/`totalOrders` numeric). `sample-customers.csv` ships with these. Tell me if you want different columns.
 
+## 🚨 ACTION NEEDED NOW (BIG-FIX) — apply the pending migrations so writes work
+Verified against your live DB this session: it has **neither the `tags` nor the `branch` column** (the expansion's `tags` migration was never applied). Reads work (they're omitted + derived), but **adding/importing customers (Part 2) fails until these are applied** — Prisma writes `tags` on every customer INSERT.
+- **Run on your hotspot:** `cd apps/crm && npm run db:migrate:prod`
+  - Applies `add_customer_tags` + `add_customer_branch` — both additive `ADD COLUMN` (nullable / default), existing 200 rows safe, no data loss.
+- **Optional backfills afterward** (so existing rows get persisted values instead of derived): `npx dotenv -e .env -- npx tsx scripts/backfill-tags.ts` and (Part 3) `scripts/backfill-branch.ts`.
+- I did **not** run these (you said you'd apply migrations). Everything else derives in-memory and works without them.
+
 ## 🗄️ Database / migration (apply with your hotspot)
 - **[Item 2] `Customer.tags String[] @default([])` migration** — I generate the Prisma migration on the branch but **do NOT apply it** (Supabase Postgres is unreachable from this build network). **You apply it** with your hotspot:
   - `cd apps/crm && npm run db:migrate:prod` (uses the direct URL; over the VPN/hotspot), or review the SQL in `apps/crm/prisma/migrations/<ts>_add_customer_tags/` first.

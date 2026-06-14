@@ -2,6 +2,7 @@ import { Prisma, type Persona } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { CustomersFilter } from "@/components/customers-filter";
+import { CustomersActions } from "@/components/customers-actions";
 import { CustomersTable } from "@/components/customers-table";
 import { SmartSearch } from "@/components/smart-search";
 import { deriveTags } from "@/lib/tags/pipeline";
@@ -39,7 +40,10 @@ export default async function CustomersPage({
         title="Customers"
         description={`${customers.length} StyleArc customers${persona || q ? " matching your filters" : ""}, sorted by lifetime value.`}
       >
-        <CustomersFilter />
+        <div className="flex flex-wrap items-center gap-2">
+          <CustomersFilter />
+          <CustomersActions />
+        </div>
       </PageHeader>
 
       <div className="space-y-4 p-4 sm:p-8">

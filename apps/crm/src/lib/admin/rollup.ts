@@ -6,19 +6,10 @@
  * tenants (documented in NEEDS-HARI-V2). Same id always lands in the same branch, so the view is
  * stable across reloads.
  */
-export const BRANCHES = ["Mumbai", "Delhi", "Bengaluru", "Kolkata"] as const;
-export type BranchName = (typeof BRANCHES)[number];
-
-/** Stable string hash (djb-ish) → branch. Deterministic: same id → same branch every time. */
-function hash(s: string): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h;
-}
-
-export function branchOf(customerId: string): BranchName {
-  return BRANCHES[hash(customerId) % BRANCHES.length];
-}
+// Branch set + derivation now live in the shared lib/branch (single source of truth); re-export so
+// existing importers of this module keep working.
+export { BRANCHES, branchOf, type BranchName } from "@/lib/branch";
+import { BRANCHES, type BranchName } from "@/lib/branch";
 
 export type BranchInput = {
   branch: BranchName;
