@@ -1,14 +1,13 @@
-import { Contact, AtSign, Mail, Phone, Sparkles } from "lucide-react";
+import { Contact, Mail, Phone, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
-import { BUILT_BY, LINKEDIN_URL, INSTAGRAM_URL, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/contact";
+import { BUILT_BY, LINKEDIN_URL, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/contact";
 
 export const metadata = { title: "About · Loop" };
 
-// lucide (this build) has no brand glyphs → generic icons + clear labels.
+// lucide (this build) has no brand glyphs → a generic icon + clear label for LinkedIn.
 const CONTACTS = [
   { href: LINKEDIN_URL, icon: Contact, label: "LinkedIn", value: "Connect on LinkedIn", external: true },
-  { href: INSTAGRAM_URL, icon: AtSign, label: "Instagram", value: "Follow on Instagram", external: true },
   { href: `mailto:${CONTACT_EMAIL}`, icon: Mail, label: "Email", value: CONTACT_EMAIL, external: false },
   { href: `tel:${CONTACT_PHONE.replace(/\s+/g, "")}`, icon: Phone, label: "Phone", value: CONTACT_PHONE, external: false },
 ];

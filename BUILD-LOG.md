@@ -189,3 +189,12 @@ Owner reviewed the preview and listed concrete fixes. Same branch (`feat/expansi
 - **Audit:** no light-bg leaks (`bg-white` only existed in the replaced background; `ui/calendar.tsx` is unused; the OG share-image stays light by design — it's not in-app; the Google "G" brand colors + dialog/drawer scrims are intentional). `dark:` variants are inert (dark is the default, not a `.dark` toggle); the single amber accent reads on dark.
 - **⚠️ Visual verification on the preview (I can't render a browser here):** audit every page on dark at 390/768/1280 — dashboard, customers, campaigns + detail, analytics, loop, studio, opportunities, about, admin, landing, login — for any white box, dark-on-dark text, scroll seam, or weak contrast. The token-driven conversion + the targeted fixes should make it coherent; flag anything that slipped.
 - Green: tsc clean · lint baseline unchanged (3) · **148 tests** · `next build` passes.
+
+## Part 7 — Contact details ✅
+- `lib/contact.ts` filled with the owner's real values: email `hari.dharmaraj18@gmail.com`, phone `7418692770`, LinkedIn `https://www.linkedin.com/in/hari-k-83569a31b`. **Instagram removed** (field + the `AtSign` icon) from `lib/contact.ts`, the `BuiltBy` sidebar footer, and `/about` (now LinkedIn / Email / Phone only).
+- Green: tsc clean · lint baseline unchanged (3) · 148 tests · `next build` passes.
+
+---
+
+## ✅ BIG-FIX complete — all 7 parts on `feat/expansion` (not merged)
+**1** declutter (predictive UI + onboarding noise removed, tags trimmed, dashboard merged) · **2** add/import customers (+ branch foundation) · **3** role + branch scoping (Admin/Marketer, `getScope`) · **4** assistant action buttons · **5** search → save as segment · **6** premium dark theme · **7** contact. Each was tsc-clean, lint-baseline-unchanged (3), tests green, committed, and logged before the next. **148 tests** (from 121 at the start of BIG-FIX, +27 new pure-logic tests across prominent-tags / customer-import / scope / assistant-actions / search-to-segment). `next build` passes. Live DB migrations applied by the owner (tags + branch, backfill-tags 200/200). **DB left untouched this session (college wifi)** — data-bound features (add/import, scoping numbers, dark theme on real pages) to be verified on the preview with the hotspot.

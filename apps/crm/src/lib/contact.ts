@@ -1,9 +1,7 @@
 /**
- * Contact details for the "Built by Hari" footer + /about page. PLACEHOLDERS — the owner replaces
- * these with real handles (tracked in NEEDS-HARI-V2.md). Not secrets; safe to commit.
+ * Contact details for the "Built by Hari" footer + /about page. Owner-supplied (Part 7). Not secrets.
  */
 export const BUILT_BY = "Hari";
-export const LINKEDIN_URL = "https://www.linkedin.com/in/hari"; // TODO(hari): real handle
-export const INSTAGRAM_URL = "https://www.instagram.com/hari"; // TODO(hari): real handle
-export const CONTACT_EMAIL = "hari@example.com"; // TODO(hari): real email
-export const CONTACT_PHONE = "+91 00000 00000"; // TODO(hari): real phone
+export const LINKEDIN_URL = "https://www.linkedin.com/in/hari-k-83569a31b";
+export const CONTACT_EMAIL = "hari.dharmaraj18@gmail.com";
+export const CONTACT_PHONE = "7418692770";
