@@ -173,3 +173,12 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 **Verify on preview:** every page reads as distinct white panels floating on a faint violet wash; no flat-white sheet; contrast AA at 390/768/1280.
 
 **Green:** `tsc` clean · lint baseline unchanged · 64/64 tests pass.
+
+## Part B2 — per-page first-time hints ✅
+- `components/page-hint.tsx`: `PageHintProvider` (session-scoped `Set` of dismissed keys — **no browser storage**, lives in the root layout so it persists across navigations → "once per session") + `PageHint` (dismissible tip banner; when dismissed collapses to a small **"?" Tip** replay button). Entrance only under `motion-safe` (reduced-motion respected).
+- Mounted the provider in `app/layout.tsx` around the content.
+- Added an action-oriented `PageHint` to **dashboard, customers, campaigns, analytics, loop, studio** (top of each page) pointing at that page's primary action.
+
+**Verify on preview:** first visit to each page shows its tip once; dismiss hides it (stays hidden across navigation that session); the "?" replays it; never blocks; reduced-motion = no entrance animation.
+
+**Green:** `tsc` clean · lint baseline unchanged · 64/64 tests pass.

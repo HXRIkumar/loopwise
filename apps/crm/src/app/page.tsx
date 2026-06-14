@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { CapabilityHero } from "@/components/capability-hero";
 import { OpportunityCard } from "@/components/opportunity-card";
+import { PageHint } from "@/components/page-hint";
 import { Card, CardContent } from "@/components/ui/card";
 import { PERSONA_LABEL, PERSONAS } from "@/lib/display";
 import { inr } from "@/lib/utils";
@@ -62,6 +63,10 @@ export default async function DashboardPage() {
       />
 
       <div className="space-y-6 p-4 sm:p-8">
+        <PageHint pageKey="dashboard">
+          Tip: click <strong>Ask Loop</strong> on an opportunity and the agent proposes a full campaign.
+        </PageHint>
+
         {/* First-load capability hero + guided tour (Feature 2): announces the AI product and
             drives discovery of the agent and the Content Studio. Dismissible, never blocking. */}
         <CapabilityHero />
