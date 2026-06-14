@@ -4,7 +4,12 @@ import { cn } from "@/lib/utils";
 function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-xl border bg-card text-card-foreground shadow-sm", className)}
+      className={cn(
+        // Consistent depth: opaque white surface, 1px border, soft two-layer shadow so every card
+        // visibly lifts off the lavender background (one place → uniform across all pages).
+        "rounded-xl border bg-card text-card-foreground shadow-[0_1px_2px_rgb(17_17_17/0.04),0_10px_28px_-14px_rgb(17_17_17/0.12)]",
+        className
+      )}
       {...props}
     />
   );

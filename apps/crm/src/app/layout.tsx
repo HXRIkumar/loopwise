@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { Sidebar } from "@/components/sidebar";
 import { FloatingLoop } from "@/components/floating-loop";
+import { AppBackground } from "@/components/ui/app-background";
 
 export const metadata: Metadata = {
   title: "Loop — AI Marketing Co-Pilot",
@@ -30,6 +31,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full">
+        {/* Lavender radial wash, mounted once behind everything (fixed, -z-10, no pointer events). */}
+        <AppBackground />
         <div className="flex h-screen overflow-hidden">
           <Sidebar />
           {/* mobile: clear the fixed top bar (pt-14) + the floating button (pb-20); desktop unchanged */}
