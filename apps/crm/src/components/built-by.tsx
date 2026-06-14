@@ -1,14 +1,13 @@
 import Link from "next/link";
-import { Contact, AtSign, Mail, Phone } from "lucide-react";
-import { BUILT_BY, LINKEDIN_URL, INSTAGRAM_URL, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/contact";
+import { Contact, Mail, Phone } from "lucide-react";
+import { BUILT_BY, LINKEDIN_URL, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/contact";
 import { cn } from "@/lib/utils";
 
-// lucide (this build) has no brand glyphs, so use generic icons + the aria-label/text for meaning.
-/** "Built by Hari" contact links — compact icon row. Reused in the sidebar footer + /about. */
+// lucide (this build) has no brand glyphs, so use a generic icon + the aria-label/text for LinkedIn.
+/** "Built by Hari" contact links — compact icon row (LinkedIn / Email / Phone). Sidebar + /about. */
 export function BuiltBy({ className, showLabel = true }: { className?: string; showLabel?: boolean }) {
   const links = [
     { href: LINKEDIN_URL, icon: Contact, label: "LinkedIn", external: true },
-    { href: INSTAGRAM_URL, icon: AtSign, label: "Instagram", external: true },
     { href: `mailto:${CONTACT_EMAIL}`, icon: Mail, label: "Email", external: false },
     { href: `tel:${CONTACT_PHONE.replace(/\s+/g, "")}`, icon: Phone, label: "Phone", external: false },
   ];
