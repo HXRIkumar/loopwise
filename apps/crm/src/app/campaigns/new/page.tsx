@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ChannelRecommendation } from "@/components/channel-recommendation";
+import { SendTimeRecommendation } from "@/components/send-time-recommendation";
 import { ContentStudio, CreativeThumb } from "@/components/content-studio";
 import {
   Select,
@@ -161,6 +162,12 @@ export default function NewCampaignPage() {
                 <ChannelRecommendation
                   value={channel}
                   onUse={setChannel}
+                  persona={personas.length === 1 ? personas[0] : undefined}
+                />
+                {/* Item 8: best send-time window, derived from real engagement timestamps. Keyed by
+                    persona so a single-persona change remounts it for a fresh, scoped fetch. */}
+                <SendTimeRecommendation
+                  key={personas.length === 1 ? personas[0] : "all"}
                   persona={personas.length === 1 ? personas[0] : undefined}
                 />
               </CardContent>

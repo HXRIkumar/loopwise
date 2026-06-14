@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getProvider } from "@/lib/llm";
-import { PERSONA_LABEL, CHANNEL_LABEL } from "@/lib/display";
+import { PERSONA_LABEL, CHANNEL_LABEL, PERSONAS } from "@/lib/display";
+import { getSegmentContext, contextBrief } from "@/lib/personalize/context";
 import type { Persona, Channel } from "@prisma/client";
 
 // Content Studio "Generate Text" — produces on-brand copy from the instruction + channel + audience
@@ -15,6 +16,8 @@ const BriefSchema = z.object({
   channel: z.enum(["WHATSAPP", "RCS", "SMS", "EMAIL"]),
   persona: z.string().optional(),
   instruction: z.string().max(400).optional(),
+  // Item 8: when true (and a valid persona is given), weave in real CRM context for this segment.
+  personalize: z.boolean().optional(),
 });
 
 const SYSTEM = [
@@ -30,9 +33,23 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid brief", issues: parsed.error.flatten() }, { status: 400 });
   }
-  const { channel, persona, instruction } = parsed.data;
+  const { channel, persona, instruction, personalize } = parsed.data;
   const channelLabel = CHANNEL_LABEL[channel as Channel] ?? channel;
   const personaLabel = persona ? (PERSONA_LABEL[persona as Persona] ?? persona) : null;
+
+  // Item 8: pull real segment context when asked (and the persona is valid). The injected context is
+  // returned to the UI so it's transparent; if the lookup fails, we just skip it (never block copy).
+  const validPersona = persona && (PERSONAS as string[]).includes(persona) ? (persona as Persona) : undefined;
+  let injectedContext: Awaited<ReturnType<typeof getSegmentContext>> | null = null;
+  let personalizeBrief = "";
+  if (personalize && validPersona) {
+    try {
+      injectedContext = await getSegmentContext(validPersona);
+      personalizeBrief = contextBrief(injectedContext);
+    } catch {
+      injectedContext = null;
+    }
+  }
 
   // The instruction is the creative brief; if blank, fall back to channel + audience alone.
   const brief = [
@@ -41,7 +58,10 @@ export async function POST(req: Request) {
     instruction?.trim()
       ? `Brief: ${instruction.trim()}`
       : `Brief: write an on-brand ${channelLabel} message${personaLabel ? ` for ${personaLabel} customers` : ""}.`,
-  ].join(" ");
+    personalizeBrief,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   try {
     const turn = await getProvider().runTurn({
@@ -53,7 +73,7 @@ export async function POST(req: Request) {
     if (!text) {
       return NextResponse.json({ error: "the model returned no copy — try again" }, { status: 502 });
     }
-    return NextResponse.json({ messageTemplate: text });
+    return NextResponse.json({ messageTemplate: text, injectedContext });
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "copy generation failed" },
