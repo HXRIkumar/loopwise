@@ -15,8 +15,7 @@ const NAV = [
   { href: "/loop", label: "Loop", icon: Sparkles },
 ];
 
-/** Brand mark — renders /public/loop-logo.svg when present, falling back to the ∞ text mark until
- *  the owner drops the logo file in (see BUILD-LOG.md). */
+/** Brand mark — renders /public/logo.png, falling back to the ∞ text mark if the file is missing. */
 function LogoMark({ className, markClass }: { className?: string; markClass?: string }) {
   const [ok, setOk] = useState(true);
   if (ok) {
@@ -24,7 +23,7 @@ function LogoMark({ className, markClass }: { className?: string; markClass?: st
       // Brand logo from /public; onError falls back to the ∞ text mark (file dropped in later) — next/image can't fall back on a missing file.
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src="/loop-logo.svg"
+        src="/logo.png"
         alt="Loop"
         onError={() => setOk(false)}
         className={cn("object-contain", className)}
