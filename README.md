@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&height=170&color=6D28D9&text=Loop&fontSize=72&fontColor=ffffff&fontAlignY=40&desc=AI%20marketing%20co-pilot%20for%20StyleArc&descSize=18&descAlignY=62&descColor=EDE9FE" width="100%" alt="Loop — AI marketing co-pilot for StyleArc" />
+<img src="https://capsule-render.vercel.app/api?type=waving&height=170&color=1C59A9&text=Loop&fontSize=72&fontColor=ffffff&fontAlignY=40&desc=AI%20marketing%20co-pilot%20for%20StyleArc&descSize=18&descAlignY=62&descColor=CDDFF9" width="100%" alt="Loop — AI marketing co-pilot for StyleArc" />
 
 ### Proposes, executes, attributes, and learns from campaigns — with a human in the loop.
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=20&duration=2800&pause=900&color=8B5CF6&center=true&vCenter=true&width=640&height=40&lines=Agent+proposes%2C+human+approves%2C+system+learns;Idempotent%2C+out-of-order+delivery+pipeline;Confidence-aware+channel+recommendations;Grounded+reasoning+%E2%80%94+no+hallucinated+numbers" alt="Loop differentiators" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=20&duration=2800&pause=900&color=1C59A9&center=true&vCenter=true&width=640&height=40&lines=Agent+proposes%2C+human+approves%2C+system+learns;Idempotent%2C+out-of-order+delivery+pipeline;Confidence-aware+channel+recommendations;Grounded+reasoning+%E2%80%94+no+hallucinated+numbers" alt="Loop differentiators" />
 
 <br/>
 
@@ -28,8 +28,9 @@
 |:--|:--|
 | **🔄 The closed loop** — propose → approve → execute → attribute → **learn**, with a human approving every send. | **📡 A real delivery engine** — queue + worker, out-of-order events, idempotent receipts, retries + dead-letter. |
 | **📊 Grounded, confidence-aware learning** — recommendations cite real per-channel numbers; none are invented. | **💰 Revenue attribution** — last-touch within a 7-day window, split into attributed vs organic. |
+| **🔐 Real auth + role-scoped data** — email+password (JWT); each employee sees only their own customers/campaigns, server-enforced. | **🧑‍💼 Admin control center** — company-wide rollups, employee leaderboard, and a forecast. |
 
-<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=8B5CF6" width="100%" alt="" />
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=78A9FF" width="100%" alt="" />
 
 ## 🎯 What is Loop
 
@@ -55,7 +56,7 @@ The brief rewards depth in the right places, so these were conscious cuts — ea
 | Not built | Why |
 |---|---|
 | **Real messaging providers** | Explicitly forbidden by the brief. Channels (WhatsApp / SMS / Email / RCS) are **simulated** by our own channel service — but with *channel-differentiated* outcome probabilities, so channel analytics and the agent's channel choices carry real signal, not noise. |
-| **Auth / multi-tenant** | Single-marketer tool. Auth is orthogonal to the product bet and would only add boilerplate. |
+| **Full OAuth/SSO + real org model** | Auth *is* built (email+password → JWT, role-scoped — see feature 6), but kept to a session gate: no Google SSO (wired behind one env var) or multi-tenant org hierarchy. Ownership is a backfilled `ownerId` that extends cleanly into a teams/roles model. |
 | **Loyalty / offers modules, visual segment builder** | Out of scope for the core loop; effort went into the agent, the delivery engine, and attribution instead. |
 | **All three LLM adapters live** | The point is the *provider-agnostic interface*. **OpenAI is the live provider; Gemini is live but quota-limited; Anthropic is a typed stub that throws.** Swapping is a one-env-var change. |
 
@@ -83,7 +84,7 @@ Loop was built with an AI coding agent (Claude Code) as the accelerator — but 
 
 > 🔒 No secrets live in this repo — only `.env.example` (names, no values). Every real value is set in the Vercel / Render dashboards. Replace the placeholder URLs above with your deployments.
 
-<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=8B5CF6" width="100%" alt="" />
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=78A9FF" width="100%" alt="" />
 
 ## 🏗️ Architecture
 
@@ -116,10 +117,10 @@ flowchart LR
     AGENT -- "tools read live data" --> DB
     DB -. "Realtime / 3s poll" .-> UI
 
-    classDef db fill:#6D28D9,stroke:#4C1D95,color:#ffffff;
+    classDef db fill:#1C59A9,stroke:#0F3D7A,color:#ffffff;
     class DB db;
-    style CRM fill:#F5F3FF,stroke:#7C3AED,color:#4C1D95;
-    style CH fill:#FAF5FF,stroke:#8B5CF6,color:#5B21B6;
+    style CRM fill:#EAF1FC,stroke:#1C59A9,color:#0F3D7A;
+    style CH fill:#F2F7FE,stroke:#78A9FF,color:#1C59A9;
 ```
 
 <details>
@@ -195,7 +196,7 @@ GET  /dead-letter   → receipts that exhausted retries
 
 When a communication reaches `CONVERTED`, the receipt handler creates **exactly one** attributed `Order` (amount anchored on the customer's historical AOV) and bumps the customer's LTV — atomically, inside a short transaction, idempotent against retries. Revenue rolls up per **campaign / channel / segment**, split into **attributed vs organic**.
 
-> **Tradeoff (stated):** real attribution weighs multiple touches and de-dups across overlapping campaigns. Loop credits the single **last** converting communication within a **7-day window** (`ATTRIBUTION_WINDOW_DAYS`) — defensible for a single-marketer CRM and easy to reason about in a review.
+> **Tradeoff (stated):** real attribution weighs multiple touches and de-dups across overlapping campaigns. Loop credits the single **last** converting communication within a **7-day window** (`ATTRIBUTION_WINDOW_DAYS`) — defensible at this scope and easy to reason about in a review.
 
 ### 4 · The Learning Loop
 
@@ -205,7 +206,13 @@ When a communication reaches `CONVERTED`, the receipt handler creates **exactly 
 
 Intelligence at the point of *manual* decision. In `/campaigns/new`, a pure `recommendChannel()` (same learnings model — no forked aggregation) advises the best channel with a one-line reason and a confidence level: it prefers the **persona×channel** signal when a single persona is selected and grounded, falls back to the overall best, and shows a neutral cold-start state otherwise. One click sets the channel; the marketer can always override. *Advice, not automation.*
 
-<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=8B5CF6" width="100%" alt="" />
+### 6 · Real auth + per-employee data scoping
+
+Sign-in is real: email + password (bcrypt) → a signed JWT in an httpOnly cookie, verified in Edge middleware (`lib/auth.ts` · `middleware.ts`). Access is role-scoped through one server-enforced source of truth, `getDataScope()` (`lib/scope.ts`): an **admin** sees everything; an **employee** sees only the customers and campaigns they own (`ownerId === userId`) — enforced in the data layer, not by hiding nav. Admins get a dedicated **control center** (`/admin`: company rollups, employee leaderboard, forecast). One-tap **demo logins** (Admin / Employee) let a reviewer jump straight in.
+
+> **Tradeoff (stated):** a session gate + role scoping, not full OAuth/SSO or a real org hierarchy — Google sign-in is wired behind a one-env-var flip, and ownership is a backfilled `ownerId` ref that extends cleanly into a teams/roles model.
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=78A9FF" width="100%" alt="" />
 
 ## ⚖️ System design & tradeoffs
 
@@ -218,6 +225,7 @@ The honest "I'd do X at scale, but did Y for this scope" calls — all reflected
 | **Serverless DB connections** | Pooled Prisma URL (`?pgbouncer=true&connection_limit=1`) so concurrent functions don't exhaust the Supabase pooler; direct URL only for migrations. | Same pattern; add read replicas / a data layer if needed. |
 | **Latency / region** | CRM pinned to **Mumbai `bom1`** next to Supabase `ap-south-1`; Render in Singapore. Receipt pipeline hardened for high latency (bounded concurrency + 20s interactive-tx timeout, env-tunable). | Co-locate all three; the receipt path already tolerates the rest. |
 | **Attribution** | Last-touch, 7-day window — clarity over completeness. | Multi-touch with overlap de-dup. |
+| **Auth & access** | Email+password → signed JWT (httpOnly cookie) + middleware; role-scoped via `getDataScope` (admin vs per-employee ownership). | Full OAuth/SSO + a real org/teams hierarchy — `ownerId` extends into it. |
 | **LLM providers** | Provider-agnostic interface; OpenAI live, Gemini live (quota-limited), Anthropic a typed stub. | Implement the remaining adapters — the loop doesn't change. |
 
 ## 🧰 Tech stack
@@ -249,7 +257,9 @@ xeno-loop/
 │   │           ├── receipts.ts       # idempotent receipt handler (dedupe + self-heal)
 │   │           ├── attribution.ts    # last-touch, 7-day window
 │   │           ├── analytics.ts      # channel performance + insights
-│   │           └── learnings.ts      # confidence-aware learnings + recommendChannel
+│   │           ├── learnings.ts      # confidence-aware learnings + recommendChannel
+│   │           ├── auth.ts           # session JWT (jose) + bcrypt · session.ts reads the cookie
+│   │           └── scope.ts          # getDataScope — role-based access (admin vs per-employee)
 │   └── channel-service/              # Express delivery sim
 │       └── src/                      # server.ts · queue.ts · simulator.ts · receipts-client.ts · state.ts · config.ts
 ├── .env.example                      # all env var NAMES (no values)
@@ -261,7 +271,7 @@ xeno-loop/
 
 </details>
 
-**Tested cores** (`npm test`) cover the parts that must not silently break: the **reducer** (out-of-order + idempotent), **funnel math**, the **learnings + recommendation** logic, the **segment filter**, the **agent loop** (mock provider), the **activity-trace** fold, and the channel service's **receipt client** + **simulator**.
+**Tested cores** (`npm test`) cover the parts that must not silently break: the **reducer** (out-of-order + idempotent), **funnel math**, the **learnings + recommendation** logic, the **segment filter**, the **agent loop** (mock provider), the **activity-trace** fold, **auth + data-scoping** (`getDataScope`), and the channel service's **receipt client** + **simulator**.
 
 ## ⚡ Getting started
 
@@ -290,6 +300,8 @@ npm test                    # run unit tests across both workspaces
 | Name | Purpose |
 |---|---|
 | `DATABASE_URL` / `DIRECT_URL` | Supabase pooled (runtime) / direct (migrations) Postgres URLs. |
+| `AUTH_SECRET` | Signs the session JWT (auth). |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional — enables the Google sign-in button when set. |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser Supabase client for Realtime. |
 | `LLM_PROVIDER` | `openai` (live) · `groq` · `gemini` · `anthropic` (stub). |
 | `OPENAI_API_KEY` / `OPENAI_MODEL` | Live LLM (`gpt-4.1-mini`), server-side only. |
@@ -303,7 +315,7 @@ Full deployment walkthrough (Render → Vercel → wire-back, env tables, gotcha
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=8B5CF6" width="100%" alt="" />
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=78A9FF" width="100%" alt="" />
 
 <sub>Loop · an AI marketing co-pilot · built for the Xeno Mini CRM take-home</sub>
 
