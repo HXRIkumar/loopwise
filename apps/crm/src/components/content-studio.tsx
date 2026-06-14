@@ -144,9 +144,12 @@ export function ContentStudio({
       const res = await fetch("/api/studio/text", {
         method: "POST",
         headers: { "content-type": "application/json" },
+        // The instruction is the creative brief (or blank → channel + audience alone); the route
+        // generates on-brand copy via the agent's LLM provider.
         body: JSON.stringify({
-          goal: instruction.trim() || `an on-brand ${CHANNEL_LABEL[channel]} message`,
+          channel,
           persona: audience?.persona,
+          instruction: instruction.trim() || undefined,
         }),
       });
       if (!res.ok) {
@@ -293,6 +296,14 @@ export function ContentStudio({
                   {imgLoading ? <Loader2 className="animate-spin" /> : <Sparkles />} Generate creative
                 </Button>
                 {imgErr && <p className="text-sm text-destructive">{imgErr}</p>}
+                <p className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/[0.04] px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span>
+                    <span className="font-medium text-foreground">Note:</span> a live image-generation
+                    model isn&apos;t connected in this build — images are served from Loop&apos;s curated
+                    on-brand library. In production, a real image model plugs in behind this same interface.
+                  </span>
+                </p>
                 <p className="text-[11px] text-muted-foreground">Loop library · {CREATIVE_LIBRARY.length} on-brand assets</p>
               </TabsContent>
             </div>
@@ -326,11 +337,6 @@ export function ContentStudio({
                 <div className="space-y-3 rounded-lg border bg-card p-3">
                   <CreativeThumb key={creative.imageUrl} creative={creative} />
                   <p className="text-sm font-medium">{creative.caption}</p>
-                  <p className="flex items-start gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
-                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    Prototype — images are served from Loop&apos;s curated on-brand library. In production
-                    this is generated live by an image model that plugs in behind the same interface.
-                  </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button variant="outline" size="sm" onClick={() => { nonceRef.current += 1; generateImage(nonceRef.current); }} disabled={imgLoading}>
                       <RefreshCw className="h-3.5 w-3.5" /> Show another

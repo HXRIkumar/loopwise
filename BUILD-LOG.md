@@ -283,3 +283,14 @@ Reuses the existing hint/CTA styling + violet palette; session-scoped React hint
 - Scope held: ONE welcome toast + the launcher pulse — no per-page/per-load pop-ups, nothing blocking. Reuses existing card/notice styling + violet palette.
 
 `tsc` clean · lint baseline unchanged (3) · 65/65 tests.
+
+## Content Studio — text uses the instruction (real LLM) + clearer image honesty note ✅
+1. **Generate Text now uses the "Instruction" field via the real LLM.** Previously `/api/studio/text` called the agent's deterministic `draft_message`/`composeCopy` template, which only keyword-matched the goal — so the instruction text was effectively ignored. Rewrote the route to call **`getProvider().runTurn()`** — the **same LLM provider the agent loop uses** (no new provider, no forked LLM logic; `lib/agent/*` untouched) — with a StyleArc brand system prompt and a brief built from **instruction + channel + audience**. Blank instruction → falls back to channel + audience alone. Client `generateText` now sends `{ channel, persona, instruction }`. Output shows with Copy / "Use in campaign" as before.
+   - **Live LLM:** `LLM_PROVIDER=openai` + `getProvider()` is the proven agent path; `api.openai.com:443` is reachable from here, but I did **not** make a paid call locally. **Needs live verification on the preview** (Vercel reaches OpenAI) — confirm the instruction visibly shapes the copy. On model/network failure the route returns 503 and the UI shows a retry message (it never fakes output).
+2. **Clearer image honesty note.** Replaced the old result-only "Prototype…" line with a prominent, **always-visible** note in the image tab (and thus beside every result): *"Note: a live image-generation model isn't connected in this build — images are served from Loop's curated on-brand library. In production, a real image model plugs in behind this same interface."* Violet info banner, obviously a prototype note.
+
+**Files:** `src/app/api/studio/text/route.ts` (rewired to `getProvider().runTurn`), `src/components/content-studio.tsx` (text body → instruction/channel/persona; image note moved to a persistent banner). No agent/channel/fire/attribution/reducer/learnings/recommendation changes.
+
+**Verify on preview:** /studio + /campaigns/new → Generate Text tab: type an instruction (e.g. "playful festive teaser, free shipping") + pick audience/channel → Generate → copy reflects the instruction (LLM); blank instruction still generates from channel+audience. Generate Image tab: the honesty note is clearly visible before and after generating.
+
+`tsc` clean · lint baseline unchanged (3) · 65/65 tests.
