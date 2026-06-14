@@ -260,3 +260,11 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 **Verify on preview:** Content Studio (/studio + builder) shows the real PNGs for matching audience/channel and rotates on "Show another"; the browser tab shows the Loop logo; visiting `/opengraph-image` renders the branded card; pasting the deploy URL into a link-preview debugger (or Slack/X) shows the Loop card + title/description.
 
 **Green:** `tsc` clean · lint baseline unchanged (3) · 65/65 tests pass.
+
+## Build fix — OG/Twitter image route (ada80f9 preview build failure) ✅
+- **Root cause:** `twitter-image.tsx` **re-exported** the route-segment config (`export { default, runtime, alt, size, contentType } from "./opengraph-image"`). Next requires `runtime` (and the other segment-config fields) to be **statically declared in the route file — they mustn't be re-exported**; Turbopack failed the build (`Next.js can't recognize the exported 'runtime' field … It mustn't be reexported.`). The "can't recognize runtime" warning was the symptom; this re-export was the hard error.
+- **Fix:** moved the card generator to `src/lib/og-card.tsx` (`renderOgCard()`); both `opengraph-image.tsx` and `twitter-image.tsx` now declare their **own static** `runtime`/`alt`/`size`/`contentType` literals + a `default` that calls the shared renderer — no re-exported config.
+- **Logo read:** the image routes are **statically generated at build** (`○ (Static)` in the build output), so `public/logo.png` is read at build time (guaranteed present) and baked into the static PNG — robust on Vercel; `∞` fallback via try/catch if it ever can't be read. (Did NOT need the static-/logo.png fallback — the dynamic card builds cleanly.)
+- Verified locally: **`npm run build` succeeds** (all 27 routes; `/opengraph-image` + `/twitter-image` static), `tsc` clean, lint baseline unchanged (3), 65/65 tests.
+
+**Files:** `src/lib/og-card.tsx` (new), `src/app/opengraph-image.tsx` (rewritten), `src/app/twitter-image.tsx` (rewritten).
