@@ -18,6 +18,13 @@ function GoogleG() {
   );
 }
 
+// Seeded demo accounts (match scripts/seed-users.ts / NEEDS-HARI-V2) — for reviewer one-tap access.
+// Demo-only credentials meant to be shared; NOT production secrets.
+const DEMO_LOGINS = [
+  { label: "Admin", sub: "full company view", email: "admin@loop.test", password: "loop-admin-2026" },
+  { label: "Employee", sub: "own data only", email: "rahul@loop.test", password: "loop-rahul-2026" },
+];
+
 /** Login (Part B) — REAL email + password against the User table. Uses a real <form> + correct
  *  autocomplete attrs so the browser's own password manager offers to fill (the safe version of
  *  "auto-filled password"). Google is a bonus: disabled unless GOOGLE_CLIENT_ID is configured. */
@@ -27,8 +34,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  async function signIn(em: string, pw: string) {
     if (busy) return;
     setBusy(true);
     setError(null);
@@ -36,7 +42,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: em, password: pw }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
@@ -44,15 +50,54 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
         setBusy(false);
         return;
       }
-      window.location.href = next; // hard nav so the middleware sees the new cookie
+      window.location.assign(next); // hard nav so the middleware sees the new cookie
     } catch {
       setError("Network error — try again.");
       setBusy(false);
     }
   }
 
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    signIn(email, password);
+  }
+
+  // One-tap demo logins for reviewers — these are the SEEDED demo accounts (NEEDS-HARI-V2 /
+  // scripts/seed-users.ts), not production secrets. Auto-fill + sign in.
+  function demo(d: { email: string; password: string }) {
+    setEmail(d.email);
+    setPassword(d.password);
+    signIn(d.email, d.password);
+  }
+
   return (
     <div className="space-y-4">
+      {/* PLUS: one-tap demo logins for reviewers (seeded accounts; no secrets typed). */}
+      <div className="space-y-2">
+        <p className="text-center text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          Demo logins — for reviewer access
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          {DEMO_LOGINS.map((d) => (
+            <Button
+              key={d.label}
+              type="button"
+              variant="secondary"
+              onClick={() => demo(d)}
+              disabled={busy}
+              className="h-auto flex-col gap-0.5 py-2"
+            >
+              <span className="text-sm font-medium">{d.label}</span>
+              <span className="text-[11px] font-normal text-muted-foreground">{d.sub}</span>
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="h-px flex-1 bg-border" /> or sign in <div className="h-px flex-1 bg-border" />
+      </div>
+
       <form onSubmit={submit} method="post" className="space-y-3">
         <div className="space-y-1.5 text-left">
           <Label htmlFor="email">Work email</Label>
