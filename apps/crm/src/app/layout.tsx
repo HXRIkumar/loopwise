@@ -5,6 +5,7 @@ import "./globals.css";
 import { Sidebar } from "@/components/sidebar";
 import { FloatingLoop } from "@/components/floating-loop";
 import { AppBackground } from "@/components/ui/app-background";
+import { PageHintProvider } from "@/components/page-hint";
 
 export const metadata: Metadata = {
   title: "Loop — AI Marketing Co-Pilot",
@@ -40,7 +41,9 @@ export default function RootLayout({
             {/* cap + center content on very wide screens (engages only when main > 1440px, i.e. ~1920px+
                 windows); w-full keeps it full-width below that, so mobile/normal desktops are unchanged.
                 h-full preserves the height chain the /loop chat relies on. */}
-            <div className="mx-auto h-full w-full max-w-[1440px]">{children}</div>
+            <div className="mx-auto h-full w-full max-w-[1440px]">
+              <PageHintProvider>{children}</PageHintProvider>
+            </div>
           </main>
         </div>
         <FloatingLoop />

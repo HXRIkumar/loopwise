@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Prisma, type Persona } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
+import { PageHint } from "@/components/page-hint";
 import { CustomersFilter } from "@/components/customers-filter";
 import { PersonaBadge, ChannelBadge } from "@/components/badges";
 import {
@@ -53,6 +54,11 @@ export default async function CustomersPage({
       </PageHeader>
 
       <div className="p-4 sm:p-8">
+        <div className="mb-4">
+          <PageHint pageKey="customers">
+            Tip: filter to a segment, then head to <strong>Loop</strong> or <strong>New campaign</strong> to act on it.
+          </PageHint>
+        </div>
         <div className="overflow-x-auto rounded-xl border bg-card">
           <Table>
             <TableHeader>
