@@ -1,3 +1,13 @@
+/**
+ * Channel service — the delivery pipeline, deliberately its OWN process. A serverless function can't
+ * hold an in-memory queue, a long-running worker, or the lifecycle timers this needs, so delivery
+ * lives here while the CRM stays stateless. The HTTP surface:
+ *   POST /send · /send/batch → 202-accept, enqueue (the worker drains + emits receipts asynchronously)
+ *   POST /stress?count=N     → provision N real communications in the CRM, then drain them (load test)
+ *   GET  /health             → status + queue depth + throughput metrics
+ *   GET  /dead-letter        → receipts that exhausted retries
+ * Inputs are Zod-validated; the queue + worker live in queue.ts, the receipt callbacks in receipts-client.ts.
+ */
 import "dotenv/config";
 import express from "express";
 import { z } from "zod";

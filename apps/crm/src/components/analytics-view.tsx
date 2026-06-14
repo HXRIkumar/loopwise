@@ -26,7 +26,7 @@ import {
 import { ChannelBadge } from "@/components/badges";
 import { inr } from "@/lib/utils";
 import { CHANNEL_LABEL, CHANNEL_COLOR, PERSONA_LABEL } from "@/lib/display";
-import type { ChannelStat, PersonaStat, CampaignStat } from "@/lib/analytics";
+import type { ChannelStat, PersonaStat } from "@/lib/analytics";
 import type { CumulativeFunnel, FunnelRates } from "@/lib/funnel-math";
 import type { Channel, Persona } from "@prisma/client";
 
@@ -41,7 +41,6 @@ type Props = {
     attributedShare: number;
   };
   monthly: { month: string; attributed: number; organic: number }[];
-  campaigns: CampaignStat[];
   headline: string;
 };
 
@@ -62,7 +61,7 @@ function Panel({ title, subtitle, children }: { title: string; subtitle?: string
   );
 }
 
-export function AnalyticsView({ channels, funnel, personas, revenue, monthly, campaigns, headline }: Props) {
+export function AnalyticsView({ channels, funnel, personas, revenue, monthly, headline }: Props) {
   const funnelData = [
     { stage: "Sent", count: funnel.sent },
     { stage: "Delivered", count: funnel.delivered },

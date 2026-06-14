@@ -1,3 +1,10 @@
+/**
+ * Receipt client — delivers each simulated lifecycle event back to the CRM as a webhook
+ * (POST /api/receipts). Hardened for a real callback path: retries with exponential backoff, sends
+ * to a dead-letter on permanent failure (so nothing is silently lost), and gates concurrency with a
+ * bounded in-flight semaphore so a campaign-sized burst of timers can't stampede the CRM's DB pool.
+ * The CRM side is idempotent (unique providerEventId), so a retried receipt is safe.
+ */
 import { CONFIG, RETRY_BACKOFFS_MS, type Channel } from "./config";
 import type { SimEvent } from "./simulator";
 import { log } from "./logger";
