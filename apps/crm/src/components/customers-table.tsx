@@ -13,6 +13,7 @@ import {
   PaginationNext,
   PaginationEllipsis,
 } from "@/components/ui/pagination";
+import { TagChips } from "@/components/tag-chips";
 import { inr, relativeDays, cn } from "@/lib/utils";
 import type { Persona, Channel } from "@prisma/client";
 
@@ -25,6 +26,7 @@ export type CustomerRow = {
   totalOrders: number;
   lastOrderDate: string | null; // ISO
   preferredChannel: Channel;
+  tags: string[]; // derived in-memory (lib/tags/pipeline)
 };
 
 const PER_PAGE = 25;
@@ -74,6 +76,7 @@ export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
                     <div className="font-medium">{c.name}</div>
                     <div className="text-xs text-muted-foreground">{c.email}</div>
                   </Link>
+                  <TagChips tags={c.tags} max={4} className="mt-1.5" />
                 </TableCell>
                 <TableCell>
                   <Link href={`/customers/${c.id}`}>

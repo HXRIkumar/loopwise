@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { PageHint } from "@/components/page-hint";
 import { CustomersFilter } from "@/components/customers-filter";
 import { CustomersTable } from "@/components/customers-table";
+import { deriveTags } from "@/lib/tags/pipeline";
 import { PERSONAS } from "@/lib/display";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +61,7 @@ export default async function CustomersPage({
             totalOrders: c.totalOrders,
             lastOrderDate: c.lastOrderDate ? c.lastOrderDate.toISOString() : null,
             preferredChannel: c.preferredChannel,
+            tags: deriveTags(c), // derived in-memory — no DB column needed
           }))}
         />
       </div>
