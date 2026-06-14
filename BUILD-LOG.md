@@ -152,3 +152,14 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 - **390px overflow audit (code-level):** no uncapped fixed-width offenders in active code — `layout` is `max-w-[1440px]`, `floating-loop` is `max-w-[calc(100vw-2.5rem)]`, `learnings-panel` scrolls (`overflow-x-auto`). Long tables (customers/analytics) get overflow handling in B1/C5. *Needs a 390px preview pass to confirm the drawer + launcher behaviours on a real device.*
 
 **Green:** `tsc` clean · lint baseline unchanged · 60/60 tests pass.
+
+## Part A2 — dashboard opportunities (fresh & forward-looking) ✅
+- **Pure selector** `selectDashboardOpportunities(all, max=2)` in `lib/opportunities.ts`: `open` only, highest ₹ value first, capped at 2. Added `value` (raw ₹) to the `Opportunity` type for ranking. (`computeOpportunities` unchanged otherwise; reused, not forked.)
+- **Dashboard** (`app/page.tsx`): the opportunities block is now a **compact ≤2-card strip** of the freshest OPEN opportunities titled "An opportunity to act on now", with a de-emphasized **"Previously spotted →"** link to `/opportunities`. No addressed/in-progress items on the dashboard. Calm empty state ("You're all caught up…") when nothing's open. Stats KPI grid + persona distribution now sit higher / aren't pushed down by an opportunities wall.
+- **New `/opportunities` page**: full history — an "Open — act on these now" grid + a "Previously spotted" grid (in-progress + addressed with their states). Reuses the shared `OpportunityCard`.
+- **`components/opportunity-card.tsx`**: extracted the card markup (was inline in the dashboard) so the dashboard strip + the history page render identically. Removed now-unused `Button`/`Badge`/`cn` imports from the dashboard.
+- **Tests:** +4 — selector returns open-only/max-2/highest-value-first; never surfaces addressed/in_progress; empty when nothing open; `value` carried.
+
+**Verify on preview:** dashboard shows ≤2 fresh open cards + prominent stats; firing a campaign moves that card off the dashboard and onto `/opportunities` as in-progress→addressed; numbers match `/customers` + `/analytics` *(needs live-DB verification)*; empty state when all addressed.
+
+**Green:** `tsc` clean · lint baseline unchanged · 64/64 tests pass (+4).

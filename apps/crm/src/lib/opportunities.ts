@@ -25,6 +25,7 @@ export type Opportunity = {
   segmentLabel: string; // persona/segment this maps to
   metricPrimary: string; // e.g. "33 customers"
   metricSecondary: string; // e.g. "₹5,06,200 at risk"
+  value: number; // raw ₹ behind metricSecondary — used to rank by highest value
   status: OpportunityStatus;
   suggestedPrompt: string; // exact text to prefill the agent on /loop
 };
@@ -151,9 +152,22 @@ export function computeOpportunities(
         segmentLabel: meta.segmentLabel,
         metricPrimary: meta.metricPrimary(m),
         metricSecondary: meta.metricSecondary(m),
+        value: m.value,
         status: deriveStatus(meta.persona, campaigns),
         suggestedPrompt: meta.suggestedPrompt,
       };
     })
     .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]);
+}
+
+/**
+ * Dashboard selector: only FRESH, forward-looking opportunities — `open` only, highest ₹ value first,
+ * capped at `max` (default 2). Keeps the dashboard a compact "act on this now" strip; the full history
+ * (open + in_progress + addressed) lives on the /opportunities page via the unfiltered list.
+ */
+export function selectDashboardOpportunities(all: Opportunity[], max = 2): Opportunity[] {
+  return all
+    .filter((o) => o.status === "open")
+    .sort((a, b) => b.value - a.value)
+    .slice(0, max);
 }

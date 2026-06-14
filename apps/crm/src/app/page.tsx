@@ -3,12 +3,12 @@ import { Users, IndianRupee, MoonStar, ShoppingBag, ArrowRight, Sparkles } from 
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { CapabilityHero } from "@/components/capability-hero";
+import { OpportunityCard } from "@/components/opportunity-card";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { PERSONA_LABEL, PERSONAS } from "@/lib/display";
-import { inr, cn } from "@/lib/utils";
+import { inr } from "@/lib/utils";
 import { getOpportunities } from "@/lib/opportunities-data";
+import { selectDashboardOpportunities } from "@/lib/opportunities";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +48,8 @@ export default async function DashboardPage() {
 
   const totalLtv = agg._sum.ltv ?? 0;
   const totalOrders = agg._sum.totalOrders ?? 0;
+  // A2: surface only the freshest 1–2 OPEN opportunities on the dashboard (compact strip).
+  const dashOpps = selectDashboardOpportunities(opportunities, 2);
   const countByPersona = new Map(personaCounts.map((p) => [p.persona, p._count]));
   const ltvByPersona = new Map(personaCounts.map((p) => [p.persona, p._sum.ltv ?? 0]));
   const maxCount = Math.max(1, ...personaCounts.map((p) => p._count));
@@ -64,56 +66,33 @@ export default async function DashboardPage() {
             drives discovery of the agent and the Content Studio. Dismissible, never blocking. */}
         <CapabilityHero />
 
-        {/* Opportunities Loop spotted in the data — STATEFUL: a card flips to "In progress" then
-            "Addressed" once a matching campaign is fired (derived from real campaigns). */}
+        {/* A2: a COMPACT strip of the 1–2 freshest OPEN opportunities — "act on this now". The full
+            history (in-progress + addressed) lives on /opportunities so the dashboard isn't a wall. */}
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <Sparkles className="h-4 w-4 text-primary" />
-            Opportunities Loop spotted
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <Sparkles className="h-4 w-4 text-primary" />
+              An opportunity to act on now
+            </div>
+            <Link
+              href="/opportunities"
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            >
+              Previously spotted <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-          {opportunities.length === 0 ? (
+          {dashOpps.length === 0 ? (
             <Card>
               <CardContent className="p-5 text-sm text-muted-foreground">
-                No open opportunities right now — you&apos;re on top of your segments. Loop will surface
-                new ones as the data shifts.
+                You&apos;re all caught up — Loop will surface new opportunities as customer behaviour
+                changes.
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {opportunities.map((o) => {
-                const addressed = o.status === "addressed";
-                return (
-                  <Card key={o.id} className={cn("flex flex-col border-primary/20", addressed && "opacity-70")}>
-                    <CardContent className="flex flex-1 flex-col gap-2 p-5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                          {o.segmentLabel}
-                        </span>
-                        {o.status === "in_progress" && <Badge variant="warning">In progress</Badge>}
-                        {o.status === "addressed" && <Badge variant="muted">Addressed</Badge>}
-                      </div>
-                      <div className="font-medium">{o.title}</div>
-                      <p className="flex-1 text-sm text-muted-foreground">{o.description}</p>
-                      <div className="text-xs font-medium text-primary">
-                        {o.metricPrimary} · {o.metricSecondary}
-                      </div>
-                      {o.status === "open" ? (
-                        <Button asChild size="sm" variant="outline" className="mt-1 w-fit">
-                          <Link href={`/loop?prompt=${encodeURIComponent(o.suggestedPrompt)}`}>
-                            Ask Loop <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
-                        </Button>
-                      ) : (
-                        <span className="mt-1 text-xs text-muted-foreground">
-                          {addressed
-                            ? "Campaign completed for this segment."
-                            : "Campaign in flight for this segment."}
-                        </span>
-                      )}
-                    </CardContent>
-                  </Card>
-                );
-              })}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {dashOpps.map((o) => (
+                <OpportunityCard key={o.id} o={o} />
+              ))}
             </div>
           )}
         </div>
