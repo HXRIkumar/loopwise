@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, Users, Send, BarChart3, Sparkles, Image as ImageIcon, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BuiltBy } from "@/components/built-by";
+import { RoleToggle } from "@/components/role-toggle";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -124,6 +125,7 @@ export function Sidebar() {
       {/* Desktop sidebar — md+ only, unchanged from before */}
       <aside className="hidden h-full w-60 shrink-0 flex-col border-r bg-card/60 md:flex">
         <Brand />
+        <RoleToggle />
         <NavLinks />
         <Footer />
       </aside>
@@ -170,6 +172,7 @@ export function Sidebar() {
                 <X className="h-5 w-5" />
               </button>
             </div>
+            <RoleToggle onNavigate={() => setOpen(false)} />
             <NavLinks onNavigate={() => setOpen(false)} />
             <Footer />
           </aside>
