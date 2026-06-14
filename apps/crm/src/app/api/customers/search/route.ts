@@ -88,7 +88,7 @@ export async function POST(req: Request) {
       churnRisk: s.churnRisk,
       purchaseLikelihood: s.purchaseLikelihood,
     });
-    rowById.set(c.id, toRow(c, tags, s));
+    rowById.set(c.id, toRow(c, tags));
   }
 
   // Ask the LLM for a structured filter; validate strictly.
@@ -141,8 +141,7 @@ export async function POST(req: Request) {
 
 function toRow(
   c: { id: string; name: string; email: string; persona: SearchableCustomer["persona"]; ltv: number; totalOrders: number; lastOrderDate: Date | null; preferredChannel: import("@prisma/client").Channel },
-  tags: string[],
-  s: ReturnType<typeof scoreCustomer>
+  tags: string[]
 ) {
   return {
     id: c.id,
@@ -154,8 +153,5 @@ function toRow(
     lastOrderDate: c.lastOrderDate ? c.lastOrderDate.toISOString() : null,
     preferredChannel: c.preferredChannel,
     tags,
-    churnRisk: s.churnRisk,
-    churnBand: s.churnBand,
-    purchaseLikelihood: s.purchaseLikelihood,
   };
 }

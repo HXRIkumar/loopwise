@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Plus, Inbox } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
-import { PageHint } from "@/components/page-hint";
 import { Button } from "@/components/ui/button";
 import { CampaignsList } from "@/components/campaigns-list";
 
@@ -36,19 +35,6 @@ export default async function CampaignsPage() {
       </PageHeader>
 
       <div className="p-4 sm:p-8">
-        <div className="mb-4">
-          <PageHint pageKey="campaigns">
-            Tip: tap <strong>＋ New campaign</strong> to build one — or ask{" "}
-            <Link href="/loop" className="font-medium text-primary underline-offset-2 hover:underline">
-              Loop
-            </Link>{" "}
-            to propose a full campaign. Generate on-brand creative in the{" "}
-            <Link href="/studio" className="font-medium text-primary underline-offset-2 hover:underline">
-              Content Studio
-            </Link>
-            .
-          </PageHint>
-        </div>
         {campaigns.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/40 py-20 text-center">
             <Inbox className="h-8 w-8 text-muted-foreground" />

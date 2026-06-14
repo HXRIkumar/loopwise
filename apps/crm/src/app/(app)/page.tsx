@@ -1,29 +1,16 @@
 import Link from "next/link";
-import {
-  Users,
-  IndianRupee,
-  MoonStar,
-  ShoppingBag,
-  ArrowRight,
-  Sparkles,
-  AlertTriangle,
-  TrendingUp,
-  Zap,
-} from "lucide-react";
+import { Users, IndianRupee, MoonStar, ShoppingBag, ArrowRight, Zap } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
-import { CapabilityHero } from "@/components/capability-hero";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { TriggerCard } from "@/components/trigger-card";
 import { SectionHeader } from "@/components/section-header";
-import { PageHint } from "@/components/page-hint";
 import { Card, CardContent } from "@/components/ui/card";
 import { GitHubCalendar } from "@/components/ui/git-hub-calendar";
 import { PERSONA_LABEL, PERSONAS } from "@/lib/display";
 import { inr } from "@/lib/utils";
 import { getOpportunities } from "@/lib/opportunities-data";
 import { selectDashboardOpportunities } from "@/lib/opportunities";
-import { getRiskSummary } from "@/lib/predict/score-data";
 import { getTriggers } from "@/lib/triggers/rules-data";
 import { getDeliveryActivity } from "@/lib/activity-data";
 
@@ -55,21 +42,23 @@ function Kpi({
 }
 
 export default async function DashboardPage() {
-  const [total, agg, dormant, personaCounts, opportunities, risk, triggers, activity] = await Promise.all([
+  const [total, agg, dormant, personaCounts, opportunities, triggers, activity] = await Promise.all([
     prisma.customer.count(),
     prisma.customer.aggregate({ _sum: { ltv: true, totalOrders: true } }),
     prisma.customer.count({ where: { persona: "DORMANT" } }),
     prisma.customer.groupBy({ by: ["persona"], _count: true, _sum: { ltv: true } }),
     getOpportunities().catch(() => []),
-    getRiskSummary().catch(() => null),
     getTriggers().catch(() => []),
     getDeliveryActivity().catch(() => []),
   ]);
 
   const totalLtv = agg._sum.ltv ?? 0;
   const totalOrders = agg._sum.totalOrders ?? 0;
-  // A2: surface only the freshest 1–2 OPEN opportunities on the dashboard (compact strip).
-  const dashOpps = selectDashboardOpportunities(opportunities, 2);
+  // Part 1.4: ONE "Loop suggests" strip — top 1–2 actionable items (triggers first, then
+  // opportunities), so the stats below stay visible without heavy scrolling.
+  const topTriggers = triggers.slice(0, 2);
+  const dashOpps = selectDashboardOpportunities(opportunities, Math.max(0, 2 - topTriggers.length));
+  const hasSuggestions = topTriggers.length + dashOpps.length > 0;
   const countByPersona = new Map(personaCounts.map((p) => [p.persona, p._count]));
   const ltvByPersona = new Map(personaCounts.map((p) => [p.persona, p._sum.ltv ?? 0]));
   const maxCount = Math.max(1, ...personaCounts.map((p) => p._count));
@@ -82,61 +71,39 @@ export default async function DashboardPage() {
       />
 
       <div className="space-y-6 p-4 sm:p-8">
-        <PageHint pageKey="dashboard">
-          Tip: click <strong>Ask Loop</strong> on an opportunity and the agent proposes a full campaign.
-        </PageHint>
-
-        {/* First-load capability hero + guided tour (Feature 2): announces the AI product and
-            drives discovery of the agent and the Content Studio. Dismissible, never blocking. */}
-        <CapabilityHero />
-
-        {/* A2: a COMPACT strip of the 1–2 freshest OPEN opportunities — "act on this now". The full
-            history (in-progress + addressed) lives on /opportunities so the dashboard isn't a wall. */}
+        {/* Part 1.4: ONE compact "Loop suggests" strip (top 1–2 actionable items — triggers Loop
+            prepared, then opportunities). A human approves; nothing auto-sends. Stats sit right below. */}
         <div className="space-y-3">
           <SectionHeader
-            icon={Sparkles}
-            title="An opportunity to act on now"
+            icon={Zap}
+            title="Loop suggests"
+            hint="you approve before anything sends"
             action={
               <Link
                 href="/opportunities"
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
               >
-                Previously spotted <ArrowRight className="h-3.5 w-3.5" />
+                All opportunities <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             }
           />
-          {dashOpps.length === 0 ? (
-            <Card>
-              <CardContent className="p-5 text-sm text-muted-foreground">
-                You&apos;re all caught up — Loop will surface new opportunities as customer behaviour
-                changes.
-              </CardContent>
-            </Card>
-          ) : (
+          {hasSuggestions ? (
             <div className="grid gap-4 sm:grid-cols-2">
+              {topTriggers.map((t) => (
+                <TriggerCard key={t.id} t={t} />
+              ))}
               {dashOpps.map((o) => (
                 <OpportunityCard key={o.id} o={o} />
               ))}
             </div>
+          ) : (
+            <Card>
+              <CardContent className="p-5 text-sm text-muted-foreground">
+                You&apos;re all caught up — Loop will surface new suggestions as customer behaviour changes.
+              </CardContent>
+            </Card>
           )}
         </div>
-
-        {/* Item 7: Loop autonomously DETECTS situations from real scores and PREPARES a proposal.
-            "Review & propose" deep-links into the agent prefilled — a human approves. Never auto-sends. */}
-        {triggers.length > 0 && (
-          <div className="space-y-3">
-            <SectionHeader
-              icon={Zap}
-              title="Loop suggests"
-              hint="detected from live scores · you approve before anything sends"
-            />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {triggers.map((t) => (
-                <TriggerCard key={t.id} t={t} />
-              ))}
-            </div>
-          </div>
-        )}
 
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Kpi icon={Users} label="Customers" value={String(total)} />
@@ -149,48 +116,6 @@ export default async function DashboardPage() {
             hint="win-back candidates"
           />
         </div>
-
-        {/* Item 5: predictive signals — heuristic RFM scores over real customers. Each card deep-links
-            to the matching /customers view. Counts are estimates from real data, not a trained model. */}
-        {risk && (
-          <div className="space-y-3">
-            <SectionHeader
-              icon={TrendingUp}
-              title="Predictive signals"
-              hint="heuristic estimates from real RFM data"
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Link href="/customers?risk=high" className="group">
-                <Card className="border-destructive/20 transition-colors group-hover:border-destructive/40">
-                  <CardContent className="flex items-center gap-4 p-5">
-                    <div className="rounded-lg bg-destructive/10 p-2.5 text-destructive">
-                      <AlertTriangle className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-2xl font-semibold tabular-nums">{risk.atRiskVips}</div>
-                      <div className="text-sm text-muted-foreground">At-risk VIPs</div>
-                    </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                  </CardContent>
-                </Card>
-              </Link>
-              <Link href="/customers?intent=high" className="group">
-                <Card className="border-primary/20 transition-colors group-hover:border-primary/40">
-                  <CardContent className="flex items-center gap-4 p-5">
-                    <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
-                      <TrendingUp className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-2xl font-semibold tabular-nums">{risk.highIntent}</div>
-                      <div className="text-sm text-muted-foreground">High-intent customers</div>
-                    </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                  </CardContent>
-                </Card>
-              </Link>
-            </div>
-          </div>
-        )}
 
         <Card>
           <CardContent className="p-4 sm:p-6">

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { deriveTags, mergeTags, VIP_LTV, MID_LTV, type TaggableCustomer } from "./pipeline";
+import { deriveTags, mergeTags, prominentTags, VIP_LTV, MID_LTV, type TaggableCustomer } from "./pipeline";
 import type { Persona } from "@prisma/client";
 
 const NOW = new Date("2026-06-14T00:00:00.000Z");
@@ -72,5 +72,29 @@ describe("mergeTags", () => {
   });
   it("drops persisted copies of derived slugs (they're recomputed)", () => {
     expect(mergeTags(["new"], ["new", "active-30d"])).toEqual(["new"]); // both persisted are derived slugs
+  });
+});
+
+describe("prominentTags", () => {
+  it("orders persona → value → recency → behavior, so the top few are the meaningful ones", () => {
+    // deriveTags emits [persona, recency, value, behavior]; prominence reorders to persona/value/recency first
+    const derived = deriveTags(
+      cust({ persona: "HIGH_SPENDER" as Persona, ltv: 90000, totalOrders: 6, lastOrderDate: daysAgo(200) }),
+      NOW
+    );
+    const top3 = prominentTags(derived).slice(0, 3);
+    expect(top3).toEqual(["high-spender", "vip", "dormant-180d"]);
+  });
+
+  it("keeps manual tags last and preserves input order within a group", () => {
+    const ordered = prominentTags(["repeat-buyer", "win-back", "vip", "new"]);
+    expect(ordered[0]).toBe("new"); // persona
+    expect(ordered[1]).toBe("vip"); // value
+    expect(ordered[ordered.length - 1]).toBe("win-back"); // manual → last
+  });
+
+  it("is a stable reorder (same length, same members)", () => {
+    const input = ["low-value", "active-30d", "brand-loyal", "repeat-buyer"];
+    expect([...prominentTags(input)].sort()).toEqual([...input].sort());
   });
 });

@@ -7,9 +7,11 @@
  *   purchaseLikelihood (0..1) — how likely they are to buy again soon
  *
  * It's a TRANSPARENT weighted heuristic, not a trained model. Every score ships with `reasons[]` that
- * cite the actual numbers behind it ("No order in 142 days vs ~38-day cadence"), so a marketer (or a
- * code reviewer) can see exactly why. An optional LLM layer (see /api/predict/rationale) may *phrase*
- * a reason in nicer prose, but the NUMBER always comes from here.
+ * cite the actual numbers behind it ("No order in 142 days vs ~38-day cadence").
+ *
+ * NOTE: the predictive UI (dashboard widget, /customers columns, detail card) was removed in the
+ * declutter pass; this module is retained because triggers, the admin rollup, NLP search ranking, and
+ * the page-aware assistant still consume the scores internally. No predictive surface ships to users.
  *
  * ── The formula (documented so it's defensible) ───────────────────────────────────────────────────
  * Three RFM signals, each normalised to 0..1, plus a small persona nudge:
