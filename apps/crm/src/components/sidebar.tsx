@@ -19,6 +19,7 @@ const NAV = [
 ];
 // Admin gets the centralized cross-branch dashboard; marketers don't (it's the only cross-branch view).
 const ADMIN_NAV = { href: "/admin", label: "Admin", icon: Building2 };
+// Admins lead with the manager control center; the rest of the app follows.
 
 /** Brand mark — renders /public/logo.png at a fixed HEIGHT (width auto → keeps aspect ratio, never
  *  stretched, vertically centered), falling back to a square ∞ mark if the file is missing. */
@@ -79,7 +80,7 @@ function ScopeBadge({ session }: { session: Session | null }) {
 
 function NavLinks({ isAdmin, onNavigate }: { isAdmin: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const items = isAdmin ? [...NAV, ADMIN_NAV] : NAV;
+  const items = isAdmin ? [ADMIN_NAV, ...NAV] : NAV;
   return (
     <nav className="flex-1 space-y-1 px-3">
       {items.map(({ href, label, icon: Icon }) => {

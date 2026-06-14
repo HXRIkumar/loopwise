@@ -44,13 +44,15 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email: em, password: pw }),
       });
+      const j = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
         setError(j.error ?? "Could not sign in.");
         setBusy(false);
         return;
       }
-      window.location.assign(next); // hard nav so the middleware sees the new cookie
+      // Admins land on their control center by default; employees on the operational dashboard.
+      const dest = j.role === "ADMIN" && next === "/" ? "/admin" : next;
+      window.location.assign(dest); // hard nav so the middleware sees the new cookie
     } catch {
       setError("Network error — try again.");
       setBusy(false);
