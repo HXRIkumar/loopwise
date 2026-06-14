@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { Sidebar } from "@/components/sidebar";
 import { FloatingLoop } from "@/components/floating-loop";
+import { WelcomeToast } from "@/components/welcome-toast";
 import { AppBackground } from "@/components/ui/app-background";
 import { PageHintProvider } from "@/components/page-hint";
 
@@ -62,6 +63,7 @@ export default function RootLayout({
           </main>
         </div>
         <FloatingLoop />
+        <WelcomeToast />
       </body>
     </html>
   );
