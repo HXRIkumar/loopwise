@@ -245,3 +245,17 @@ New branch `feat/auth` (off `feat/expansion` `56adb65`); **not merged**; `main`/
 - (Lint note: used `window.location.assign(next)` instead of an `href =` assignment to satisfy the React-compiler immutability rule.)
 - **Verify on preview:** `/login` shows the two demo buttons; tapping **Admin** lands in the admin company view, **Employee** lands in the scoped employee app — no credential entry needed.
 - Green: tsc clean · lint baseline unchanged (3) · 158 tests · `next build` passes.
+
+## Part D — Blue re-theme (light + bright) ✅
+- Replaced the dark-violet theme with a **LIGHT, bright ENTERPRISE BLUE** system — the owner's "too dark / too purple" feedback. Anchors: **primary #1C59A9 · accent/ring #78A9FF · tint #CDDFF9 · navy text #001141 · white surfaces**. **NO purple/violet anywhere.**
+- **Full `:root` token flip** (background/foreground/card/popover/primary/secondary/muted/accent/border/input/ring + channel + chart hues) — the app is token-driven, so cards/tables/sidebar/inputs/dialogs/badges/login/landing/admin all convert in one place. Light surfaces (white cards on a faint cool-blue page), deep-navy text, blue primary, bright-blue accents/focus.
+- **Background:** light `#EAF1FC → #FFFFFF` gradient, fixed + seamless (no grid/glow/pattern).
+- **Everything de-purpled:** delivery heatmap → blue ramp (`BLUE_SCALE`); recharts series → blue/green/amber/teal (no purple) + axis text on the muted token; **badges** (HIGH_SPENDER → blue, RCS channel → teal, were violet/fuchsia); the `/loop` spotlight glow → blue hue 215 (was 280); the OG share card → blue; the logo **fallback** mark uses the blue `bg-primary` (owner regenerates the PNG to match).
+- **Audit:** grep confirms **zero** purple/violet utility classes and zero violet hexes/hues remain. AA: navy on white/tint, white on the deep-blue primary.
+- **Verify on preview (owner — I can't render a browser):** audit every page (employee + admin dashboards, customers, campaigns + detail, analytics, loop, studio, login, about, landing) at 390/768/1280 — should be clean light blue, no purple, no white-on-white / dark-on-dark, no scroll seam, tables crisp.
+- Green: tsc clean · lint baseline unchanged (3) · **158 tests** · `next build` passes.
+
+---
+
+## ✅ AUTH + BLUE pass complete — Parts A · B · C · PLUS · D on `feat/auth` (not merged)
+**A** Add-customer fix · **B** real email+password auth (jose JWT + bcrypt; `/api/receipts` unauth) · **C** per-employee ownership + distinct admin (leaderboard + forecast) · **PLUS** one-tap demo logins · **D** light-blue re-theme (no purple). Each tsc-clean, lint-baseline (3), tests green (**158**, +9 vs BIG-FIX), committed + logged. `main`/`dev`/`feat/expansion` untouched. Owner runs the migrations + seed + backfill on the hotspot (NEEDS-HARI-V2); auth login was verified on the preview after Part B.

@@ -5,7 +5,7 @@ import React, { useEffect, useRef, ReactNode } from "react";
 /**
  * GlowCard — a subtle pointer-tracking spotlight card. RE-THEMED to the Loop palette: the original
  * shipped a rainbow glowColorMap (blue/green/red/orange) — that's removed. The glow is locked to a
- * single tasteful VIOLET (base 280) with the hue-travel + opacity toned down so it reads as a premium
+ * single tasteful brand BLUE (base 215) with the hue-travel + opacity toned down so it reads as a premium
  * sheen, not a neon glow. The pointer effect is disabled on touch devices and for reduced-motion.
  * Use it SPARINGLY (a few hero moments) — most cards stay the calm standard style.
  */
@@ -16,9 +16,9 @@ interface GlowCardProps {
   height?: string | number;
 }
 
-// Single on-brand violet. base = hue, spread = how far the hue travels with the pointer (kept low so
-// it never drifts off-violet). Opacities are low for a subtle sheen.
-const VIOLET = { base: 280, spread: 110 };
+// Single on-brand BLUE (Part D). base = HSL hue (~215 = the brand blue), spread = how far the hue
+// travels with the pointer (kept low so it never drifts off-blue). Opacities low for a subtle sheen.
+const GLOW = { base: 215, spread: 25 };
 
 const GlowCard: React.FC<GlowCardProps> = ({ children, className = "", width, height }) => {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -43,8 +43,8 @@ const GlowCard: React.FC<GlowCardProps> = ({ children, className = "", width, he
 
   const getInlineStyles = (): React.CSSProperties => {
     const styles: Record<string, string | number> = {
-      "--base": VIOLET.base,
-      "--spread": VIOLET.spread,
+      "--base": GLOW.base,
+      "--spread": GLOW.spread,
       "--radius": "16",
       "--border": "1",
       "--backdrop": "hsl(0 0% 100% / 0.7)",
@@ -62,7 +62,7 @@ const GlowCard: React.FC<GlowCardProps> = ({ children, className = "", width, he
       backgroundImage: `radial-gradient(
         var(--spotlight-size) var(--spotlight-size) at
         calc(var(--x, 0) * 1px) calc(var(--y, 0) * 1px),
-        hsl(var(--hue, 280) calc(var(--saturation, 75) * 1%) calc(var(--lightness, 70) * 1%) / var(--bg-spot-opacity, 0.08)), transparent
+        hsl(var(--hue, 215) calc(var(--saturation, 75) * 1%) calc(var(--lightness, 70) * 1%) / var(--bg-spot-opacity, 0.08)), transparent
       )`,
       backgroundColor: "var(--backdrop)",
       backgroundSize: "calc(100% + (2 * var(--border-size))) calc(100% + (2 * var(--border-size)))",
@@ -99,7 +99,7 @@ const GlowCard: React.FC<GlowCardProps> = ({ children, className = "", width, he
       background-image: radial-gradient(
         calc(var(--spotlight-size) * 0.75) calc(var(--spotlight-size) * 0.75) at
         calc(var(--x, 0) * 1px) calc(var(--y, 0) * 1px),
-        hsl(var(--hue, 280) calc(var(--saturation, 75) * 1%) calc(var(--lightness, 50) * 1%) / var(--border-spot-opacity, 0.5)), transparent 100%
+        hsl(var(--hue, 215) calc(var(--saturation, 75) * 1%) calc(var(--lightness, 50) * 1%) / var(--border-spot-opacity, 0.5)), transparent 100%
       );
       filter: brightness(1.3);
     }
