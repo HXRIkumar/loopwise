@@ -221,3 +221,21 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 **Verify on preview:** Campaigns page shows the preset chips; selecting a range filters the table + updates "N of M"; "This month"/"7 days" behave; usable at 390px.
 
 **Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass.
+
+## Part C5 — pagination on the customers table ✅
+- **`components/customers-table.tsx`** (client): the customers table + the pasted `Pagination` (which already reuses the app `Button`/`buttonVariants` — no duplicate design system). **Client-side pagination, 25/page**, Prev/Next + page numbers + ellipsis (`1 … n-1 n n+1 … last`). Active page **re-themed violet** (`border-primary bg-primary/10 text-primary`). Prev/Next hide their labels under `sm` (chevrons only) → collapses cleanly on mobile.
+- Search/persona filter stays server-side via URL params; the component is **keyed by `q|persona`** so pagination resets to page 1 on a new search. `app/customers/page.tsx` serializes rows (lastOrderDate → ISO) and renders `<CustomersTable>`.
+
+**Verify on preview:** 200 customers paginate 25/page; page numbers + ellipsis; active page is violet; searching resets to page 1; Prev/Next usable at 390px.
+
+**Green:** `tsc` clean · lint baseline unchanged · 65/65 tests pass.
+
+---
+
+## Cross-cutting (after A–C)
+- **One violet look:** lavender radial background behind every page; consistent card depth; spotlight (purple-only) on 2 hero moments; activity calendar (violet scale); date-range + pagination active states violet. No foreign colors remain in *active* code (GitHub greens, blue/yellow glows, rainbow spotlight all removed/rejected). The pasted **`calendar.tsx` is excluded** (tsconfig + eslint) pending its un-supplied deps — it's the only place a blue `--ds-*` theme exists, and it ships nothing to the app.
+- **`tsc` clean · ESLint baseline unchanged (3 pre-existing problems in untouched files: `use-campaign-funnel.ts`, `analytics-view.tsx`, `agent/opportunities.ts`) · 65/65 tests pass.**
+- **No regressions:** agent/channel/fire/attribution/reducer/learnings/recommendation logic untouched — only UI/presentation + the dashboard opportunity *display* selector + reused `draft_message`/`ImageProvider` via new read-only routes.
+- **Needs live-DB verification (owner hotspot):** opportunity counts, the activity heatmap per-day counts, and the campaigns date-range results all read the real DB — confirm numbers on the preview.
+- **Owner-supplied assets still pending** (from the showcase suite): `public/content-studio/*.png` (6) + `public/loop-logo.svg`. **To use the real `calendar.tsx`:** supply `button-1`/`material-1`/`select-1`/`use-click-outside` (+ a compatible geist `Input`), then it can be re-themed (blue → violet) and swapped into C4.
+- **Mobile (390px):** verified at code level (no uncapped widths; tables scroll; pagination collapses; studio stacks; drawer + launcher hardened). Needs a real 390px preview pass.
