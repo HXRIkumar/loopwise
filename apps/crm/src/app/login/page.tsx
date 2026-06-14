@@ -3,8 +3,9 @@ import { LoginForm } from "@/components/login-form";
 
 export const metadata = { title: "Sign in · Loop" };
 
-/** Login gate (Item 10) — standalone (root layout, no app shell). Reads ?next, sanitizes it to an
- *  internal path (no open redirect), and hands it to the client form. A session/presentation gate. */
+/** Login (Part B) — standalone (root layout, no app shell). Reads ?next, sanitizes it to an internal
+ *  path (no open redirect), and hands it to the real email+password form. Google enabled only if its
+ *  OAuth client id is configured (bonus; never blocks email+password). */
 export default async function LoginPage({
   searchParams,
 }: {
@@ -12,6 +13,7 @@ export default async function LoginPage({
 }) {
   const { next } = await searchParams;
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-10">
@@ -27,7 +29,7 @@ export default async function LoginPage({
 
         <Card>
           <CardContent className="p-6">
-            <LoginForm next={safeNext} />
+            <LoginForm next={safeNext} googleEnabled={googleEnabled} />
           </CardContent>
         </Card>
 

@@ -1,43 +1,38 @@
 /**
- * Branch scoping (Part 3) — the SINGLE source of truth for "what can this session see". PURE
- * (no DB), unit-tested. Marketers are limited to their branch; admin sees everything. Scoping is by
- * a customer's EFFECTIVE branch (persisted column → else stable derivation, lib/branch.ts), so it
- * works against the real data even before the branch column is backfilled.
- *
- * Honesty: this is role-based scoping over ONE shared dataset behind a session gate — not multi-tenant
- * auth. The numbers are real, filtered by branch.
+ * getDataScope (Parts B/C) — the SINGLE source of truth for "what can this session see", server-
+ * enforced. PURE (no DB), unit-tested.
+ *  - ADMIN: everything.
+ *  - EMPLOYEE: only their own data (Part C: ownerId === userId). Part B is the auth-only milestone —
+ *    ownerId doesn't exist yet, so employees temporarily see all; Part C narrows `matches`/`where`.
+ *  - no session: nothing (middleware blocks pages anyway; this is the safe default).
+ * Honesty: role-based ownership over one shared dataset behind real auth.
  */
-import { effectiveBranch, type BranchName } from "@/lib/branch";
-import type { Session } from "@/lib/auth";
+import type { Role, Session } from "@/lib/auth";
 
-export type Scope = {
-  role: "admin" | "marketer";
-  branch: BranchName | null; // null for admin (all branches)
-  /** True if this customer is in scope. Admin → always; marketer → effective branch matches. */
-  matches(customer: { id: string; branch?: string | null }): boolean;
-  label: string; // for the UI ("All branches" / "Kolkata branch")
+export type DataScope = {
+  role: Role | null;
+  userId: string | null;
+  isAdmin: boolean;
+  label: string;
+  /** True if this owned row is in scope. Part C narrows the EMPLOYEE case to ownerId === userId. */
+  matches: (row: { ownerId?: string | null }) => boolean;
+  /** Prisma where-fragment for owned models (Part C): employee → {ownerId}, admin/Part-B → {}. */
+  where: () => { ownerId?: string };
 };
 
-/** Build the scope for a session. A null/invalid session defaults to ADMIN (see-all) — non-breaking. */
-export function getScope(session: Session | null): Scope {
-  if (session && session.role === "marketer") {
-    const branch = session.branch;
-    return {
-      role: "marketer",
-      branch,
-      matches: (c) => effectiveBranch(c) === branch,
-      label: `${branch} branch`,
-    };
+export function getDataScope(session: Session | null): DataScope {
+  if (session?.role === "ADMIN") {
+    return { role: "ADMIN", userId: session.userId, isAdmin: true, label: "All customers", matches: () => true, where: () => ({}) };
   }
-  return {
-    role: "admin",
-    branch: null,
-    matches: () => true,
-    label: "All branches",
-  };
+  if (session?.role === "EMPLOYEE") {
+    // Part C will set: matches = (r) => r.ownerId === session.userId; where = () => ({ ownerId: session.userId }).
+    return { role: "EMPLOYEE", userId: session.userId, isAdmin: false, label: "My customers", matches: () => true, where: () => ({}) };
+  }
+  return { role: null, userId: null, isAdmin: false, label: "", matches: () => false, where: () => ({}) };
 }
 
-/** Convenience: filter a list of branch-bearing rows to the scope. */
-export function scopeFilter<T extends { id: string; branch?: string | null }>(scope: Scope, rows: T[]): T[] {
-  return scope.role === "admin" ? rows : rows.filter((r) => scope.matches(r));
+/** Filter a list of rows to the scope (in-memory). Rows may not carry `ownerId` until Part C — the
+ *  predicate reads it defensively, so the generic stays unconstrained (avoids a weak-type mismatch). */
+export function scopeFilter<T>(scope: DataScope, rows: T[]): T[] {
+  return rows.filter((r) => scope.matches(r as { ownerId?: string | null }));
 }

@@ -2,6 +2,20 @@
 
 Things only you can provide or decide. I append here the moment a question arises and keep building the rest. Nothing here blocks later items.
 
+## 🔐 AUTH (Part B, branch `feat/auth`) — run these on your hotspot to test login on the preview
+Real email+password auth is built (jose-signed JWT httpOnly cookie + bcrypt). To make it work on the preview:
+1. **Set `AUTH_SECRET`** (Vercel env for the `feat/auth` preview, AND your local `apps/crm/.env`). Generate a value with `openssl rand -base64 32` — **do not paste it here / anywhere public**. Without it, login returns a clear "Auth is not fully configured" error.
+2. **Apply the migration:** `cd apps/crm && npm run db:migrate:prod` → creates the `User` table (additive, safe).
+3. **Seed demo users:** `cd apps/crm && npx dotenv -e .env -- npx tsx scripts/seed-users.ts` (idempotent; bcrypt-hashes the passwords; prints nothing sensitive).
+4. **DEMO login credentials** (demo-only, fine for you to type at login):
+   - **Admin** — `admin@loop.test` / `loop-admin-2026`
+   - Employee — `rahul@loop.test` / `loop-rahul-2026`
+   - Employee — `meera@loop.test` / `loop-meera-2026`
+   - Employee — `sana@loop.test` / `loop-sana-2026`
+5. **Google sign-in (OPTIONAL bonus, NOT implemented yet):** the button shows disabled until `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` exist. Email+password works fully without it. (If you later want real Google, create an OAuth client in Google Cloud Console and I'll wire it.)
+6. `/api/receipts` + channel callbacks stay **UNAUTHENTICATED** (verified) — the fire→receipts loop is unaffected.
+**This is the STOP-AND-VERIFY gate:** please confirm login/logout + a campaign fire works on the preview before I build Part C (data ownership) and Part D (blue theme).
+
 ## 🔑 Owner-supplied values
 - **[Item 1] Contact details** for `lib/contact.ts` + `/about` + sidebar footer — I've put **placeholders** in; replace with the real ones:
   - `LINKEDIN_URL`, `INSTAGRAM_URL`, `CONTACT_EMAIL`, `CONTACT_PHONE`.

@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, ArrowRight, Building2, User } from "lucide-react";
+import { Loader2, ArrowRight, Mail, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import { BRANCHES } from "@/lib/branch";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 /** A small Google "G" so the SSO button reads as real (lucide has no brand glyph). */
 function GoogleG() {
@@ -19,94 +18,100 @@ function GoogleG() {
   );
 }
 
-/** Login (Part 3) — pick Admin (sees all branches) or Marketer + a branch (scoped to it). Both
- *  "Continue" and "Continue with Google" set a {role, branch} session cookie and enter the app. A
- *  session/role gate, not authentication. Full navigation after so the gate sees the fresh cookie. */
-export function LoginForm({ next }: { next: string }) {
-  const [role, setRole] = useState<"admin" | "marketer">("marketer");
-  const [branch, setBranch] = useState<string>("Kolkata");
-  const [busy, setBusy] = useState<null | "email" | "google">(null);
+/** Login (Part B) — REAL email + password against the User table. Uses a real <form> + correct
+ *  autocomplete attrs so the browser's own password manager offers to fill (the safe version of
+ *  "auto-filled password"). Google is a bonus: disabled unless GOOGLE_CLIENT_ID is configured. */
+export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled: boolean }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function login(method: "email" | "google") {
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
     if (busy) return;
-    if (role === "marketer" && !branch) {
-      setError("Pick a branch to continue as a marketer.");
-      return;
-    }
-    setBusy(method);
+    setBusy(true);
     setError(null);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ role, branch: role === "marketer" ? branch : undefined, method }),
+        body: JSON.stringify({ email, password }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
         setError(j.error ?? "Could not sign in.");
-        setBusy(null);
+        setBusy(false);
         return;
       }
-      window.location.href = next; // hard nav so middleware sees the new cookie
+      window.location.href = next; // hard nav so the middleware sees the new cookie
     } catch {
       setError("Network error — try again.");
-      setBusy(null);
+      setBusy(false);
     }
   }
 
-  const roleBtn = (r: "admin" | "marketer", Icon: typeof User, label: string, sub: string) => (
-    <button
-      type="button"
-      onClick={() => setRole(r)}
-      className={cn(
-        "flex flex-1 flex-col items-start gap-0.5 rounded-lg border p-3 text-left transition-colors",
-        role === r ? "border-primary bg-primary/10" : "hover:bg-muted"
-      )}
-    >
-      <span className="flex items-center gap-1.5 text-sm font-medium">
-        <Icon className="h-4 w-4" /> {label}
-      </span>
-      <span className="text-[11px] text-muted-foreground">{sub}</span>
-    </button>
-  );
-
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
-        {roleBtn("marketer", User, "Marketer", "One branch's customers")}
-        {roleBtn("admin", Building2, "Admin", "All branches")}
-      </div>
-
-      {role === "marketer" && (
+      <form onSubmit={submit} method="post" className="space-y-3">
         <div className="space-y-1.5 text-left">
-          <span className="text-xs text-muted-foreground">Branch</span>
-          <Select value={branch} onValueChange={setBranch}>
-            <SelectTrigger><SelectValue placeholder="Select branch" /></SelectTrigger>
-            <SelectContent>
-              {BRANCHES.map((b) => (
-                <SelectItem key={b} value={b}>{b}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label htmlFor="email">Work email</Label>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@loop.test"
+              className="pl-9"
+            />
+          </div>
         </div>
-      )}
-
-      <Button className="w-full" onClick={() => login("email")} disabled={busy !== null}>
-        {busy === "email" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-        Continue {role === "marketer" ? `as ${branch} marketer` : "as Admin"}
-      </Button>
+        <div className="space-y-1.5 text-left">
+          <Label htmlFor="password">Password</Label>
+          <div className="relative">
+            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="pl-9"
+            />
+          </div>
+        </div>
+        <Button type="submit" className="w-full" disabled={busy}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />} Sign in
+        </Button>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+      </form>
 
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <div className="h-px flex-1 bg-border" /> or <div className="h-px flex-1 bg-border" />
       </div>
 
-      <Button type="button" variant="outline" className="w-full" onClick={() => login("google")} disabled={busy !== null}>
-        {busy === "google" ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleG />}
-        Continue with Google
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        disabled={!googleEnabled}
+        title={googleEnabled ? undefined : "configure GOOGLE_CLIENT_ID to enable"}
+      >
+        <GoogleG /> Continue with Google
       </Button>
-
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {!googleEnabled && (
+        <p className="text-center text-[11px] text-muted-foreground">
+          Google sign-in is optional — configure <code>GOOGLE_CLIENT_ID</code> to enable it.
+        </p>
+      )}
     </div>
   );
 }

@@ -55,7 +55,23 @@ enum CommStatus {
   FAILED
 }
 
+// App users for real auth (Part B). EMPLOYEE = own data only; ADMIN = everything + forecasting.
+enum UserRole {
+  ADMIN
+  EMPLOYEE
+}
+
 // ---------- Models ----------
+
+// Real auth: email + bcrypt-hashed password (never plaintext). Role drives data scoping (Part C).
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole @default(EMPLOYEE)
+  createdAt    DateTime @default(now())
+}
 
 model Customer {
   id               String    @id @default(cuid())
