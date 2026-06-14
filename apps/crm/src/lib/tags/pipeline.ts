@@ -68,3 +68,21 @@ export function mergeTags(derived: string[], persisted: string[] = []): string[]
   const manual = persisted.filter((t) => !DERIVED_TAG_SLUGS.has(t));
   return Array.from(new Set([...derived, ...manual]));
 }
+
+const PERSONA_TAGS: ReadonlySet<string> = new Set(Object.values(PERSONA_TAG));
+const VALUE_TAGS: ReadonlySet<string> = new Set(["vip", "mid-value", "low-value"]);
+const RECENCY_TAGS: ReadonlySet<string> = new Set(["active-30d", "lapsed-90d", "dormant-180d"]);
+
+/**
+ * Reorder tags by meaningfulness for a compact customer row (persona → value → recency → behavior →
+ * manual), stable within a group. Paired with a small `max` in the chip UI this shows the 2–3 most
+ * meaningful tags + a "+N" overflow, instead of a wall. The detail page still shows the full list.
+ */
+export function prominentTags(tags: string[]): string[] {
+  const rank = (t: string) =>
+    PERSONA_TAGS.has(t) ? 0 : VALUE_TAGS.has(t) ? 1 : RECENCY_TAGS.has(t) ? 2 : DERIVED_TAG_SLUGS.has(t) ? 3 : 4;
+  return tags
+    .map((t, i) => ({ t, i, r: rank(t) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.t);
+}

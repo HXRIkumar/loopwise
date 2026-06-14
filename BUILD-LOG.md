@@ -127,4 +127,18 @@ The app was already a shipped, polished build (single `Card` primitive with a tw
 **Final state:** tsc clean · ESLint at the **unchanged 3-problem baseline** · **118 tests** (was 65 → +53 new pure-logic tests across tags/predict/search/triggers/timing/admin/assistant) · **`next build` passes** · `feat/expansion` only — **`main`/`dev` never touched**. The migration (`Customer.tags`) is generated but owner-applied (NEEDS-HARI-V2); every AI/data feature derives in-memory so nothing blocks on it. LLM-dependent outputs (copy, search filter, assistant answers, risk phrasing) need live verification on the preview; all have deterministic fallbacks and were exercised offline.
 
 ## Remaining items — status for review
-Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅ · 10 ✅ · 11 ✅ · 12 ✅ · 13 ✅** — **all done**. *(Items 3 & 4 — add/import customers — remain deferred per the owner's revised AI-first order; not blocking.)* **Items 3 (add customer) & 4 (CSV import) deferred** per owner's revised order (AI intelligence layer 5→6→7 done first); they remain queued. Tag pipeline (Item 2) + scores (Item 5) are the backbone; all derive in-memory so none block on the migration. **The full AI intelligence layer (5→6→7) is complete** — predict → search → propose, all human-in-the-loop.
+Built so far on `feat/expansion`: **Item 0 ✅ · 1 ✅ · 2 ✅ · 5 ✅ · 6 ✅ · 7 ✅ · 8 ✅ · 9 ✅ · 10 ✅ · 11 ✅ · 12 ✅ · 13 ✅** — **all done**. *(Items 3 & 4 — add/import customers — built in the BIG-FIX pass below.)* The full AI intelligence layer (5→6→7) is complete — predict → search → propose, all human-in-the-loop.
+
+---
+
+# BIG-FIX pass (per `BIG-FIX.md`) — declutter, add-customers, roles+branch scoping, acting assistant, dark theme
+Owner reviewed the preview and listed concrete fixes. Same branch (`feat/expansion`), not merged. Owner on hotspot → live Supabase reachable, so data-bound parts are built/verified against real data (no creds printed). Parts 1→7 in order; theme (6) near-last; contact (7) anytime.
+
+## Part 1 — Remove clutter ✅
+- **Predictive UI removed from everywhere users see it:** deleted the dashboard "Predictive signals" (at-risk / high-intent) strip, the `/customers` churn/likely **columns + sort + `?risk`/`?intent` filters**, the customer-detail **"Predicted" card**, and the **"Explain with Loop"** button. Deleted `risk-badges.tsx`, `risk-rationale.tsx`, and `/api/predict/rationale`. **`lib/predict/*` is retained** (no user surface) because triggers, the admin rollup, NLP-search ranking, and the assistant still consume the scores internally — documented in the module header.
+- **Onboarding noise removed:** welcome toast, launcher pulse, the first-load capability hero, and all per-page tip hints (`PageHint` + provider). Deleted `welcome-toast.tsx`, `capability-hero.tsx`, `page-hint.tsx`. **Nothing auto-appears over the UI on load** now.
+- **Tag clutter cut on `/customers`:** new pure `prominentTags()` (in `lib/tags/pipeline.ts`, +3 unit tests) reorders persona → value → recency → behavior → manual; rows show the **top 3 + "+N"**; the full list stays on the customer detail page.
+- **Dashboard merged into ONE "Loop suggests" strip** (top 1–2 actionable items — triggers first, then opportunities) placed **above** the stats, so customers/LTV/orders are visible without heavy scrolling. The separate "opportunity" + "Loop suggests" blocks are gone.
+- Behaviour of agent/channel/fire/attribution/reducer/receipts/learnings/recommendation unchanged.
+- **Verify on preview:** dashboard = one "Loop suggests" strip then the stat cards, no predictive widgets, nothing auto-pops; `/customers` rows show ≤3 tidy tags (+N) and no churn/likely columns; customer detail has no Predicted card.
+- Green: tsc clean · lint baseline unchanged (3) · **121 tests (+3)**.

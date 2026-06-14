@@ -1,5 +1,4 @@
 import { PageHeader } from "@/components/page-header";
-import { PageHint } from "@/components/page-hint";
 import { ChatPanel } from "@/components/chat-panel";
 import { LearningsPanel } from "@/components/learnings-panel";
 
@@ -21,9 +20,6 @@ export default async function LoopPage({
         <div className="mx-auto flex h-full max-w-3xl flex-col">
           {/* the evidence the agent grounds on — visible before/while it proposes */}
           <div className="space-y-3 px-4 pt-4">
-            <PageHint pageKey="loop">
-              Tip: tap a starter chip or type a goal — Loop proposes a full campaign you approve.
-            </PageHint>
             <LearningsPanel />
           </div>
           <div className="min-h-0 flex-1">

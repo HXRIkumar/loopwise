@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 /** Floating, page-aware Loop assistant on every page (hidden on the full /loop agent page). It reads
  *  the current page's real context and answers grounded questions; it deep-links to the agent/builder
  *  for anything that sends or changes data (read-only, human-in-the-loop). */
-// Shared FAB position (so the button + the first-time pulse ring align exactly).
 const FAB_POSITION = {
   bottom: "max(1.25rem, env(safe-area-inset-bottom))",
   right: "max(1.25rem, env(safe-area-inset-right))",
@@ -17,9 +16,6 @@ const FAB_POSITION = {
 
 export function FloatingLoop() {
   const [open, setOpen] = useState(false);
-  // First-time attention pulse — on by default, turned off after a few seconds / on first interaction.
-  // prefers-reduced-motion users never see it (the ring uses motion-reduce:hidden).
-  const [pulse, setPulse] = useState(true);
   const pathname = usePathname();
 
   // Close on Escape (mobile + desktop). Hook runs before the early return to keep hook order stable.
@@ -31,13 +27,6 @@ export function FloatingLoop() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
-
-  // Stop the first-time pulse after a few seconds (setState only inside the timer callback — not a
-  // synchronous set-in-effect). First interaction also stops it via the button onClick.
-  useEffect(() => {
-    const t = setTimeout(() => setPulse(false), 6000);
-    return () => clearTimeout(t);
-  }, []);
 
   if (pathname.startsWith("/loop")) return null;
 
@@ -69,21 +58,9 @@ export function FloatingLoop() {
         </div>
       )}
 
-      {/* first-time attention pulse — behind the button, never intercepts taps, reduced-motion safe */}
-      {pulse && !open && (
-        <span
-          aria-hidden
-          style={FAB_POSITION}
-          className="pointer-events-none fixed z-[59] h-14 w-14 animate-ping rounded-full bg-primary/40 motion-reduce:hidden"
-        />
-      )}
-
       <button
         type="button"
-        onClick={() => {
-          setOpen((o) => !o);
-          setPulse(false);
-        }}
+        onClick={() => setOpen((o) => !o)}
         style={FAB_POSITION}
         className={cn(
           "fixed z-[60] flex h-14 w-14 touch-manipulation items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 motion-reduce:transition-none"

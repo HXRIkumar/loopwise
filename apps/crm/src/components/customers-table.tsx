@@ -15,10 +15,9 @@ import {
   PaginationEllipsis,
 } from "@/components/ui/pagination";
 import { TagChips } from "@/components/tag-chips";
-import { ChurnBadge, LikelihoodMeter } from "@/components/risk-badges";
+import { prominentTags } from "@/lib/tags/pipeline";
 import { inr, relativeDays, cn } from "@/lib/utils";
 import type { Persona, Channel } from "@prisma/client";
-import type { ChurnBand } from "@/lib/predict/score";
 
 export type CustomerRow = {
   id: string;
@@ -30,14 +29,11 @@ export type CustomerRow = {
   lastOrderDate: string | null; // ISO
   preferredChannel: Channel;
   tags: string[]; // derived in-memory (lib/tags/pipeline)
-  churnRisk: number; // 0..1 (lib/predict/score)
-  churnBand: ChurnBand;
-  purchaseLikelihood: number; // 0..1
 };
 
 const PER_PAGE = 25;
 
-type SortKey = "default" | "ltv" | "churn" | "likely";
+type SortKey = "default" | "ltv";
 type SortState = { key: SortKey; dir: "asc" | "desc" };
 
 /** A sortable column header (hoisted to module scope so it isn't re-created each render). */
@@ -88,18 +84,17 @@ function pageList(current: number, total: number): (number | "ellipsis")[] {
   return out;
 }
 
-/** Customers table with client-side pagination (C5) + sortable score columns (Item 5). Search/filter
- *  stay server-side via URL params; this component is keyed by them so the page resets on a new search. */
+/** Customers table with client-side pagination over the loaded set; LTV is sortable. Search/filter
+ *  stay server-side via URL params; this component is keyed by them so the page resets on a new search.
+ *  Rows show only the 2–3 most meaningful tags (+N); the full list lives on the customer detail page. */
 export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<SortState>({ key: "default", dir: "desc" });
 
   const sorted = useMemo(() => {
     if (sort.key === "default") return customers;
-    const val = (c: CustomerRow) =>
-      sort.key === "ltv" ? c.ltv : sort.key === "churn" ? c.churnRisk : c.purchaseLikelihood;
     const dir = sort.dir === "asc" ? 1 : -1;
-    return [...customers].sort((a, b) => (val(a) - val(b)) * dir);
+    return [...customers].sort((a, b) => (a.ltv - b.ltv) * dir);
   }, [customers, sort]);
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
@@ -124,8 +119,6 @@ export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
               <SortHeader label="LTV" sortKey="ltv" sort={sort} onToggle={toggleSort} className="text-right" />
               <TableHead className="text-right">Orders</TableHead>
               <TableHead>Last order</TableHead>
-              <SortHeader label="Churn risk" sortKey="churn" sort={sort} onToggle={toggleSort} />
-              <SortHeader label="Likely to buy" sortKey="likely" sort={sort} onToggle={toggleSort} />
               <TableHead>Prefers</TableHead>
             </TableRow>
           </TableHeader>
@@ -137,7 +130,7 @@ export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
                     <div className="font-medium">{c.name}</div>
                     <div className="text-xs text-muted-foreground">{c.email}</div>
                   </Link>
-                  <TagChips tags={c.tags} max={4} className="mt-1.5" />
+                  <TagChips tags={prominentTags(c.tags)} max={3} className="mt-1.5" />
                 </TableCell>
                 <TableCell>
                   <Link href={`/customers/${c.id}`}>
@@ -150,19 +143,13 @@ export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
                   {relativeDays(c.lastOrderDate ? new Date(c.lastOrderDate) : null)}
                 </TableCell>
                 <TableCell>
-                  <ChurnBadge band={c.churnBand} score={c.churnRisk} />
-                </TableCell>
-                <TableCell>
-                  <LikelihoodMeter value={c.purchaseLikelihood} />
-                </TableCell>
-                <TableCell>
                   <ChannelBadge channel={c.preferredChannel} />
                 </TableCell>
               </TableRow>
             ))}
             {customers.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8} className="py-16 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="py-16 text-center text-muted-foreground">
                   No customers match those filters.
                 </TableCell>
               </TableRow>
