@@ -275,3 +275,11 @@ The pasted `calendar.tsx` (a heavy date **+ time + timezone** range picker, ~29K
 - **/campaigns/[id]** (`app/campaigns/[id]/page.tsx`): the pre-fire card now leads with the next action — PROPOSED → "**Next: approve, then fire to start delivery.**"; APPROVED → "**Next: fire to start delivery.** Use Fire campaign (top right)…" — violet-accented, points at the fire control. Post-fire is unchanged (the live funnel tells the story).
 
 Reuses the existing hint/CTA styling + violet palette; session-scoped React hints (no storage). No backend/logic changes. `tsc` clean · lint baseline unchanged (3) · 65/65 tests.
+
+## Onboarding nudge — welcome toast + launcher pulse (presentation only) ✅
+- **`components/welcome-toast.tsx`** (new): one dismissible welcome toast, **session-scoped React state (no storage)**, mounted ONCE in the root layout so it appears a single time per session (~1.2s after first load, auto-dismisses after 12s, X to dismiss; never re-shows once gone). Copy: "👋 New here? Loop can propose a full campaign for you — or take the 60-sec tour." Actions: **Take the tour** (opens the existing `GuidedTour`) + **Ask Loop** (→ `/loop`). Top-right (desktop) / below the mobile bar — non-blocking, clear of the bottom-right launcher; `motion-safe` entrance only.
+- **`components/floating-loop.tsx`**: a subtle **first-time `animate-ping`** ring behind the launcher (on by default, stops after 6s or on first interaction). `motion-reduce:hidden` → no animation under prefers-reduced-motion. Ring is `pointer-events-none` (never blocks taps); shares the launcher's exact position via `FAB_POSITION`.
+- **`app/layout.tsx`**: mounts `<WelcomeToast />` once (sibling of `<FloatingLoop />`).
+- Scope held: ONE welcome toast + the launcher pulse — no per-page/per-load pop-ups, nothing blocking. Reuses existing card/notice styling + violet palette.
+
+`tsc` clean · lint baseline unchanged (3) · 65/65 tests.
