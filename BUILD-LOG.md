@@ -198,3 +198,14 @@ Owner reviewed the preview and listed concrete fixes. Same branch (`feat/expansi
 
 ## ✅ BIG-FIX complete — all 7 parts on `feat/expansion` (not merged)
 **1** declutter (predictive UI + onboarding noise removed, tags trimmed, dashboard merged) · **2** add/import customers (+ branch foundation) · **3** role + branch scoping (Admin/Marketer, `getScope`) · **4** assistant action buttons · **5** search → save as segment · **6** premium dark theme · **7** contact. Each was tsc-clean, lint-baseline-unchanged (3), tests green, committed, and logged before the next. **148 tests** (from 121 at the start of BIG-FIX, +27 new pure-logic tests across prominent-tags / customer-import / scope / assistant-actions / search-to-segment). `next build` passes. Live DB migrations applied by the owner (tags + branch, backfill-tags 200/200). **DB left untouched this session (college wifi)** — data-bound features (add/import, scoping numbers, dark theme on real pages) to be verified on the preview with the hotspot.
+
+---
+
+# AUTH + BLUE THEME pass (per `BUILD-AUTH-THEME.md`) — branch `feat/auth` off `feat/expansion`
+New branch `feat/auth` (off `feat/expansion` `56adb65`); **not merged**; `main`/`dev`/`feat/expansion` untouched. Order: **A (bugfix) → B (real auth, STOP for owner verify) → C (ownership) → D (blue theme)**. Owner applies migrations/seeds on hotspot; `/api/receipts` + channel callbacks stay UNAUTHENTICATED; passwords hashed, no secrets printed (demo creds → NEEDS-HARI-V2).
+
+## Part A — Fix the "Add customer" button ✅
+- **Diagnosis:** the button used `DialogTrigger asChild` → Radix `Slot` wrapping our `Button` (a fragile ref/handler merge), and the assistant's `/customers?add=1` deep-link opened via `useState(initialOpen)`, which doesn't re-run on a **soft** client navigation (already on `/customers`) — so neither path reliably opened the dialog.
+- **Fix:** the controlled `<Dialog open onOpenChange>` is now opened by a **direct `<Button onClick={() => setOpen(true)}>`** (no `asChild`/`Slot` dependency — clicking always sets state), and a **deferred effect** opens it on the `?add=1` deep-link (fires on soft-nav too; timer-deferred → hooks-lint-safe). Applied to **Add customer** + **Import** (`customers-actions.tsx`) and **Save-as-segment** (`save-segment-dialog.tsx`) since all three shared the same pattern.
+- **Verify on preview:** `/customers` → click **Add customer** → the form opens; fill name/email/phone → submit creates the row (table refreshes). The assistant's **Add customer** button opens the form too (from any page, including while already on `/customers`). Import + Save-as-segment dialogs also open.
+- Green: tsc clean · lint baseline unchanged (3) · 148 tests · `next build` passes.
