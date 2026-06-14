@@ -61,6 +61,17 @@ The brief rewards depth in the right places, so these were conscious cuts — ea
 
 </details>
 
+## 🤖 How this was built (AI-native, directed by engineering judgment)
+
+Loop was built with an AI coding agent (Claude Code) as the accelerator — but the architecture, the reviews, and the key catches were human-directed. The method, in four points:
+
+- **Plan-first, review-gated.** Each feature started with a written build plan and a *read-only* codebase inspection; the agent proposed an approach and only wrote code after approval, on a feature branch, verified on a Vercel preview before merge. Quality stayed high because the expensive decisions happened *before* any code.
+- **A provider-agnostic LLM interface, designed up front.** The agent loop talks only to a neutral `LLMProvider` contract, so when **Gemini** hit quota limits and a free **Groq** model underperformed, the live provider moved to **OpenAI** by changing **one env var** (`LLM_PROVIDER`) — no loop changes.
+- **A hallucination caught by reading the trace.** Watching the live Activity Trace, a smaller model was seen citing audience numbers that didn't match the `analyse_audience` tool result. The fix: force **sequential tool calls** (`parallel_tool_calls: false`) so every decision grounds on the previous tool's real output, and require proposals to cite the numbers they pulled.
+- **Safe by architecture (resilient to bad/adversarial input).** The agent **never sends anything** — it only persists a `PROPOSED` campaign a human approves; its tools are a small, **Zod-validated** read/propose set. So even adversarial content in customer data can't make Loop act unsupervised — the blast radius is a proposal the marketer reviews.
+
+**→ Full write-up: [`AI-WORKFLOW.md`](./AI-WORKFLOW.md)** (the planning loop, the decisions/catches that were mine, and where judgment steered the AI).
+
 ## 🌐 Live demo
 
 | Surface | URL | Notes |
@@ -289,10 +300,6 @@ npm test                    # run unit tests across both workspaces
 </details>
 
 Full deployment walkthrough (Render → Vercel → wire-back, env tables, gotchas) is in **[`DEPLOY.md`](./DEPLOY.md)**.
-
-## 🤖 How this was built
-
-Loop was built with heavy use of an AI coding agent (Claude Code) — agentic, plan-first, with the human reviewing and approving every step. See **[`AI-WORKFLOW.md`](./AI-WORKFLOW.md)** for how AI was used: the planning loop, the read-only-inspect-then-propose discipline, and where human judgment steered the build.
 
 <div align="center">
 
