@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Users, IndianRupee, MoonStar, ShoppingBag, ArrowRight, Zap } from "lucide-react";
-import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { TriggerCard } from "@/components/trigger-card";
@@ -13,6 +12,9 @@ import { getOpportunities } from "@/lib/opportunities-data";
 import { selectDashboardOpportunities } from "@/lib/opportunities";
 import { getTriggers } from "@/lib/triggers/rules-data";
 import { getDeliveryActivity } from "@/lib/activity-data";
+import { loadCustomers } from "@/lib/customers/load";
+import { getSession } from "@/lib/session";
+import { getScope, scopeFilter } from "@/lib/scope";
 
 export const dynamic = "force-dynamic";
 
@@ -42,26 +44,30 @@ function Kpi({
 }
 
 export default async function DashboardPage() {
-  const [total, agg, dormant, personaCounts, opportunities, triggers, activity] = await Promise.all([
-    prisma.customer.count(),
-    prisma.customer.aggregate({ _sum: { ltv: true, totalOrders: true } }),
-    prisma.customer.count({ where: { persona: "DORMANT" } }),
-    prisma.customer.groupBy({ by: ["persona"], _count: true, _sum: { ltv: true } }),
+  const scope = getScope(await getSession());
+  const [scopedCustomers, opportunities, triggers, activity] = await Promise.all([
+    loadCustomers({}).then((all) => scopeFilter(scope, all)),
     getOpportunities().catch(() => []),
     getTriggers().catch(() => []),
     getDeliveryActivity().catch(() => []),
   ]);
 
-  const totalLtv = agg._sum.ltv ?? 0;
-  const totalOrders = agg._sum.totalOrders ?? 0;
-  // Part 1.4: ONE "Loop suggests" strip — top 1–2 actionable items (triggers first, then
-  // opportunities), so the stats below stay visible without heavy scrolling.
+  // Customer KPIs are scoped to the session's branch (admin → all) — computed in memory over the
+  // scoped set. (Opportunities/triggers and delivery activity remain global for now — documented.)
+  const total = scopedCustomers.length;
+  const totalLtv = scopedCustomers.reduce((s, c) => s + c.ltv, 0);
+  const totalOrders = scopedCustomers.reduce((s, c) => s + c.totalOrders, 0);
+  const dormant = scopedCustomers.filter((c) => c.persona === "DORMANT").length;
+  const countByPersona = new Map(PERSONAS.map((p) => [p, scopedCustomers.filter((c) => c.persona === p).length]));
+  const ltvByPersona = new Map(
+    PERSONAS.map((p) => [p, scopedCustomers.filter((c) => c.persona === p).reduce((s, c) => s + c.ltv, 0)])
+  );
+  const maxCount = Math.max(1, ...countByPersona.values());
+
+  // Part 1.4: ONE "Loop suggests" strip — top 1–2 actionable items (triggers first, then opportunities).
   const topTriggers = triggers.slice(0, 2);
   const dashOpps = selectDashboardOpportunities(opportunities, Math.max(0, 2 - topTriggers.length));
   const hasSuggestions = topTriggers.length + dashOpps.length > 0;
-  const countByPersona = new Map(personaCounts.map((p) => [p.persona, p._count]));
-  const ltvByPersona = new Map(personaCounts.map((p) => [p.persona, p._sum.ltv ?? 0]));
-  const maxCount = Math.max(1, ...personaCounts.map((p) => p._count));
 
   return (
     <div>

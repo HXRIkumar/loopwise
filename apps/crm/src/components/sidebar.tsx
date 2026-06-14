@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Send, BarChart3, Sparkles, Image as ImageIcon, Menu, X, LogOut } from "lucide-react";
+import { LayoutDashboard, Users, Send, BarChart3, Sparkles, Image as ImageIcon, Menu, X, LogOut, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BuiltBy } from "@/components/built-by";
-import { RoleToggle } from "@/components/role-toggle";
+import { getScope } from "@/lib/scope";
+import type { Session } from "@/lib/auth";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -16,6 +17,8 @@ const NAV = [
   { href: "/studio", label: "Studio", icon: ImageIcon },
   { href: "/loop", label: "Loop", icon: Sparkles },
 ];
+// Admin gets the centralized cross-branch dashboard; marketers don't (it's the only cross-branch view).
+const ADMIN_NAV = { href: "/admin", label: "Admin", icon: Building2 };
 
 /** Brand mark — renders /public/logo.png at a fixed HEIGHT (width auto → keeps aspect ratio, never
  *  stretched, vertically centered), falling back to a square ∞ mark if the file is missing. */
@@ -57,11 +60,27 @@ function Brand() {
   );
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function ScopeBadge({ session }: { session: Session | null }) {
+  const scope = getScope(session);
+  return (
+    <div className="mx-3 mb-2 flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
+      <div className={cn("rounded-md p-1.5", scope.role === "admin" ? "bg-primary/10 text-primary" : "bg-muted text-foreground/70")}>
+        {scope.role === "admin" ? <Building2 className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}
+      </div>
+      <div className="min-w-0 leading-tight">
+        <div className="text-xs font-medium capitalize">{scope.role}</div>
+        <div className="truncate text-[11px] text-muted-foreground">{scope.label}</div>
+      </div>
+    </div>
+  );
+}
+
+function NavLinks({ isAdmin, onNavigate }: { isAdmin: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const items = isAdmin ? [...NAV, ADMIN_NAV] : NAV;
   return (
     <nav className="flex-1 space-y-1 px-3">
-      {NAV.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
           <Link
@@ -113,9 +132,10 @@ function Footer() {
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ session }: { session: Session | null }) {
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const isAdmin = getScope(session).role === "admin";
 
   // Mobile drawer: lock body scroll, focus the close button, and close on Escape while open.
   useEffect(() => {
@@ -137,8 +157,8 @@ export function Sidebar() {
       {/* Desktop sidebar — md+ only, unchanged from before */}
       <aside className="hidden h-full w-60 shrink-0 flex-col border-r bg-card/60 md:flex">
         <Brand />
-        <RoleToggle />
-        <NavLinks />
+        <ScopeBadge session={session} />
+        <NavLinks isAdmin={isAdmin} />
         <Footer />
       </aside>
 
@@ -184,8 +204,8 @@ export function Sidebar() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <RoleToggle onNavigate={() => setOpen(false)} />
-            <NavLinks onNavigate={() => setOpen(false)} />
+            <ScopeBadge session={session} />
+            <NavLinks isAdmin={isAdmin} onNavigate={() => setOpen(false)} />
             <Footer />
           </aside>
         </div>
