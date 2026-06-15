@@ -77,8 +77,8 @@ Loop was built with an AI coding agent (Claude Code) as the accelerator — but 
 
 | Surface | URL | Notes |
 |---|---|---|
-| **CRM (Vercel)** | `https://<your-crm>.vercel.app` | Next.js App Router; region-pinned to Mumbai (`bom1`) next to the DB. |
-| **Channel service (Render)** | `https://<your-service>.onrender.com/health` | Returns queue depth + throughput metrics. |
+| **CRM (Vercel)** | `https://xeno-loop-mvukh2pyd-haris-projects-7bf5b021.vercel.app/login` | Next.js App Router; region-pinned to Mumbai (`bom1`) next to the DB. |
+| **Channel service (Render)** | `https://xeno-channel-service-xlxt.onrender.com/` | Returns queue depth + throughput metrics. |
 
 > ℹ️ **Cold-start, by design.** The channel service runs on Render's **free tier**, which sleeps after ~15 min idle (~50s to wake). The fire path is hardened for it: the CRM **wakes** the service (`/health` poll) and **retries the batch with backoff**; communications are created **once** and the campaign flips to `SENDING` only **after** the batch is accepted — so a cold-start failure leaves it `APPROVED` and **re-firing is safe and idempotent** (no double-send, no stuck `SENDING`). The UI surfaces a "waking the delivery service…" notice so the wait reads as expected behaviour. *On an always-on host this disappears.* For a smooth demo, hit `/health` once to warm it first.
 
