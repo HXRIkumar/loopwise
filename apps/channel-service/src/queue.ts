@@ -67,17 +67,23 @@ export async function processRecipient(job: SendJob): Promise<void> {
 }
 
 /**
- * Long-running worker that drains the queue with BOUNDED CONCURRENCY. Per job it models a small
- * "accept" latency, then schedules the message's lifecycle events as independent timers — so the
- * receipt callbacks fire over the next few seconds and arrive out of order. A persistent worker
- * like this is exactly what serverless is bad at (no place to hold the queue or the timers) —
- * the reason the delivery pipeline is its own service.
+ * Long-running worker that drains a queue of BATCHES while bounding EFFECTIVE recipient concurrency.
+ * It FLATTENS each dequeued batch's recipients into a shared pending pool and runs at most
+ * `concurrency` of them at a time — `active` counts in-flight RECIPIENTS, never batches — so a batch
+ * of any size can never widen concurrency past `concurrency` (identical bound to the old one-send-
+ * per-job worker). The per-recipient task is injectable (defaults to `processRecipient`) so the
+ * concurrency bound can be unit-tested deterministically without real timers/network.
+ *
+ * A persistent worker like this is exactly what serverless is bad at (no place to hold the queue or
+ * the timers) — the reason the delivery pipeline is its own service.
  */
 export class DeliveryWorker {
-  private active = 0;
+  private active = 0; // in-flight RECIPIENTS (not batches)
+  private pending: SendJob[] = []; // recipients flattened from dequeued batches, not yet started
   constructor(
-    private queue: Queue<SendJob>,
-    private concurrency: number
+    private queue: Queue<BatchJob>,
+    private concurrency: number,
+    private run: (job: SendJob) => Promise<void> = processRecipient
   ) {}
 
   /** Call after enqueuing to wake the pump. */
@@ -86,10 +92,16 @@ export class DeliveryWorker {
   }
 
   private pump() {
-    while (this.active < this.concurrency && this.queue.size > 0) {
-      const job = this.queue.dequeue()!;
+    while (this.active < this.concurrency) {
+      if (this.pending.length === 0) {
+        const batch = this.queue.dequeue();
+        if (!batch) break; // nothing left to flatten
+        this.pending.push(...batch.sends);
+        continue;
+      }
+      const job = this.pending.shift()!;
       this.active++;
-      processRecipient(job).finally(() => {
+      this.run(job).finally(() => {
         this.active--;
         this.pump();
       });
