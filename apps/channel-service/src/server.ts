@@ -11,15 +11,16 @@
 import "dotenv/config";
 import express from "express";
 import { z } from "zod";
+import { randomUUID } from "crypto";
 import { CONFIG, CHANNELS, crmProvisionUrl, type Channel } from "./config";
-import { Queue, DeliveryWorker, type SendJob } from "./queue";
+import { Queue, DeliveryWorker, type SendJob, type BatchJob } from "./queue";
 import { metrics, deadLetter } from "./state";
 import { log } from "./logger";
 
 const app = express();
 app.use(express.json({ limit: "5mb" }));
 
-const queue = new Queue<SendJob>();
+const queue = new Queue<BatchJob>();
 const worker = new DeliveryWorker(queue, CONFIG.workerConcurrency);
 
 const ChannelEnum = z.enum(["WHATSAPP", "SMS", "EMAIL", "RCS"]);
@@ -30,9 +31,11 @@ const SendSchema = z.object({
   channel: ChannelEnum,
 });
 
+// Phase 3: the queue unit is now a BatchJob. Each accepted send is wrapped in a single-send batch so
+// behavior is identical; Phase 4 replaces this with acceptBatch() that chunks many sends per batch.
 function accept(job: SendJob) {
   metrics.sendsAccepted++;
-  queue.enqueue(job);
+  queue.enqueue({ batchId: randomUUID(), sends: [job] });
 }
 
 // ---- POST /send : accept a single send, 202 immediately, enqueue ----
