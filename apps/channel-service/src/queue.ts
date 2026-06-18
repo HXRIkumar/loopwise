@@ -11,6 +11,19 @@ export type SendJob = {
   channel: Channel;
 };
 
+/**
+ * The queue unit: a BATCH of recipients (not a single send). `batchId` is a server-generated uuid,
+ * used only for internal logging/grouping — it is NEVER included in any CRM-facing payload (the
+ * receipt contract is unchanged). campaignId is deliberately OMITTED: it isn't in the /send/batch
+ * request body, and each SendJob is self-contained (carries its own communicationId), so a batch
+ * needs no campaign context. The worker flattens batches into a shared bounded recipient pool, so
+ * effective recipient concurrency stays <= workerConcurrency regardless of how big a batch is.
+ */
+export type BatchJob = {
+  batchId: string;
+  sends: SendJob[];
+};
+
 /** Plain in-memory FIFO. At scale this is BullMQ/SQS — see README tradeoffs. */
 export class Queue<T> {
   private items: T[] = [];

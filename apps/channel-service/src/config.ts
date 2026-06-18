@@ -51,6 +51,11 @@ export const CONFIG = {
   // cap concurrent in-flight receipt callbacks so a burst can't exhaust the CRM's DB connection
   // pool. At scale this is the rate-limit/backpressure you'd put on a webhook fan-out.
   receiptConcurrency: Number(process.env.RECEIPT_CONCURRENCY ?? 10),
+  // Queue granularity: incoming sends are chunked into batches of this many recipients (one BatchJob
+  // each). This controls ONLY the queue unit size — the worker still bounds EFFECTIVE recipient
+  // concurrency to workerConcurrency via a shared pool, so batchSize never widens how many recipients
+  // run at once. Default 10; env-overridable. (batchSize=1 reproduces the original one-send-per-job.)
+  batchSize: Number(process.env.BATCH_SIZE ?? 10),
 };
 
 /** Derive the CRM origin from the receipts URL so /stress can provision real communications. */
