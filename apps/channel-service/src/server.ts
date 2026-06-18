@@ -31,11 +31,25 @@ const SendSchema = z.object({
   channel: ChannelEnum,
 });
 
-// Phase 3: the queue unit is now a BatchJob. Each accepted send is wrapped in a single-send batch so
-// behavior is identical; Phase 4 replaces this with acceptBatch() that chunks many sends per batch.
-function accept(job: SendJob) {
-  metrics.sendsAccepted++;
-  queue.enqueue({ batchId: randomUUID(), sends: [job] });
+/** Split recipients into fixed-size chunks (the queue unit). */
+function chunk<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+/**
+ * The SINGLE enqueue path. Chunks recipients into batches of CONFIG.batchSize and enqueues one
+ * BatchJob each (batchId = server-internal uuid, NEVER sent to the CRM). `sendsAccepted` counts
+ * RECIPIENTS, not batches — unchanged from before. The worker flattens batches back into a bounded
+ * recipient pool, so batchSize never affects effective concurrency. Callers pass an already-capped
+ * list (the 5000 TOTAL-RECIPIENT cap is validated by the endpoint BEFORE chunking).
+ */
+function acceptBatch(sends: SendJob[]) {
+  for (const group of chunk(sends, CONFIG.batchSize)) {
+    metrics.sendsAccepted += group.length;
+    queue.enqueue({ batchId: randomUUID(), sends: group });
+  }
 }
 
 // ---- POST /send : accept a single send, 202 immediately, enqueue ----
@@ -44,21 +58,22 @@ app.post("/send", (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({ error: "validation failed", issues: parsed.error.flatten() });
   }
-  accept(parsed.data);
+  acceptBatch([parsed.data]);
   worker.notify();
-  res.status(202).json({ accepted: true, queued: queue.size });
+  res.status(202).json({ accepted: true, queued: queue.size }); // queued = batches in queue
 });
 
 // ---- POST /send/batch : a campaign of N, independent per-recipient timelines ----
+// .max(5000) caps TOTAL RECIPIENTS and is validated here, BEFORE acceptBatch chunks them.
 const BatchSchema = z.object({ sends: z.array(SendSchema).min(1).max(5000) });
 app.post("/send/batch", (req, res) => {
   const parsed = BatchSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: "validation failed", issues: parsed.error.flatten() });
   }
-  for (const job of parsed.data.sends) accept(job);
+  acceptBatch(parsed.data.sends);
   worker.notify();
-  res.status(202).json({ accepted: parsed.data.sends.length, queued: queue.size });
+  res.status(202).json({ accepted: parsed.data.sends.length, queued: queue.size }); // accepted = recipients
 });
 
 // ---- POST /stress?count=N : provision N real comms in the CRM, then drain them ----
@@ -78,7 +93,7 @@ app.post("/stress", async (req, res) => {
       sends: SendJob[];
       campaignId: string;
     };
-    for (const job of sends) accept(job);
+    acceptBatch(sends); // count already clamped to <= 5000 above, before chunking
     worker.notify();
     log.info("stress test enqueued", { count: sends.length, campaignId });
     res.status(202).json({ accepted: sends.length, campaignId, queued: queue.size });
