@@ -42,6 +42,31 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 
 /**
+ * Process ONE recipient: model a small accept latency, build its lifecycle timeline, and schedule
+ * each event as an independent timer that POSTs a receipt back to the CRM. Extracted verbatim from
+ * the worker's old per-job body so a batch can REUSE it per recipient — `buildTimeline` (simulator.ts)
+ * and `deliverReceipt` (receipts-client.ts) are called unchanged. Exactly one timeline per recipient,
+ * so the number of Communication/CommunicationEvent rows is identical to before.
+ */
+export async function processRecipient(job: SendJob): Promise<void> {
+  await sleep(between(5, 25)); // simulated channel-accept latency
+  const timeline = buildTimeline(job.channel);
+  metrics.eventsScheduled += timeline.length;
+
+  for (const ev of timeline) {
+    setTimeout(() => {
+      void deliverReceipt(job.communicationId, job.channel, ev);
+    }, ev.delayMs);
+  }
+
+  log.info("message sent → lifecycle scheduled", {
+    communicationId: job.communicationId,
+    channel: job.channel,
+    events: timeline.map((e) => e.type).join(">"),
+  });
+}
+
+/**
  * Long-running worker that drains the queue with BOUNDED CONCURRENCY. Per job it models a small
  * "accept" latency, then schedules the message's lifecycle events as independent timers — so the
  * receipt callbacks fire over the next few seconds and arrive out of order. A persistent worker
@@ -64,28 +89,10 @@ export class DeliveryWorker {
     while (this.active < this.concurrency && this.queue.size > 0) {
       const job = this.queue.dequeue()!;
       this.active++;
-      this.process(job).finally(() => {
+      processRecipient(job).finally(() => {
         this.active--;
         this.pump();
       });
     }
-  }
-
-  private async process(job: SendJob) {
-    await sleep(between(5, 25)); // simulated channel-accept latency
-    const timeline = buildTimeline(job.channel);
-    metrics.eventsScheduled += timeline.length;
-
-    for (const ev of timeline) {
-      setTimeout(() => {
-        void deliverReceipt(job.communicationId, job.channel, ev);
-      }, ev.delayMs);
-    }
-
-    log.info("message sent → lifecycle scheduled", {
-      communicationId: job.communicationId,
-      channel: job.channel,
-      events: timeline.map((e) => e.type).join(">"),
-    });
   }
 }
