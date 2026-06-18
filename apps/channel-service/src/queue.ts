@@ -36,6 +36,10 @@ export class Queue<T> {
   get size() {
     return this.items.length;
   }
+  /** Read-only snapshot of queued items (observability only — does not mutate the queue). */
+  snapshot(): readonly T[] {
+    return [...this.items];
+  }
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -89,6 +93,14 @@ export class DeliveryWorker {
   /** Call after enqueuing to wake the pump. */
   notify() {
     this.pump();
+  }
+
+  /**
+   * Recipients accepted but NOT yet started — the flattened pending pool plus those still inside
+   * queued batches (excludes in-flight). Observability only; does not affect scheduling.
+   */
+  pendingRecipients(): number {
+    return this.pending.length + this.queue.snapshot().reduce((n, b) => n + b.sends.length, 0);
   }
 
   private pump() {

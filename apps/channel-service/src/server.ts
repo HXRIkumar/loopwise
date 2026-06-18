@@ -60,7 +60,7 @@ app.post("/send", (req, res) => {
   }
   acceptBatch([parsed.data]);
   worker.notify();
-  res.status(202).json({ accepted: true, queued: queue.size }); // queued = batches in queue
+  res.status(202).json({ accepted: true, queued: worker.pendingRecipients(), queuedBatches: queue.size });
 });
 
 // ---- POST /send/batch : a campaign of N, independent per-recipient timelines ----
@@ -73,7 +73,8 @@ app.post("/send/batch", (req, res) => {
   }
   acceptBatch(parsed.data.sends);
   worker.notify();
-  res.status(202).json({ accepted: parsed.data.sends.length, queued: queue.size }); // accepted = recipients
+  // accepted = RECIPIENTS (unchanged); queued = recipients waiting; queuedBatches = batches in queue
+  res.status(202).json({ accepted: parsed.data.sends.length, queued: worker.pendingRecipients(), queuedBatches: queue.size });
 });
 
 // ---- POST /stress?count=N : provision N real comms in the CRM, then drain them ----
@@ -96,7 +97,7 @@ app.post("/stress", async (req, res) => {
     acceptBatch(sends); // count already clamped to <= 5000 above, before chunking
     worker.notify();
     log.info("stress test enqueued", { count: sends.length, campaignId });
-    res.status(202).json({ accepted: sends.length, campaignId, queued: queue.size });
+    res.status(202).json({ accepted: sends.length, campaignId, queued: worker.pendingRecipients(), queuedBatches: queue.size });
   } catch (e) {
     res.status(502).json({ error: "could not reach CRM", detail: e instanceof Error ? e.message : String(e) });
   }
@@ -111,7 +112,8 @@ app.get("/dead-letter", (_req, res) => {
 app.get("/health", (_req, res) => {
   res.json({
     status: "ok",
-    queued: queue.size,
+    queued: worker.pendingRecipients(), // recipients waiting (not yet started)
+    queuedBatches: queue.size, // batches currently in the queue
     crmReceiptsUrl: CONFIG.crmReceiptsUrl,
     channels: CHANNELS,
     metrics,
