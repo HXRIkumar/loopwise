@@ -66,6 +66,6 @@ describe("request signing (contract shared with the channel service)", () => {
     const body = '{"x":1}';
     const res = checkSignedRequest(new Request("http://crm/api/receipts", { method: "POST", body }), body, undefined);
     expect(res?.status).toBe(503);
-    expect(await res!.json()).toEqual({ error: { code: "signing_not_configured", message: "service request signing is not configured" } });
+    expect(await res!.json()).toEqual({ error: "service request signing is not configured", code: "signing_not_configured" });
   });
 });
