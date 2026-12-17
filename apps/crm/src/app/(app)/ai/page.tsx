@@ -185,7 +185,12 @@ export default async function AiOpsPage() {
                 { icon: Gauge, label: "p50 / p95", value: `${secs(stats.p50)} / ${secs(stats.p95)}` },
                 { icon: CircleDollarSign, label: "Avg · total cost", value: `${usd(stats.avgCost)} · ${usd(stats.totalCost)}` },
                 { icon: Wrench, label: "Tool error rate", value: pct(stats.toolErrorRate) },
-                { icon: ShieldCheck, label: "Verified · self-corrected", value: `${stats.verified} · ${stats.revised}` },
+                {
+                  icon: ShieldCheck,
+                  label: "Verified · self-corrected",
+                  // no stored verification yet ≠ zero verified answers
+                  value: stats.verified ? `${stats.verified} · ${stats.revised}` : "no data yet",
+                },
                 { icon: Sparkles, label: "Model unreachable", value: String(stats.degraded) },
               ].map((k) => (
                 <div key={k.label} className="rounded-lg bg-muted/40 p-3">
