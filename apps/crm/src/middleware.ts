@@ -3,13 +3,12 @@ import type { NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession, isPublicPath } from "@/lib/auth";
 
 /**
- * Real auth gate (Part B). Unauthenticated PAGE requests are redirected to /login; a valid jose-signed
- * JWT cookie (set by POST /api/auth/login) lets them through. Runs in the Edge runtime — jose verifies
- * there (no bcrypt/prisma in this path).
+ * Auth gate for pages AND API routes. Unauthenticated page requests are redirected to /login;
+ * unauthenticated API requests get a 401 JSON error. A valid jose-signed JWT cookie (set by
+ * POST /api/auth/login) lets both through. Runs in the Edge runtime (jose works there).
  *
- * SAFETY-CRITICAL: this gates PAGES only. The matcher excludes /api/* (and isPublicPath double-guards
- * it) so the channel service can POST delivery receipts to /api/receipts WITHOUT a browser session —
- * gating it would break the idempotent fire→receipts loop. OG images + static assets are excluded too.
+ * The few API routes that authenticate another way are allowlisted in lib/auth.ts
+ * (PUBLIC_API_PREFIXES): channel-service callbacks are HMAC-signed, MCP uses a bearer token.
  */
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -18,6 +17,13 @@ export async function middleware(req: NextRequest) {
   const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
   if (session) return NextResponse.next();
 
+  if (pathname === "/api" || pathname.startsWith("/api/")) {
+    return NextResponse.json(
+      { error: { code: "unauthenticated", message: "sign in required" } },
+      { status: 401 }
+    );
+  }
+
   const url = req.nextUrl.clone();
   url.pathname = "/login";
   url.searchParams.set("next", pathname); // sanitized on the login side
@@ -25,8 +31,8 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Run on everything EXCEPT api routes, Next internals, OG image routes, and static image files.
+  // Run on everything (API routes included) EXCEPT Next internals, OG image routes and static images.
   matcher: [
-    "/((?!api|_next/static|_next/image|opengraph-image|twitter-image|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp)).*)",
+    "/((?!_next/static|_next/image|opengraph-image|twitter-image|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp)).*)",
   ],
 };

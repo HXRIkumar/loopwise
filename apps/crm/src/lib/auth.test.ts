@@ -2,10 +2,23 @@ import { describe, it, expect } from "vitest";
 import { isPublicPath, isRole, signSession, verifySession, type Session } from "./auth";
 
 describe("isPublicPath (safety-critical)", () => {
-  it("keeps /api/* public — channel receipts must stay UNAUTHENTICATED", () => {
-    expect(isPublicPath("/api/receipts")).toBe(true);
-    expect(isPublicPath("/api/campaigns/abc/fire")).toBe(true);
-    expect(isPublicPath("/api")).toBe(true);
+  it("keeps self-authenticating API routes reachable without a session", () => {
+    expect(isPublicPath("/api/receipts")).toBe(true); // HMAC-signed by the channel service
+    expect(isPublicPath("/api/stress")).toBe(true); // HMAC-signed
+    expect(isPublicPath("/api/mcp")).toBe(true); // Bearer token
+    expect(isPublicPath("/api/auth/login")).toBe(true);
+    expect(isPublicPath("/api/auth/logout")).toBe(true);
+  });
+
+  it("requires a session for every other API route (fire, import, agent…)", () => {
+    expect(isPublicPath("/api/campaigns/abc/fire")).toBe(false);
+    expect(isPublicPath("/api/customers/import")).toBe(false);
+    expect(isPublicPath("/api/agent")).toBe(false);
+    expect(isPublicPath("/api")).toBe(false);
+    // prefix tricks don't widen the allowlist
+    expect(isPublicPath("/api/receiptsX")).toBe(false);
+    expect(isPublicPath("/api/mcp-admin")).toBe(false);
+    expect(isPublicPath("/api/authority")).toBe(false);
   });
 
   it("login + landing are public", () => {
