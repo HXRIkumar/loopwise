@@ -42,6 +42,14 @@ export type EvalReport = {
   costUsd: { perRequestAvg: number; perRequestP95: number; total: number };
   tokens: { inputAvg: number; outputAvg: number };
   failures: { id: string; category: string; reason: string }[];
+  /**
+   * The same graders on the model's own drafts, before the live verifier revised or repaired them.
+   * The verifier shares the graders' code, so the headline partly measures the verifier; this
+   * doesn't. Absent in reports written before it existed.
+   */
+  modelAlone?: { passed: number; passRate: number; ungrounded: number; changedByVerifier: number; revised: number; flagged: number };
+  /** Golden cases written but not recorded yet (skipped on replay). */
+  pending?: string[];
   /** Present when each case ran k > 1 times (npm run eval:live -- --repeat=k). */
   consistency?: {
     repeats: number;
@@ -53,7 +61,7 @@ export type EvalReport = {
   };
 };
 
-export function summarize(rows: PfRow[]): EvalReport {
+export function summarize(rows: PfRow[], pending: string[] = []): EvalReport {
   const results: CaseResult[] = [];
   const failures: EvalReport["failures"] = [];
   let errored = 0;
@@ -110,8 +118,22 @@ export function summarize(rows: PfRow[]): EvalReport {
         }
       : undefined;
 
+  const withRaw = results.filter((r) => r.modelAlone);
+  const modelAlone = withRaw.length
+    ? {
+        passed: withRaw.filter((r) => r.modelAlone.pass).length,
+        passRate: rows.length ? withRaw.filter((r) => r.modelAlone.pass).length / rows.length : 0,
+        ungrounded: withRaw.reduce((n, r) => n + r.modelAlone.ungroundedNumbers, 0),
+        changedByVerifier: withRaw.filter((r) => r.modelAlone.changedByVerifier).length,
+        revised: results.filter((r) => r.verification?.revised).length,
+        flagged: results.filter((r) => r.verification && !r.verification.passed).length,
+      }
+    : undefined;
+
   return {
     ...(consistency && { consistency }),
+    ...(modelAlone && { modelAlone }),
+    ...(pending.length && { pending }),
     generatedAt: new Date().toISOString(),
     mode: results[0]?.mode ?? "unknown",
     promptVersion: results[0]?.promptVersion ?? "unknown",
@@ -159,6 +181,13 @@ export function toMarkdown(r: EvalReport): string {
     `| Latency p50 / p95 | ${(r.latencyMs.p50 / 1000).toFixed(2)} s / ${(r.latencyMs.p95 / 1000).toFixed(2)} s |`,
     `| Cost per request (avg / p95) | ${usd(r.costUsd.perRequestAvg)} / ${usd(r.costUsd.perRequestP95)} |`,
     `| Tokens per request (avg in / out) | ${r.tokens.inputAvg} / ${r.tokens.outputAvg} |`,
+    ...(r.modelAlone
+      ? [
+          `| Model alone (draft, before the live verifier) | ${pct(r.modelAlone.passRate)} pass (${r.modelAlone.passed}/${r.cases}), ${r.modelAlone.ungrounded} ungrounded numbers |`,
+          `| Verifier interventions | changed ${r.modelAlone.changedByVerifier} answers (${r.modelAlone.revised} revised by the model) · ${r.modelAlone.flagged} flagged unresolved |`,
+        ]
+      : []),
+    ...(r.pending?.length ? [`| Awaiting a recording (skipped on replay) | ${r.pending.length}: ${r.pending.map((id) => `\`${id}\``).join(", ")} |`] : []),
     "",
     "| Category | Pass |",
     "|---|---|",
@@ -181,7 +210,11 @@ export function toMarkdown(r: EvalReport): string {
 
 export function writeReport(promptfooJsonPath: string, reportsDir: string): EvalReport {
   const pf = JSON.parse(readFileSync(promptfooJsonPath, "utf8")) as { results: { results: PfRow[] } };
-  const report = summarize(pf.results.results);
+  const golden = JSON.parse(readFileSync(path.join(path.dirname(reportsDir), "golden.json"), "utf8")) as { id: string; pending?: string }[];
+  const report = summarize(
+    pf.results.results,
+    golden.filter((c) => c.pending).map((c) => c.id)
+  );
   mkdirSync(reportsDir, { recursive: true });
   writeFileSync(path.join(reportsDir, "latest.json"), JSON.stringify(report, null, 2) + "\n");
   const md = toMarkdown(report);

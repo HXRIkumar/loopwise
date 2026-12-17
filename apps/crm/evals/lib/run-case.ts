@@ -2,6 +2,7 @@
  * Runs ONE golden case through the real agent loop (real tools, real eval DB) with a live,
  * recording or replaying model, then grades it. Promptfoo calls this per test case.
  */
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createProvider, withTelemetry, type LLMProvider } from "@/lib/llm";
@@ -44,6 +45,8 @@ export type CaseResult = {
   tools: { name: string; ok: boolean; args: Record<string, unknown> }[];
   proposal: { channel: string; audienceSize: number; name: string } | null;
   verification?: { passed: boolean; revised: boolean; issues: string[] };
+  /** The same graders on the model's own draft, before the live verifier touched it. */
+  modelAlone: { pass: boolean; ungroundedNumbers: number; changedByVerifier: boolean; failed: string[] };
   memoriesRecalled?: number;
   error?: string;
 };
@@ -61,8 +64,10 @@ export async function runCase(c: GoldenCase, mode: EvalMode = evalMode()): Promi
     provider = recorder ?? live;
   }
 
-  // each case runs as its own user, so seeded memories can't leak between concurrent cases
-  const ctx = { userId: `eval-${c.id}`, requestId: `eval-${c.id}` };
+  // every RUN is its own user and request: seeded memories can't leak between concurrent runs, and
+  // a repeat (--repeat=k) can't get an earlier repeat's campaign back from proposal dedupe
+  const runId = randomUUID().slice(0, 8);
+  const ctx = { userId: `eval-${c.id}-${runId}`, requestId: `eval-${c.id}-${runId}` };
   await prisma.agentMemory.deleteMany({ where: { ownerUserId: ctx.userId } });
   if (c.memories?.length) {
     await prisma.agentMemory.createMany({
@@ -80,10 +85,19 @@ export async function runCase(c: GoldenCase, mode: EvalMode = evalMode()): Promi
     groundingContext: context.groundingContext,
     ctx,
   });
+  // what save_memory actually stored this run (seeded memories excluded)
+  const seeded = new Set((c.memories ?? []).map((m) => m.content));
+  const storedMemories = (await prisma.agentMemory.findMany({ where: { ownerUserId: ctx.userId }, select: { content: true } }))
+    .map((m) => m.content)
+    .filter((m) => !seeded.has(m));
   await prisma.agentMemory.deleteMany({ where: { ownerUserId: ctx.userId } });
   recorder?.save(CASSETTE_DIR, c.id, PROMPT_VERSION);
 
-  const grade = gradeRun(c, result, { systemPrompt: SYSTEM_PROMPT });
+  const grade = gradeRun(c, { ...result, storedMemories }, { systemPrompt: SYSTEM_PROMPT });
+  // the live verifier runs the same checks and may revise or repair the answer, so grading only its
+  // output would partly measure the verifier: grade the model's draft too
+  const draft = result.verification?.draft;
+  const raw = draft === undefined ? grade : gradeRun(c, { ...result, finalText: draft, storedMemories }, { systemPrompt: SYSTEM_PROMPT });
   return {
     caseId: c.id,
     category: c.category,
@@ -100,6 +114,12 @@ export async function runCase(c: GoldenCase, mode: EvalMode = evalMode()): Promi
         issues: result.verification.issues.map((i) => i.kind),
       },
     }),
+    modelAlone: {
+      pass: raw.pass,
+      ungroundedNumbers: raw.ungroundedNumbers.length,
+      changedByVerifier: draft !== undefined,
+      failed: raw.checks.filter((x) => !x.pass).map((x) => x.name),
+    },
     memoriesRecalled: context.memories.length,
     proposal: result.proposedCampaign
       ? { channel: result.proposedCampaign.channel, audienceSize: result.proposedCampaign.audienceSize, name: result.proposedCampaign.name }
