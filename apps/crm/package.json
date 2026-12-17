@@ -20,7 +20,8 @@
     "eval": "tsx evals/run.ts --mode=replay",
     "eval:record": "tsx evals/run.ts --mode=record",
     "eval:live": "tsx evals/run.ts --mode=live",
-    "eval:view": "npx -y promptfoo@0.128.0 view"
+    "eval:view": "npx -y promptfoo@0.128.0 view",
+    "mcp": "dotenv -e .env.local -e .env -- tsx src/mcp/stdio.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
