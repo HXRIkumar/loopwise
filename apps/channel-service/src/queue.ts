@@ -162,6 +162,8 @@ export interface QueueDriver {
   /** Recipients/batches accepted but not yet started, plus per-queue sizes where the backend has them. */
   stats(): Promise<QueueStats>;
   deadLetters(): Promise<{ count: number; items: DeadLetter[] }>;
+  /** Put every dead-lettered receipt back on the delivery path (e.g. after fixing a secret mismatch). */
+  replayDeadLetters(): Promise<{ replayed: number }>;
   /** Readiness: backend reachable and workers running. */
   ready(): Promise<boolean>;
   /** Graceful stop: in-flight work finishes first. */
@@ -211,6 +213,13 @@ export class MemoryQueueDriver implements QueueDriver {
 
   async deadLetters() {
     return { count: deadLetter.length, items: deadLetter };
+  }
+
+  async replayDeadLetters() {
+    const items = deadLetter.splice(0);
+    // same path as a first delivery: retried with backoff, dead-lettered again if it still fails
+    for (const d of items) void deliverReceipt(d.communicationId, d.channel, d.event);
+    return { replayed: items.length };
   }
 
   async ready() {

@@ -13,6 +13,7 @@ class FakeDriver implements QueueDriver {
   readonly kind = "memory" as const;
   batches: BatchJob[] = [];
   statsFails = false;
+  replays = 0;
   async enqueue(batches: BatchJob[]) {
     this.batches.push(...batches);
   }
@@ -23,6 +24,10 @@ class FakeDriver implements QueueDriver {
   }
   async deadLetters() {
     return { count: 0, items: [] };
+  }
+  async replayDeadLetters() {
+    this.replays++;
+    return { replayed: 3 };
   }
   async ready() {
     return true;
@@ -72,7 +77,7 @@ describe("HTTP surface with WEBHOOK_SIGNING_SECRET set", () => {
 
   it("returns 401 for a missing, tampered or stale signature on every mutating endpoint", async () => {
     const body = JSON.stringify({ sends: sends(1) });
-    for (const path of ["/send", "/send/batch", "/stress"]) {
+    for (const path of ["/send", "/send/batch", "/stress", "/dead-letter/replay"]) {
       const stale = sign(path, body, Math.floor(Date.now() / 1000) - 301);
       expect((await post(`${ctx.base}${path}`, body)).status).toBe(401);
       expect((await post(`${ctx.base}${path}`, body, stale)).status).toBe(401);
@@ -99,6 +104,13 @@ describe("HTTP surface with WEBHOOK_SIGNING_SECRET set", () => {
     } finally {
       ctx.driver.statsFails = false;
     }
+  });
+
+  it("POST /dead-letter/replay (signed) replays the dead-letter queue and reports the count", async () => {
+    const res = await post(`${ctx.base}/dead-letter/replay`, "{}", sign("/dead-letter/replay", "{}"));
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ replayed: 3 });
+    expect(ctx.driver.replays).toBe(1);
   });
 
   it("echoes x-request-id, or generates one", async () => {

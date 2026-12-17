@@ -58,6 +58,24 @@ describe("deliverReceipt — retry / backoff / dead-letter", () => {
     expect(deadLetter[0].communicationId).toBe("c2");
   });
 
+  it("retries a 401/403 (secret drift, clock skew) instead of dead-lettering it on the first answer", async () => {
+    for (const status of [401, 403]) {
+      metrics.eventsRetried = 0;
+      metrics.eventsDeliveredOk = 0;
+      const fetchMock = vi.fn().mockResolvedValueOnce(resp(status)).mockResolvedValueOnce(resp(status)).mockResolvedValueOnce(resp(200));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const p = deliverReceipt("c-auth", "SMS", ev);
+      await vi.runAllTimersAsync();
+      await p;
+
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(metrics.eventsRetried).toBe(2);
+      expect(metrics.eventsDeliveredOk).toBe(1);
+      expect(deadLetter.length).toBe(0);
+    }
+  });
+
   it("does NOT retry a permanent 404 — straight to dead-letter", async () => {
     const fetchMock = vi.fn().mockResolvedValue(resp(404));
     vi.stubGlobal("fetch", fetchMock);
@@ -104,9 +122,19 @@ describe("attemptReceipt — contract + signing", () => {
     expect(init.headers).not.toHaveProperty(SIGNATURE_HEADER);
   });
 
-  it("classifies 5xx/408/429/network as retryable and other 4xx as permanent", async () => {
+  it("classifies 5xx/401/403/408/429/network as retryable and other 4xx as permanent", async () => {
     const target = { crmReceiptsUrl: "http://crm.test/api/receipts", requestTimeoutMs: 1000, webhookSigningSecret: undefined };
-    for (const [status, outcome] of [[500, "retryable"], [408, "retryable"], [429, "retryable"], [400, "permanent"], [409, "permanent"]] as const) {
+    const table = [
+      [500, "retryable"],
+      [401, "retryable"],
+      [403, "retryable"],
+      [408, "retryable"],
+      [429, "retryable"],
+      [400, "permanent"],
+      [404, "permanent"],
+      [409, "permanent"],
+    ] as const;
+    for (const [status, outcome] of table) {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(resp(status)));
       expect(await attemptReceipt(target, "c1", ev)).toMatchObject({ outcome, status });
     }

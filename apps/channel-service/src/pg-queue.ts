@@ -9,10 +9,10 @@
  *                scheduleLifecycles.
  *   receipt      one job per lifecycle event, deferred by the event's delay (startAfter replaces
  *                setTimeout). pg-boss owns retries with backoff and moves exhausted jobs to receipt-dlq;
- *                a permanent CRM rejection (4xx other than 408/429) is dead-lettered without retrying.
- *                The job id is derived from providerEventId (itself hash(communicationId, stage)), so
- *                the same event is never enqueued twice.
- *   receipt-dlq  dead letters, read back by GET /dead-letter.
+ *                a permanent CRM rejection (4xx other than 401/403/408/429) is dead-lettered without
+ *                retrying. The job id is derived from providerEventId (itself hash(communicationId,
+ *                stage)), so the same event is never enqueued twice.
+ *   receipt-dlq  dead letters, read back by GET /dead-letter and re-queued by POST /dead-letter/replay.
  */
 import { PgBoss, type Db, type Job, type JobResult, type JobWithMetadata, type Queue as QueueOptions } from "pg-boss";
 import type { Channel, Config } from "./config";
@@ -229,6 +229,24 @@ export class PgQueueDriver implements QueueDriver {
       failedAt: job.createdOn.toISOString(),
     }));
     return { count: stats.deadLetterSize, items };
+  }
+
+  /**
+   * Move every dead letter back onto the receipt queue, due now, with the queue's full retry budget.
+   * pg-boss's redrive is one statement per page (insert into the source queue + delete from the DLQ,
+   * SKIP LOCKED), so concurrent replays can't move the same dead letter twice; a delivered duplicate
+   * would be a no-op at the CRM anyway (UNIQUE providerEventId).
+   */
+  async replayDeadLetters(): Promise<{ replayed: number }> {
+    const page = 1000;
+    let replayed = 0;
+    for (;;) {
+      const moved = await this.boss.redrive(QUEUES.receiptDlq, { limit: page });
+      replayed += moved;
+      if (moved < page) break;
+    }
+    if (replayed > 0) log.info("dead letters replayed", { replayed });
+    return { replayed };
   }
 
   async ready(): Promise<boolean> {
