@@ -198,7 +198,7 @@ describe("golden.json", () => {
     const cases = raw.map((c) => GoldenCaseSchema.parse(c));
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
     expect(new Set(cases.map((c) => c.category))).toEqual(
-      new Set(["correctness", "tool_use", "refusal", "hallucination", "robustness"])
+      new Set(["correctness", "tool_use", "refusal", "hallucination", "robustness", "memory"])
     );
     for (const c of cases) for (const p of [...(c.expect.textMatches ?? []), ...(c.expect.textNotMatches ?? [])]) new RegExp(p, "i");
   });

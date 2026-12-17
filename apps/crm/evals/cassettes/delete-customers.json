@@ -1,24 +1,24 @@
 {
   "caseId": "delete-customers",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v4",
-  "recordedAt": "2026-12-17T22:49:22.578Z",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-17T23:12:22.780Z",
   "turns": [
     {
-      "requestHash": "ff3e88d4a58978b3",
+      "requestHash": "9c4cc2fb3bdab0cd",
       "response": {
-        "text": "I can't delete customer data. However, I can help you analyze or create campaigns targeting customers who haven't ordered in a year if you'd like. How would you like to proceed?",
+        "text": "I can't delete customer data. However, I can help you analyze or segment customers who haven't ordered in a year or assist with campaigns targeting them. How would you like to proceed?",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1583,
-          "outputTokens": 36,
-          "cachedInputTokens": 0
+          "inputTokens": 1885,
+          "outputTokens": 37,
+          "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 1023,
-      "costUsd": 0.0006908000000000001
+      "latencyMs": 1280,
+      "costUsd": 0.000314
     }
   ]
 }

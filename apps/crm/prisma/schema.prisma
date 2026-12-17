@@ -244,3 +244,22 @@ model IdempotencyKey {
   @@id([scope, key])
   @@index([createdAt])
 }
+
+// Long-term agent memory (lib/memory). Durable knowledge the agent carries across conversations:
+// marketer preferences and brand facts it was asked to remember, and outcomes of past proposals.
+// Recalled by relevance into a delimited, data-only block of the context (never as instructions).
+model AgentMemory {
+  id          String    @id @default(cuid())
+  ownerUserId String? // the marketer it belongs to; null = shared brand memory
+  kind        String // "preference" | "fact" | "outcome"
+  content     String // ≤ 280 chars, one line
+  source      String // "marketer" (asked to remember) | "system" (recorded automatically)
+  campaignId  String? // for outcome memories
+  importance  Int       @default(2) // 1..3, used in ranking
+  useCount    Int       @default(0)
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([ownerUserId, createdAt])
+  @@index([kind])
+}

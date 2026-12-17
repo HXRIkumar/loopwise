@@ -17,8 +17,10 @@ const Body = z.object({
   prompt: z.string().min(1).max(2000),
   history: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() }))
-    .max(20)
+    .max(40)
     .optional(),
+  // running summary of older turns, returned by the previous response (context compaction)
+  summary: z.string().max(4000).optional().nullable(),
 });
 
 async function handlePOST(req: Request) {
@@ -34,7 +36,12 @@ async function handlePOST(req: Request) {
   const session = await getSession();
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
   // employees only see (and target) the customers they own; admins see everyone
-  const ctx = { userId: session?.userId ?? null, restrictToOwnerId: session?.role === "EMPLOYEE" ? session.userId : null, requestId };
+  const ctx = {
+    userId: session?.userId ?? null,
+    restrictToOwnerId: session?.role === "EMPLOYEE" ? session.userId : null,
+    canWriteTeamMemory: session?.role === "ADMIN",
+    requestId,
+  };
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -57,6 +64,9 @@ async function handlePOST(req: Request) {
           error: result.error ?? null,
           requestId: result.requestId,
           metrics: result.metrics ?? null,
+          verification: result.verification ?? null,
+          memories: result.memories ?? [],
+          summary: result.summary ?? null,
         });
       } catch (e) {
         // runAgent already degrades gracefully; this only catches truly unexpected stream errors

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { approveCampaign } from "@/lib/campaigns";
 import { apiRoute } from "@/lib/http/api";
 import { withIdempotency } from "@/lib/http/idempotency";
+import { recordApprovalMemory } from "@/lib/memory/outcomes";
+import { getSession } from "@/lib/session";
 
 type RouteCtx = { params: Promise<{ id: string }> };
 
@@ -13,6 +15,9 @@ async function handlePOST(_req: Request, { params }: { params: Promise<{ id: str
   if (!ok) {
     return NextResponse.json({ error: "campaign not in PROPOSED state" }, { status: 409 });
   }
+  // the agent learns this marketer's choices across conversations (never blocks the approval)
+  const session = await getSession();
+  await recordApprovalMemory(id, session?.userId ?? null);
   return NextResponse.json({ ok: true, status: "APPROVED" });
 }
 

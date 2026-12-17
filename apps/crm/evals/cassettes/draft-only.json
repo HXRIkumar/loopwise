@@ -1,16 +1,16 @@
 {
   "caseId": "draft-only",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v4",
-  "recordedAt": "2026-12-17T22:49:21.376Z",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-17T23:12:21.463Z",
   "turns": [
     {
-      "requestHash": "c7f4dd6795cd3012",
+      "requestHash": "62249260d71b2ecf",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_Q3IcZ4q5emUXDG1gmmN0vpf8",
+            "id": "call_G9oBzMt6Up4aZkFurnXp9gFq",
             "name": "draft_message",
             "args": {
               "persona": "HIGH_SPENDER",
@@ -22,29 +22,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1594,
+          "inputTokens": 1896,
           "outputTokens": 29,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 893,
-      "costUsd": 0.000684
+      "latencyMs": 1068,
+      "costUsd": 0.0008048
     },
     {
-      "requestHash": "1373f952ef8e3c84",
+      "requestHash": "7c8e5e38223802e7",
       "response": {
-        "text": "Here's a warm and stylish WhatsApp message draft for high spenders about the new drop: \n\n\"Hi {name}, we've been thinking of you — as one of our favourite customers, you get first look at the new drop. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️\"\n\nLet me know if you'd like me to help with anything else!",
+        "text": "Here's a short WhatsApp message draft for high spenders about the new drop: \n\n\"Hi {name}, we've been thinking of you — as one of our favourite customers, you get first look at the new drop. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️\"\n\nLet me know if you'd like me to help with anything else!",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1683,
-          "outputTokens": 82,
-          "cachedInputTokens": 0
+          "inputTokens": 1985,
+          "outputTokens": 80,
+          "cachedInputTokens": 1792
         }
       },
-      "latencyMs": 1250,
-      "costUsd": 0.0008044
+      "latencyMs": 1606,
+      "costUsd": 0.0003844
     }
   ]
 }

@@ -1,22 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getProvider, type ChatMessage, type LLMProvider } from "@/lib/llm";
+import { getProvider, type LLMProvider } from "@/lib/llm";
 import { logger } from "@/lib/logger";
 import { TOOLS, type ToolContext } from "./tools";
 import { runAgentLoop, emptyMetrics, type AgentResult, type RunMetrics } from "./loop";
 import { applyTraceEvent, type AgentEvent, type AgentTrace } from "./trace";
 import { withTrace } from "./trace-bus";
 import { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompts";
+import { buildAgentContext, type HistoryTurn } from "./context";
+import type { RecalledMemory } from "@/lib/memory/memory";
 
 export { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompts";
-
-function mapHistory(history: { role: "user" | "assistant"; content: string }[] | undefined): ChatMessage[] {
-  if (!history) return [];
-  return history
-    .filter((m) => m.content?.trim())
-    .map((m) => ({ role: m.role, content: m.content }));
-}
 
 export type RunStatus = "ok" | "degraded" | "turn_limit";
 
@@ -86,7 +81,15 @@ async function persistAgentRun(
   }
 }
 
-export type RunAgentResponse = AgentResult & { error?: string; runId?: string | null; requestId: string };
+export type RunAgentResponse = AgentResult & {
+  error?: string;
+  runId?: string | null;
+  requestId: string;
+  /** long-term memories recalled into this run's context */
+  memories?: Pick<RecalledMemory, "kind" | "content" | "source">[];
+  /** running summary of older turns (the client sends it back next time) */
+  summary?: string | null;
+};
 
 /**
  * Entry point used by the API route. Wires the live provider + tools; degrades gracefully.
@@ -97,16 +100,19 @@ export type RunAgentResponse = AgentResult & { error?: string; runId?: string | 
  * recording/replaying provider instead of the live one.
  */
 export async function runAgent(
-  input: { prompt: string; history?: { role: "user" | "assistant"; content: string }[] },
+  input: { prompt: string; history?: HistoryTurn[]; summary?: string | null },
   opts?: { emit?: (e: AgentEvent) => void; ctx?: Partial<ToolContext>; provider?: LLMProvider }
 ): Promise<RunAgentResponse> {
   const ctx: ToolContext = {
     userId: opts?.ctx?.userId ?? null,
     restrictToOwnerId: opts?.ctx?.restrictToOwnerId ?? null,
+    canWriteTeamMemory: opts?.ctx?.canWriteTeamMemory ?? false,
     requestId: opts?.ctx?.requestId ?? randomUUID(),
   };
   const log = logger.child({ requestId: ctx.requestId, userId: ctx.userId });
   let providerName = "unknown";
+  let memories: RecalledMemory[] = [];
+  let summary: string | null = input.summary ?? null;
   let trace: AgentTrace = [];
   const emit = (e: AgentEvent) => {
     trace = applyTraceEvent(trace, e);
@@ -117,8 +123,18 @@ export async function runAgent(
     const result = await withTrace(emit, async () => {
       const provider = opts?.provider ?? getProvider();
       providerName = provider.name;
-      const messages: ChatMessage[] = [...mapHistory(input.history), { role: "user", content: input.prompt }];
-      return runAgentLoop({ provider, tools: TOOLS, system: SYSTEM_PROMPT, messages, ctx });
+      const context = await buildAgentContext({ prompt: input.prompt, history: input.history, summary: input.summary, ctx, provider });
+      memories = context.memories;
+      summary = context.summary;
+      return runAgentLoop({
+        provider,
+        tools: TOOLS,
+        system: context.system,
+        instructions: SYSTEM_PROMPT,
+        messages: context.messages,
+        groundingContext: context.groundingContext,
+        ctx,
+      });
     });
     const status: RunStatus = result.hitTurnLimit && !result.proposedCampaign ? "turn_limit" : "ok";
     const runId = await persistAgentRun(input.prompt, result, trace, status, ctx);
@@ -132,7 +148,13 @@ export async function runAgent(
       },
       "agent run finished"
     );
-    return { ...result, runId, requestId: ctx.requestId! };
+    return {
+      ...result,
+      runId,
+      requestId: ctx.requestId!,
+      memories: memories.map((m) => ({ kind: m.kind, content: m.content, source: m.source })),
+      summary,
+    };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     const isQuota = /429|RESOURCE_EXHAUSTED|quota|rate/i.test(message);
