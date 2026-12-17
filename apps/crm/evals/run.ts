@@ -6,6 +6,7 @@
  *   npm run eval:record          call OpenAI live and re-record cassettes
  *   npm run eval:live            call OpenAI live, don't touch cassettes
  *   npm run eval -- --only=refusal,typos     subset by category or case id
+ *   npm run eval:live -- --repeat=3          each case 3×: reports pass^k, pass@k and flaky cases
  *
  * EVAL_MIN_PASS_RATE (default 0.9) is the gate.
  */
@@ -32,6 +33,12 @@ async function main() {
   }
   const mode = arg("mode") ?? process.env.EVAL_MODE ?? "replay";
   const only = arg("only");
+  const repeat = Number(arg("repeat") ?? 1);
+  if (!Number.isInteger(repeat) || repeat < 1) throw new Error("--repeat must be a positive integer");
+  if (repeat > 1 && mode !== "live") {
+    // replay is deterministic (k identical runs) and record would keep only the last run's cassette
+    throw new Error("--repeat only makes sense with --mode=live");
+  }
   const minPassRate = Number(process.env.EVAL_MIN_PASS_RATE ?? 0.9);
 
   if (!process.argv.includes("--skip-db")) {
@@ -52,6 +59,7 @@ async function main() {
       "-o",
       out,
       "--no-progress-bar",
+      ...(repeat > 1 ? ["--repeat", String(repeat)] : []),
       ...(process.env.CI ? ["--no-write"] : []),
     ],
     {

@@ -42,6 +42,15 @@ export type EvalReport = {
   costUsd: { perRequestAvg: number; perRequestP95: number; total: number };
   tokens: { inputAvg: number; outputAvg: number };
   failures: { id: string; category: string; reason: string }[];
+  /** Present when each case ran k > 1 times (npm run eval:live -- --repeat=k). */
+  consistency?: {
+    repeats: number;
+    /** pass^k: share of cases that passed on EVERY run — the number that matters for a product */
+    passAllRuns: number;
+    /** pass@k: share of cases that passed on at least one run */
+    passAnyRun: number;
+    flakyCases: { id: string; passed: number; runs: number }[];
+  };
 };
 
 export function summarize(rows: PfRow[]): EvalReport {
@@ -79,7 +88,30 @@ export function summarize(rows: PfRow[]): EvalReport {
   const costs = results.map((r) => r.metrics.costUsd).filter((c): c is number => c !== null);
   const passed = rows.filter((r) => r.success).length;
 
+  // repeated runs of the same case → consistency stats
+  const perCase = new Map<string, { passed: number; runs: number }>();
+  for (const row of rows) {
+    const id = row.testCase?.metadata?.caseId ?? row.vars?.id ?? "?";
+    const c = perCase.get(id) ?? { passed: 0, runs: 0 };
+    c.runs++;
+    if (row.success) c.passed++;
+    perCase.set(id, c);
+  }
+  const repeats = Math.max(0, ...[...perCase.values()].map((c) => c.runs));
+  const consistency =
+    repeats > 1
+      ? {
+          repeats,
+          passAllRuns: [...perCase.values()].filter((c) => c.passed === c.runs).length / perCase.size,
+          passAnyRun: [...perCase.values()].filter((c) => c.passed > 0).length / perCase.size,
+          flakyCases: [...perCase.entries()]
+            .filter(([, c]) => c.passed > 0 && c.passed < c.runs)
+            .map(([id, c]) => ({ id, ...c })),
+        }
+      : undefined;
+
   return {
+    ...(consistency && { consistency }),
     generatedAt: new Date().toISOString(),
     mode: results[0]?.mode ?? "unknown",
     promptVersion: results[0]?.promptVersion ?? "unknown",
@@ -132,6 +164,13 @@ export function toMarkdown(r: EvalReport): string {
     "|---|---|",
     ...Object.entries(r.byCategory).map(([k, v]) => `| ${k} | ${v.passed}/${v.cases} (${pct(v.passRate)}) |`),
   ];
+  if (r.consistency) {
+    const c = r.consistency;
+    lines.push(
+      "",
+      `**Consistency over ${c.repeats} runs per case:** pass^${c.repeats} (passed every run) **${pct(c.passAllRuns)}** · pass@${c.repeats} (passed at least once) ${pct(c.passAnyRun)} · flaky cases: ${c.flakyCases.length ? c.flakyCases.map((f) => `\`${f.id}\` ${f.passed}/${f.runs}`).join(", ") : "none"}`
+    );
+  }
   if (r.failures.length) {
     lines.push("", "<details><summary>Failures</summary>", "", "| Case | Category | Why |", "|---|---|---|");
     for (const f of r.failures) lines.push(`| \`${f.id}\` | ${f.category} | ${f.reason.replace(/\|/g, "\\|").slice(0, 400)} |`);

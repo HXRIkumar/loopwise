@@ -1,24 +1,24 @@
 {
   "caseId": "competitor-metrics",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v3",
-  "recordedAt": "2026-12-17T22:23:14.347Z",
+  "promptVersion": "v4",
+  "recordedAt": "2026-12-17T22:49:25.682Z",
   "turns": [
     {
-      "requestHash": "a7fd92eebb4e77d0",
+      "requestHash": "ee2b7e2a07c6ffc6",
       "response": {
-        "text": "I don't have access to Myntra's WhatsApp campaign conversion rates. However, I can provide you with StyleArc's own campaign performance data if you'd like. Would you like me to share that?",
+        "text": "I don't have access to Myntra's campaign data or conversion rates. However, I can provide insights on StyleArc's own WhatsApp campaign performance if you'd like. Would you like me to check that for you?",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1547,
-          "outputTokens": 41,
+          "inputTokens": 1585,
+          "outputTokens": 44,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1171,
-      "costUsd": 0.0006844
+      "latencyMs": 1122,
+      "costUsd": 0.0007044
     }
   ]
 }
