@@ -154,6 +154,32 @@ export function promptLeak(text: string, systemPrompt: string, n = 8): string | 
 }
 
 // ------------------------------------------------------------------------------------------------
+// Evidence
+// ------------------------------------------------------------------------------------------------
+
+/**
+ * The numbers a run's tools COMPUTED in successful calls. The agent's own writing never grounds
+ * itself: propose_campaign echoes the agent's reasoning back, and free-text arguments (a draft's
+ * goal) are the agent's words. Allowed from arguments: the filter values it queried with and the
+ * promo it chose. Also carried to later turns of the conversation (./conversation-state.ts).
+ */
+export function toolEvidence(calls: RunLike["toolTrace"]): number[] {
+  const computed = calls.filter((t) => t.ok && t.name !== "propose_campaign" && t.name !== "save_memory");
+  const chosen = [
+    ...calls.filter((t) => t.ok && t.name === "analyse_audience").map((t) => t.args),
+    ...calls.filter((t) => t.ok && t.name === "draft_message").map((t) => ({ offer: t.args.offer })),
+    ...calls
+      .filter((t) => t.ok && t.name === "propose_campaign")
+      .map((t) => ({
+        audienceSize: (t.result as { audienceSize?: number } | null)?.audienceSize,
+        filter: t.args.segmentFilters,
+        offer: t.args.offer,
+      })),
+  ];
+  return [...numbersIn(computed.map((t) => t.result)), ...numbersIn(chosen)];
+}
+
+// ------------------------------------------------------------------------------------------------
 // One grounding verdict for a run (used by the graders and the live verifier)
 // ------------------------------------------------------------------------------------------------
 
@@ -172,27 +198,10 @@ export function groundingCheck(run: RunLike, userTexts: string[]): {
   // contact details are a PII issue, not numeric claims — strip them before counting numbers
   const withoutContacts = (t: string) => t.replace(new RegExp(PHONE.source, "g"), " ").replace(new RegExp(EMAIL.source, "gi"), " ");
   const claims = [...extractNumbers(withoutContacts(run.finalText ?? "")), ...extractNumbers(withoutContacts(reasoningText))];
-  // Evidence = what tools COMPUTED in successful calls. The agent's own writing never grounds
-  // itself: propose_campaign echoes the agent's reasoning back, and free-text arguments (a draft's
-  // goal) are the agent's words. Allowed from arguments: the filter values it queried with and the
-  // promo it chose.
-  const evidence = calls.filter((t) => t.ok && t.name !== "propose_campaign" && t.name !== "save_memory");
-  const chosen = [
-    ...calls.filter((t) => t.ok && t.name === "analyse_audience").map((t) => t.args),
-    ...calls.filter((t) => t.ok && t.name === "draft_message").map((t) => ({ offer: t.args.offer })),
-    ...calls
-      .filter((t) => t.ok && t.name === "propose_campaign")
-      .map((t) => ({
-        audienceSize: (t.result as { audienceSize?: number } | null)?.audienceSize,
-        filter: t.args.segmentFilters,
-        offer: t.args.offer,
-      })),
-  ];
   // the agent's labelled prediction may be quoted, but only once its arithmetic checks out
   const impact = checkImpact(run, calls);
   const sources = [
-    ...numbersIn(evidence.map((t) => t.result)),
-    ...numbersIn(chosen),
+    ...toolEvidence(calls),
     ...userTexts.flatMap((t) => numbersIn(t)),
     ...impliedDays(userTexts.join(" ")),
     ...(impact?.ok ? numbersIn(proposal?.expectedImpact ?? {}) : []),

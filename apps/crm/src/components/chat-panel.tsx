@@ -73,7 +73,8 @@ type FinalPayload = {
   metrics?: RunMetrics | null;
   verification?: Verification | null;
   memories?: MemoryChip[];
-  summary?: string | null;
+  state?: string | null;
+  foldedTurns?: number;
 };
 
 const fmtSecs = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
@@ -143,8 +144,10 @@ export function ChatPanel({ initialPrompt }: { initialPrompt?: string }) {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  // running summary of older turns, from the server (context compaction) — sent back each turn
-  const [summary, setSummary] = useState<string | null>(null);
+  // sealed conversation state from the server (summary of older turns + earlier tool evidence),
+  // sent back as-is each turn; and how many leading turns that summary already covers
+  const [convState, setConvState] = useState<string | null>(null);
+  const [folded, setFolded] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const prefilledInitial = useRef(false);
@@ -158,7 +161,11 @@ export function ChatPanel({ initialPrompt }: { initialPrompt?: string }) {
     const text = prompt.trim();
     if (!text || loading) return;
 
-    const history = messages.filter((m) => !m.error && m.content).map((m) => ({ role: m.role, content: m.content }));
+    // only the turns the summary doesn't cover yet
+    const history = messages
+      .filter((m) => !m.error && m.content)
+      .map((m) => ({ role: m.role, content: m.content }))
+      .slice(folded);
 
     setMessages((m) => [...m, { role: "user", content: text }, { role: "assistant", content: "", trace: [], streaming: true }]);
     setInput("");
@@ -176,7 +183,7 @@ export function ChatPanel({ initialPrompt }: { initialPrompt?: string }) {
       const res = await fetch("/api/agent", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ prompt: text, history: history.slice(-40), summary }),
+        body: JSON.stringify({ prompt: text, history: history.slice(-40), state: convState }),
       });
 
       if (!res.ok || !res.body) {
@@ -211,7 +218,8 @@ export function ChatPanel({ initialPrompt }: { initialPrompt?: string }) {
             patchLast((p) => ({ ...p, trace: snapshot }));
           } else if (parsed.event === "final") {
             const d = parsed.data as FinalPayload;
-            if (d.summary !== undefined) setSummary(d.summary ?? null);
+            if (d.state !== undefined) setConvState(d.state ?? null);
+            if (d.foldedTurns) setFolded((f) => f + d.foldedTurns!);
             patchLast((p) => ({
               ...p,
               content: d.finalText ?? "…",
