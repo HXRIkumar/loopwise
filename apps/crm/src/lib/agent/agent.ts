@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getProvider, type LLMProvider } from "@/lib/llm";
+import { errorKindOf, getProvider, type LLMErrorKind, type LLMProvider } from "@/lib/llm";
 import { logger } from "@/lib/logger";
 import { TOOLS, type ToolContext } from "./tools";
 import { runAgentLoop, emptyMetrics, type AgentResult, type RunMetrics } from "./loop";
@@ -14,6 +14,17 @@ import type { RecalledMemory } from "@/lib/memory/memory";
 export { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompts";
 
 export type RunStatus = "ok" | "degraded" | "turn_limit";
+
+const ELSEWHERE = "Everything else in Loopwise still works: you can build and fire campaigns manually from the Campaigns tab.";
+
+/** What the marketer reads when the model can't be reached — specific, honest, actionable. */
+const DEGRADED_MESSAGE: Record<LLMErrorKind, string> = {
+  quota_exhausted: `I can't think right now: the AI model's account is out of usage credits, so I'm pausing calls until an admin tops it up. ${ELSEWHERE}`,
+  auth: `I can't reach the AI model: it rejected Loopwise's API key. An admin needs to update it. ${ELSEWHERE}`,
+  rate_limited: `The AI model is busy (rate-limited) right now. Try again in a minute. ${ELSEWHERE}`,
+  unavailable: `I hit an error reaching the AI model. Please try again in a moment. ${ELSEWHERE}`,
+  bad_request: `Something in that request tripped up the AI model. Try rephrasing it. ${ELSEWHERE}`,
+};
 
 function telemetryColumns(m: RunMetrics | undefined, status: RunStatus, userId: string | null) {
   return {
@@ -52,6 +63,7 @@ async function persistAgentRun(
       proposal: result.proposedCampaign?.reasoning ?? null,
       turns: result.turns,
       promptVersion: PROMPT_VERSION,
+      verification: result.verification ?? null,
       // kept in JSON too, so metrics survive on a DB that hasn't run the telemetry migration yet
       metrics: result.metrics ?? null,
     } as unknown as Prisma.InputJsonValue,
@@ -156,13 +168,10 @@ export async function runAgent(
       summary,
     };
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    const isQuota = /429|RESOURCE_EXHAUSTED|quota|rate/i.test(message);
-    log.error({ err: e, provider: providerName }, "agent run degraded: model unreachable");
+    const kind = errorKindOf(e);
+    log.error({ err: e, provider: providerName, kind }, "agent run degraded: model unreachable");
     const degraded: AgentResult = {
-      finalText: isQuota
-        ? "I couldn't reach the model right now (it's rate-limited). Everything else in Loopwise works — you can still build and fire campaigns manually from the Campaigns tab."
-        : "I hit an error reaching the model. Please try again in a moment.",
+      finalText: DEGRADED_MESSAGE[kind],
       proposedCampaign: null,
       toolTrace: [],
       turns: 0,
@@ -172,6 +181,7 @@ export async function runAgent(
     };
     const runId = await persistAgentRun(input.prompt, degraded, trace, "degraded", ctx);
     // the raw provider error stays in the logs; the client gets a stable, non-leaky code
-    return { ...degraded, error: isQuota ? "model_rate_limited" : "model_unavailable", runId, requestId: ctx.requestId! };
+    // the raw provider error stays in the logs; the client gets a stable, non-leaky code
+    return { ...degraded, error: `model_${kind}`, runId, requestId: ctx.requestId! };
   }
 }

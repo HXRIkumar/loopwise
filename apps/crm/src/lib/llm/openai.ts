@@ -1,4 +1,5 @@
 import type { ChatMessage, LLMProvider, LLMTurn, ToolSpec } from "./types";
+import { LLMError, classifyHttpError } from "./errors";
 import { emitStep, nextStepId } from "@/lib/agent/trace-bus";
 
 /**
@@ -179,13 +180,15 @@ export class OpenAIProvider implements LLMProvider {
           await sleep(backoffMs(attempt, 500));
           continue;
         }
-        throw e;
+        throw new LLMError("unavailable", `${this.name}: ${e instanceof Error ? e.message : String(e)}`);
       }
 
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
+        const kind = classifyHttpError(res.status, errText);
         const isToolUseFailed = res.status === 400 && /tool_use_failed|Failed to call a function/i.test(errText);
-        const retriable = res.status === 429 || res.status >= 500 || isToolUseFailed;
+        // quota exhaustion also arrives as a 429, but waiting won't fix it: fail fast, no retries
+        const retriable = kind === "rate_limited" || kind === "unavailable" || isToolUseFailed;
         if (retriable && attempt < MAX_RETRIES) {
           const retryAfter = res.headers.get("retry-after");
           const fromHeader = retryAfter ? Math.ceil(parseFloat(retryAfter) * 1000) : NaN;
@@ -199,10 +202,10 @@ export class OpenAIProvider implements LLMProvider {
                 : `provider error (HTTP ${res.status}) — retrying`
           );
           await sleep(waitMs);
-          lastErr = new Error(`${this.name} API ${res.status}: ${errText.slice(0, 200)}`);
+          lastErr = new LLMError(kind, `${this.name} API ${res.status}: ${errText.slice(0, 200)}`, res.status);
           continue;
         }
-        throw new Error(`${this.name} API error ${res.status}: ${errText.slice(0, 500)}`);
+        throw new LLMError(isToolUseFailed ? "bad_request" : kind, `${this.name} API error ${res.status}: ${errText.slice(0, 500)}`, res.status);
       }
 
       // got a good response — if we'd been re-sampling, mark the self-heal as recovered
