@@ -263,7 +263,7 @@ export default async function DashboardPage() {
                 </Link>
               }
             />
-            <div className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label="Customers by persona">
+            <div className={`mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full ${total === 0 ? "bg-foreground/[0.06]" : ""}`} role="img" aria-label="Customers by persona">
               {personaRows
                 .filter((r) => r.count > 0)
                 .map((r) => (
