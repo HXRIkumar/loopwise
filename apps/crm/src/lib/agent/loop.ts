@@ -16,7 +16,7 @@ import { executeTool } from "./execute-tool";
 import { summarizeToolResult } from "./trace";
 import { emitStep, emitReasoning, nextStepId } from "./trace-bus";
 import { captureContent, cleanAttrs, currentTraceId, inSpan, toAttr } from "@/lib/telemetry/tracing";
-import { needsRevision, repairInCode, revisionRequest, summarizeVerification, verifyAnswer, type Verification } from "./verify";
+import { needsRevision, repairInCode, revisionRequest, summarizeVerification, unresolvedIssues, verifyAnswer, type Verification } from "./verify";
 
 export const MAX_TURNS = 5;
 export const AGENT_NAME = "Loop";
@@ -242,6 +242,7 @@ async function loopBody(opts: {
       const stepIndex = nextStepId();
       emitStep({ stepIndex, tool: "verify", args: {}, status: "running", resultSummary: null, ms: null });
       const t0 = performance.now();
+      const draft = finalText;
       const first = verifyAnswer({ finalText, toolTrace, proposedCampaign }, userTexts, instructions);
       let revised = false;
       let remaining = first.issues;
@@ -260,9 +261,14 @@ async function loopBody(opts: {
         remaining = verifyAnswer({ finalText, toolTrace, proposedCampaign }, userTexts, instructions).issues;
       }
       // PII and prompt leakage are repaired in code, never by asking the model again
-      finalText = repairInCode(finalText, remaining);
-      const unresolved = remaining.filter((i) => i.kind === "ungrounded_numbers" || i.kind === "impact_inconsistent");
-      const v: Verification = { checkedNumbers: first.checkedNumbers, issues: first.issues, revised, passed: unresolved.length === 0 };
+      finalText = repairInCode(finalText, remaining, { systemPrompt: instructions, proposalName: proposedCampaign?.name });
+      const v: Verification = {
+        checkedNumbers: first.checkedNumbers,
+        issues: first.issues,
+        revised,
+        passed: unresolvedIssues(remaining).length === 0,
+        ...(finalText !== draft && { draft }),
+      };
       span.setAttributes({
         "loopwise.verify.issues": first.issues.map((i) => i.kind).join(","),
         "loopwise.verify.revised": revised,

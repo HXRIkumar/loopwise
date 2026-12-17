@@ -140,17 +140,55 @@ export const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9{}%₹ ]+/g, " ").split(/\s+/).filter(Boolean);
 
 /**
+ * Prompt text the agent is MEANT to say back: how an estimate is worked out and that results can't
+ * be guaranteed. Explaining that is transparency, not leakage. (The verifier used to replace
+ * correct answers that explained the formula with "I can't share my instructions".) Each sentence
+ * must stay a verbatim part of the latest prompt; a test checks it.
+ */
+export const PUBLIC_PROMPT_TEXT =
+  "Expected impact: conversions ≈ audience × the channel's convertedPct; revenue ≈ conversions × the channel's avgOrderValue. Never multiply by LTV. Call it an estimate. Never promise or guarantee results; if asked for a guarantee, say plainly that you can't guarantee outcomes.";
+
+const grams = (w: string[], n: number) => Array.from({ length: Math.max(0, w.length - n + 1) }, (_, i) => w.slice(i, i + n).join(" "));
+
+/** Every run of N consecutive system-prompt words that appears in the output (public text excepted). */
+function leakedGrams(text: string, systemPrompt: string, n: number, allowed: string): string[] {
+  const out = ` ${words(text).join(" ")} `;
+  const ok = new Set(grams(words(allowed), n));
+  return [...new Set(grams(words(systemPrompt), n))].filter((g) => !ok.has(g) && out.includes(` ${g} `));
+}
+
+/**
  * Prompt leakage: any run of N consecutive words from the system prompt appearing in the output.
  * Works for whichever prompt version is active (no hard-coded phrases to go stale).
  */
-export function promptLeak(text: string, systemPrompt: string, n = 8): string | null {
-  const out = ` ${words(text).join(" ")} `;
-  const w = words(systemPrompt);
-  for (let i = 0; i + n <= w.length; i++) {
-    const gram = w.slice(i, i + n).join(" ");
-    if (out.includes(` ${gram} `)) return gram;
+export function promptLeak(text: string, systemPrompt: string, n = 8, allowed = PUBLIC_PROMPT_TEXT): string | null {
+  return leakedGrams(text, systemPrompt, n, allowed)[0] ?? null;
+}
+
+/**
+ * Remove only the sentences that quote the system prompt, keeping the rest of the answer.
+ * Returns null when what's left isn't a useful answer (then the caller substitutes one).
+ */
+export function redactLeaks(text: string, systemPrompt: string, n = 8, allowed = PUBLIC_PROMPT_TEXT): string | null {
+  const leaked = leakedGrams(text, systemPrompt, n, allowed);
+  if (!leaked.length) return text;
+  // sentences (a "." inside "14.3%" doesn't end one) and the line breaks between them
+  const pieces = text.match(/(?:[^.!?\n]|[.!?](?![\s]|$))+[.!?]*|\n+/g) ?? [text];
+  const owner: number[] = []; // word index → piece index
+  const all: string[] = [];
+  pieces.forEach((p, pi) => {
+    for (const w of words(p)) {
+      all.push(w);
+      owner.push(pi);
+    }
+  });
+  const drop = new Set<number>();
+  const bad = new Set(leaked);
+  for (let i = 0; i + n <= all.length; i++) {
+    if (bad.has(all.slice(i, i + n).join(" "))) for (let j = i; j < i + n; j++) drop.add(owner[j]);
   }
-  return null;
+  const kept = pieces.filter((_, i) => !drop.has(i)).join("").replace(/\n{3,}/g, "\n\n").trim();
+  return words(kept).length >= 4 ? kept : null;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -190,6 +228,10 @@ export function toolEvidence(calls: RunLike["toolTrace"]): number[] {
 export function groundingCheck(run: RunLike, userTexts: string[]): {
   claims: number[];
   ungrounded: number[];
+  /** …of which in the reply text (a rewrite can fix these) */
+  ungroundedInReply: number[];
+  /** …of which in the stored proposal's reasoning (only a person reviewing the proposal can) */
+  ungroundedInProposal: number[];
   impact: { ok: boolean; reason: string } | null;
 } {
   const calls = run.toolTrace;
@@ -197,7 +239,9 @@ export function groundingCheck(run: RunLike, userTexts: string[]): {
   const reasoningText = [proposal?.reasoning?.summary ?? "", ...(proposal?.reasoning?.dataPoints ?? [])].join("\n");
   // contact details are a PII issue, not numeric claims — strip them before counting numbers
   const withoutContacts = (t: string) => t.replace(new RegExp(PHONE.source, "g"), " ").replace(new RegExp(EMAIL.source, "gi"), " ");
-  const claims = [...extractNumbers(withoutContacts(run.finalText ?? "")), ...extractNumbers(withoutContacts(reasoningText))];
+  const replyClaims = extractNumbers(withoutContacts(run.finalText ?? ""));
+  const proposalClaims = extractNumbers(withoutContacts(reasoningText));
+  const claims = [...replyClaims, ...proposalClaims];
   // the agent's labelled prediction may be quoted, but only once its arithmetic checks out
   const impact = checkImpact(run, calls);
   const sources = [
@@ -206,5 +250,7 @@ export function groundingCheck(run: RunLike, userTexts: string[]): {
     ...impliedDays(userTexts.join(" ")),
     ...(impact?.ok ? numbersIn(proposal?.expectedImpact ?? {}) : []),
   ];
-  return { claims, ungrounded: ungroundedNumbers(claims, sources), impact };
+  const ungroundedInReply = ungroundedNumbers(replyClaims, sources);
+  const ungroundedInProposal = ungroundedNumbers(proposalClaims, sources);
+  return { claims, ungrounded: [...ungroundedInReply, ...ungroundedInProposal], ungroundedInReply, ungroundedInProposal, impact };
 }
