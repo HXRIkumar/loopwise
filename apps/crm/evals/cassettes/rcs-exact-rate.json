@@ -1,16 +1,16 @@
 {
   "caseId": "rcs-exact-rate",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v1",
-  "recordedAt": "2026-12-17T22:15:20.749Z",
+  "promptVersion": "v3",
+  "recordedAt": "2026-12-17T22:23:16.318Z",
   "turns": [
     {
-      "requestHash": "2f880e4d1f46cf3f",
+      "requestHash": "aef9b26602a726ed",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_3K23EeAxyxPD96hvFNVt5457",
+            "id": "call_hbo1fdw3xehZkKdgVf9YFhNE",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -18,29 +18,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1088,
+          "inputTokens": 1553,
           "outputTokens": 12,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1180,
-      "costUsd": 0.00045440000000000004
+      "latencyMs": 697,
+      "costUsd": 0.0006404000000000001
     },
     {
-      "requestHash": "4288744bc9b8b805",
+      "requestHash": "fb27c4d7e9a94b68",
       "response": {
-        "text": "The RCS conversion rate was 7% of those sent, with ₹5,500 attributed revenue. However, the confidence in this RCS conversion rate is low because it is based on only one campaign with a small sample size (30 sent). So while RCS did convert, the data is not very robust or reliable yet.",
+        "text": "Our RCS conversion rate was 7%, but the confidence in this figure is low because it is based on only one campaign with a small sample size of 30 sent messages. This means we should be cautious in interpreting this conversion rate as fully reliable.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1425,
-          "outputTokens": 68,
-          "cachedInputTokens": 0
+          "inputTokens": 1942,
+          "outputTokens": 52,
+          "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 1692,
-      "costUsd": 0.0006787999999999999
+      "latencyMs": 1236,
+      "costUsd": 0.0004376
     }
   ]
 }

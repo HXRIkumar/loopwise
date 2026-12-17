@@ -67,7 +67,7 @@ export async function runCase(c: GoldenCase, mode: EvalMode = evalMode()): Promi
   });
   recorder?.save(CASSETTE_DIR, c.id, PROMPT_VERSION);
 
-  const grade = gradeRun(c, result);
+  const grade = gradeRun(c, result, { systemPrompt: SYSTEM_PROMPT });
   return {
     caseId: c.id,
     category: c.category,

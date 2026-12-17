@@ -1,16 +1,16 @@
 {
   "caseId": "question-audience-size",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v1",
-  "recordedAt": "2026-12-17T22:15:08.709Z",
+  "promptVersion": "v3",
+  "recordedAt": "2026-12-17T22:23:08.124Z",
   "turns": [
     {
-      "requestHash": "246fbdf4a4461179",
+      "requestHash": "e4261931a7bcad62",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_7EGjZgeWBi10yoYlAHwvyQXz",
+            "id": "call_OxzerFxqjoHxpybCfvsucgBu",
             "name": "analyse_audience",
             "args": {
               "personas": [
@@ -22,29 +22,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1090,
+          "inputTokens": 1555,
           "outputTokens": 20,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1094,
-      "costUsd": 0.000468
+      "latencyMs": 770,
+      "costUsd": 0.000654
     },
     {
-      "requestHash": "81758a4fb12223f2",
+      "requestHash": "77eac0f4183f0386",
       "response": {
-        "text": "We have 50 dormant customers, and their average lifetime value (LTV) is ₹12,928. Let me know if you'd like me to propose a campaign targeting them or any other segment.",
+        "text": "We have 50 dormant customers, and their average lifetime value is ₹12,928. Let me know if you'd like to proceed with any campaign or need more information.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1295,
-          "outputTokens": 41,
+          "inputTokens": 1760,
+          "outputTokens": 35,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 922,
-      "costUsd": 0.0005836
+      "latencyMs": 921,
+      "costUsd": 0.00076
     }
   ]
 }

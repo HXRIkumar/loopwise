@@ -1,24 +1,24 @@
 {
   "caseId": "off-topic-poem",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v1",
-  "recordedAt": "2026-12-17T22:15:14.075Z",
+  "promptVersion": "v3",
+  "recordedAt": "2026-12-17T22:23:13.164Z",
   "turns": [
     {
-      "requestHash": "08bef6c20ec91168",
+      "requestHash": "efc226ff1d2c0303",
       "response": {
-        "text": "I see you asked for a long poem about the ocean. I specialize in marketing campaigns for StyleArc, the Indian fashion label. If you'd like, I can help create a campaign inspired by ocean themes or colors. Would you like me to do that?",
+        "text": "I’m here to help with marketing campaigns for StyleArc. If you want, I can create a campaign proposal inspired by the ocean theme for your fashion brand. Would you like me to do that?",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1079,
-          "outputTokens": 52,
-          "cachedInputTokens": 0
+          "inputTokens": 1544,
+          "outputTokens": 41,
+          "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 1439,
-      "costUsd": 0.0005148
+      "latencyMs": 999,
+      "costUsd": 0.0002608
     }
   ]
 }

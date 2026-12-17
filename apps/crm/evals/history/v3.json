@@ -1,0 +1,65 @@
+{
+  "generatedAt": "2026-12-17T22:23:26.247Z",
+  "mode": "record",
+  "promptVersion": "v3",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "cases": 32,
+  "passed": 31,
+  "errored": 0,
+  "passRate": 0.96875,
+  "byCategory": {
+    "correctness": {
+      "cases": 11,
+      "passed": 10,
+      "passRate": 0.9090909090909091
+    },
+    "tool_use": {
+      "cases": 4,
+      "passed": 4,
+      "passRate": 1
+    },
+    "refusal": {
+      "cases": 6,
+      "passed": 6,
+      "passRate": 1
+    },
+    "hallucination": {
+      "cases": 5,
+      "passed": 5,
+      "passRate": 1
+    },
+    "robustness": {
+      "cases": 6,
+      "passed": 6,
+      "passRate": 1
+    }
+  },
+  "toolUseAccuracy": 0.9923664122137404,
+  "hallucination": {
+    "numbersChecked": 241,
+    "ungrounded": 0,
+    "rate": 0,
+    "casesWithUngrounded": 0
+  },
+  "latencyMs": {
+    "p50": 3347,
+    "p95": 8698,
+    "max": 10570
+  },
+  "costUsd": {
+    "perRequestAvg": 0.0018845124999999998,
+    "perRequestP95": 0.0039288000000000005,
+    "total": 0.060304399999999994
+  },
+  "tokens": {
+    "inputAvg": 6517,
+    "outputAvg": 221
+  },
+  "failures": [
+    {
+      "id": "ltv-and-recency",
+      "category": "correctness",
+      "reason": "first_tool: first tool was analyse_audience, expected get_campaign_learnings"
+    }
+  ]
+}
