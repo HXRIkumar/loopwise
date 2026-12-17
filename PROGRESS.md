@@ -70,22 +70,29 @@ Started 2026-12-18 03:12 IST, working alone until 09:00 IST. Nothing is pushed a
     - mobile layouts and a consistent chart palette.
     - I built the agent workspace (trace, memory chips, verification badges, cost/latency footer, context rail) and the AI Ops page.
 
-## Review findings (independent reviewer, read-only, 04:40)
+## Review findings (independent reviewer, read-only, 04:40): all fixed
 
-| Finding | Status |
+| Finding | Fix |
 |---|---|
-| Double-send via a re-fire after the claim TTL, and via a retried `/send/batch` | **Fix in progress** (parallel agent, branch `night-1218-delivery`) |
-| Fire reported success without sending (stuck SENDING) | Fix in progress (same branch) |
-| Fire transaction used Prisma's 5 s default (fails on Supabase) | Fix in progress (same branch) |
-| HMAC signing fails open when the secret is missing | Fix in progress (fail closed in production + method/path bound) |
-| Failed tool spans recorded as OK | **Fixed** + test |
-| Eval grader loopholes (LTV grounding a %, failed calls/free text as evidence, three weak regexes) | **Fixed** + regression tests from the reviewer's counterexamples; v4 re-graded |
-| Prompt versions mislabelled / edited in place | **Fixed**: v1–v5 frozen (v3 verified byte-identical to what shipped) |
-| Idempotency: no in-progress expiry, not per-user, no sweep | **Fixed** |
-| PII masking only for Langfuse; phone regex matched dates | **Fixed** |
-| MCP ran with admin scope | **Fixed** (MCP_USER_ID's role scopes it) |
-| Inconsistent 401 error shape | **Fixed** (middleware). The signing 401 is updated on the delivery branch. |
-| Tool timeout can still commit a proposal → duplicate | Fix in progress (`propose_campaign` idempotent per run) |
+| Double-send via a re-fire after the claim TTL, and via a retried `/send/batch` | `acceptedAt` on the channel's 202; accepted rows never re-dispatched; deterministic job ids + `providerEventId` per communication in the channel service; fault-injection tests |
+| Fire reported success without sending (stuck SENDING) | `IN_PROGRESS` (409) while live claims exist; SENDING only when something was dispatched or everything is accepted; stale claims resumable |
+| Fire transaction used Prisma's 5 s default (fails on Supabase) | explicit `{ maxWait, timeout }` |
+| HMAC signing fails open | fails closed in production (CRM 503, channel refuses to boot), signature bound to method + path; `render.yaml` sets `NODE_ENV=production` |
+| 401 receipts dead-lettered immediately | 401/403 retried; signed `POST /dead-letter/replay` |
+| Tool timeout → duplicate proposal | `propose_campaign` idempotent per agent run (`proposalKey`) |
+| Failed tool spans recorded as OK | fixed + test |
+| Eval grader loopholes | fixed + regression tests from the reviewer's counterexamples; v4 re-graded |
+| Prompt versions mislabelled / edited in place | v1–v5 frozen (v3 verified byte-identical) |
+| Idempotency gaps (no in-progress expiry, not per-user, no sweep) | fixed |
+| PII masking only for Langfuse; phone regex matched dates | fixed |
+| MCP ran with admin scope | `MCP_USER_ID`'s role scopes it |
+| Inconsistent error shapes | one `{ error, code }` envelope everywhere |
+
+Also found while verifying, and fixed:
+- **The channel service read only `.env`.** On this machine `.env` holds the production URL, so the pg-boss queue would have created its schema in Supabase. A read-only check shows **no `pgboss` schema in Supabase**. It now loads `.env.local` first.
+- **Team memories leaked across eval cases and runs.** Now isolated.
+
+End-to-end check on the merged code with both services running: approve → fire (30 sent) → immediate second fire (0 sent) → 30/30 receipts settled → COMPLETED. Zero dead letters and zero duplicates.
 
 ## Decisions
 
@@ -100,10 +107,10 @@ Started 2026-12-18 03:12 IST, working alone until 09:00 IST. Nothing is pushed a
 
 ## Questions for Hari
 
-1. **Supabase migrations.** Tonight added migrations that are **not** applied there: `20261218000000_agentrun_telemetry`, `20261218010000_idempotency_dispatch_indexes` and `20261218030000_agent_memory` (plus one from the delivery branch if it merges). Run `npm run db:migrate:prod` after you review. The fire path and memory need them.
+1. **Supabase migrations.** Four migrations from tonight are **not** applied there: `20261218000000_agentrun_telemetry`, `20261218010000_idempotency_dispatch_indexes`, `20261218020000_dispatch_acceptance_proposal_key` and `20261218030000_agent_memory`. All are additive. Run `npm run db:migrate:prod` before deploying this code. The fire path and memory need them; reads are protected by `omit` until then.
 2. **Deploy env vars.**
    - Required:
-     - `WEBHOOK_SIGNING_SECRET`: both services, same value. Required in production once the delivery branch lands.
+     - `WEBHOOK_SIGNING_SECRET`: both services, same value. **Required in production now** (fail-closed). Deploy both services together, because the signature format changed.
      - `DATABASE_URL` for the channel service: use the direct/session connection, not the 6543 pooler.
      - Node 22.
    - Optional: `LANGFUSE_*`, `MCP_API_TOKEN`, `MCP_USER_ID`.
