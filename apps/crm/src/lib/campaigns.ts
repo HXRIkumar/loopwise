@@ -9,6 +9,7 @@ import { renderMessage } from "@/lib/render";
 import { sendBatchToChannel, wakeChannel, type ChannelSend } from "@/lib/channel";
 import { PERSONA_LABEL } from "@/lib/display";
 import { Prisma, type Channel } from "@prisma/client";
+import { createHash } from "node:crypto";
 
 export type CreateCampaignInput = {
   name: string;
@@ -20,9 +21,28 @@ export type CreateCampaignInput = {
   expectedImpact?: Prisma.InputJsonValue;
   reasoning?: Prisma.InputJsonValue;
   ownerId?: string | null; // Part C: the creating user owns the campaign (builder + agent both pass it)
+  /** The agent run proposing this. A second proposal with the same name in the same run returns the first. */
+  requestId?: string | null;
 };
 
-/** Create a campaign in PROPOSED state. Used by the manual form AND the agent's propose tool. */
+/**
+ * How long an agent run's proposal key dedupes. A run (with its tool retries) ends well inside this;
+ * the bound only matters if a client reuses its x-request-id across runs.
+ */
+export const PROPOSAL_DEDUPE_WINDOW_MS = 10 * 60 * 1000;
+
+function isUniqueViolation(e: unknown): boolean {
+  return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+}
+
+/**
+ * Create a campaign in PROPOSED state. Used by the manual form AND the agent's propose tool.
+ *
+ * With a requestId the create is idempotent per (owner, run, name): a tool call that timed out but
+ * still committed, then retried by the model, gets the campaign the first attempt made instead of a
+ * duplicate PROPOSED twin. The UNIQUE proposalKey makes that hold under concurrency too — a racing
+ * retry waits on the first insert and then hits the conflict.
+ */
 export async function createCampaign(input: CreateCampaignInput) {
   const filter = SegmentFilterSchema.parse(input.filter);
   const { count } = await previewSegment(filter);
@@ -39,14 +59,35 @@ export async function createCampaign(input: CreateCampaignInput) {
     reasoningJson: input.reasoning ?? undefined,
     status: "PROPOSED" as const,
   };
-  try {
-    return await prisma.campaign.create({ data: { ...data, ownerId: input.ownerId ?? null } });
-  } catch (e) {
-    // Pre-migration fallback: ownerId column not applied yet → create without it.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2022") {
-      return await prisma.campaign.create({ data });
+  const proposalKey = input.requestId
+    ? createHash("sha256").update(`${input.ownerId ?? ""}\n${input.requestId}\n${input.name}`).digest("hex")
+    : null;
+  const insert = async () => {
+    try {
+      return await prisma.campaign.create({ data: { ...data, ownerId: input.ownerId ?? null, proposalKey } });
+    } catch (e) {
+      // Pre-migration fallback: ownerId / proposalKey columns not applied yet → create without them.
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2022") {
+        return await prisma.campaign.create({ data });
+      }
+      throw e;
     }
-    throw e;
+  };
+  if (!proposalKey) return insert();
+
+  // Retire the key of an old or already-acted-on proposal, so only a live one can absorb a retry.
+  await prisma.campaign.updateMany({
+    where: {
+      proposalKey,
+      OR: [{ createdAt: { lt: new Date(Date.now() - PROPOSAL_DEDUPE_WINDOW_MS) } }, { status: { not: "PROPOSED" } }],
+    },
+    data: { proposalKey: null },
+  });
+  try {
+    return await insert();
+  } catch (e) {
+    if (!isUniqueViolation(e)) throw e;
+    return prisma.campaign.findUniqueOrThrow({ where: { proposalKey } });
   }
 }
 
