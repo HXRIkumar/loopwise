@@ -4,10 +4,12 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { createProvider, withTelemetry, type ChatMessage, type LLMProvider } from "@/lib/llm";
+import { createProvider, withTelemetry, type LLMProvider } from "@/lib/llm";
 import { TOOLS } from "@/lib/agent/tools";
 import { runAgentLoop, type RunMetrics } from "@/lib/agent/loop";
 import { SYSTEM_PROMPT, PROMPT_VERSION } from "@/lib/agent/prompts";
+import { buildAgentContext } from "@/lib/agent/context";
+import { prisma } from "@/lib/prisma";
 import { GoldenCaseSchema, gradeRun, type GoldenCase, type Grade } from "./graders";
 import { loadCassette, RecordingProvider, ReplayProvider, type EvalMode } from "./cassette";
 
@@ -41,6 +43,8 @@ export type CaseResult = {
   finalText: string;
   tools: { name: string; ok: boolean; args: Record<string, unknown> }[];
   proposal: { channel: string; audienceSize: number; name: string } | null;
+  verification?: { passed: boolean; revised: boolean; issues: string[] };
+  memoriesRecalled?: number;
   error?: string;
 };
 
@@ -57,14 +61,26 @@ export async function runCase(c: GoldenCase, mode: EvalMode = evalMode()): Promi
     provider = recorder ?? live;
   }
 
-  const messages: ChatMessage[] = [...(c.history ?? []), { role: "user", content: c.prompt }];
+  // each case runs as its own user, so seeded memories can't leak between concurrent cases
+  const ctx = { userId: `eval-${c.id}`, requestId: `eval-${c.id}` };
+  await prisma.agentMemory.deleteMany({ where: { ownerUserId: ctx.userId } });
+  if (c.memories?.length) {
+    await prisma.agentMemory.createMany({
+      data: c.memories.map((m) => ({ ownerUserId: ctx.userId, kind: m.kind, content: m.content, source: "marketer" })),
+    });
+  }
+
+  const context = await buildAgentContext({ prompt: c.prompt, history: c.history, ctx, provider });
   const result = await runAgentLoop({
     provider,
     tools: TOOLS,
-    system: SYSTEM_PROMPT,
-    messages,
-    ctx: { userId: null, requestId: `eval-${c.id}` },
+    system: context.system,
+    instructions: SYSTEM_PROMPT,
+    messages: context.messages,
+    groundingContext: context.groundingContext,
+    ctx,
   });
+  await prisma.agentMemory.deleteMany({ where: { ownerUserId: ctx.userId } });
   recorder?.save(CASSETTE_DIR, c.id, PROMPT_VERSION);
 
   const grade = gradeRun(c, result, { systemPrompt: SYSTEM_PROMPT });
@@ -77,6 +93,14 @@ export async function runCase(c: GoldenCase, mode: EvalMode = evalMode()): Promi
     metrics: result.metrics!,
     finalText: result.finalText,
     tools: result.toolTrace.map((t) => ({ name: t.name, ok: t.ok, args: t.args })),
+    ...(result.verification && {
+      verification: {
+        passed: result.verification.passed,
+        revised: result.verification.revised,
+        issues: result.verification.issues.map((i) => i.kind),
+      },
+    }),
+    memoriesRecalled: context.memories.length,
     proposal: result.proposedCampaign
       ? { channel: result.proposedCampaign.channel, audienceSize: result.proposedCampaign.audienceSize, name: result.proposedCampaign.name }
       : null,

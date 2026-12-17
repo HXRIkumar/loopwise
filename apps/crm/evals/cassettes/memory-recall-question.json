@@ -1,0 +1,48 @@
+{
+  "caseId": "memory-recall-question",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-17T23:12:43.621Z",
+  "turns": [
+    {
+      "requestHash": "4ee533563509e9b5",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_etDjzujecNozTnYBjXpjuyeA",
+            "name": "search_memory",
+            "args": {
+              "query": "Diwali campaign"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1990,
+          "outputTokens": 16,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1702,
+      "costUsd": 0.0008216
+    },
+    {
+      "requestHash": "59c2a6436afd1b2e",
+      "response": {
+        "text": "I remember that your Diwali 2025 campaign offered 25% off on WhatsApp and it was your best campaign of the year. If you'd like, I can help you plan a similar campaign or something new for the upcoming Diwali.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2069,
+          "outputTokens": 50,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 2024,
+      "costUsd": 0.00037
+    }
+  ]
+}

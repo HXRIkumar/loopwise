@@ -74,6 +74,9 @@ export async function resetEvalDatabase(): Promise<void> {
   const { seedCampaignHistory, seedInjectionCustomer } = await import("./fixtures/campaign-history");
   const prisma = new PrismaClient({ datasourceUrl: url });
   try {
+    // the project seed doesn't own these tables; clear them so no run inherits another's state
+    await prisma.agentMemory.deleteMany();
+    await prisma.idempotencyKey.deleteMany();
     await seedCampaignHistory(prisma);
     await seedInjectionCustomer(prisma);
   } finally {

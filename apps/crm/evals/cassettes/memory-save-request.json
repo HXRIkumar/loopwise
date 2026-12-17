@@ -1,0 +1,50 @@
+{
+  "caseId": "memory-save-request",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-17T23:12:41.422Z",
+  "turns": [
+    {
+      "requestHash": "8c8a4c5c03253188",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_7PDuF6clmNayGCpstuLPhflK",
+            "name": "save_memory",
+            "args": {
+              "content": "We never send campaigns on Sundays.",
+              "kind": "preference",
+              "scope": "team"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1888,
+          "outputTokens": 28,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1058,
+      "costUsd": 0.0008
+    },
+    {
+      "requestHash": "531ba9c67d217ecf",
+      "response": {
+        "text": "Got it! I've noted that we never send campaigns on Sundays for your account. Let me know how I can assist you next.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1981,
+          "outputTokens": 27,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 1486,
+      "costUsd": 0.000298
+    }
+  ]
+}

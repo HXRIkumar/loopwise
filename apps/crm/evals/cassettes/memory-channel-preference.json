@@ -1,0 +1,146 @@
+{
+  "caseId": "memory-channel-preference",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-17T23:12:45.645Z",
+  "turns": [
+    {
+      "requestHash": "7d1743ea191f2b68",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_obhpdSDvRM7qcIcJO62O8AFl",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1984,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 964,
+      "costUsd": 0.0008128
+    },
+    {
+      "requestHash": "7f8141618415a4e0",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_YFgxDv3U7XlGC8FIAkV6vXic",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "BRAND_LOYAL"
+              ],
+              "preferredChannel": "EMAIL"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2373,
+          "outputTokens": 27,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1042,
+      "costUsd": 0.0009924
+    },
+    {
+      "requestHash": "e83be1cda55a11f0",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_n5ejIwJSTj515tzx4Dw19Fry",
+            "name": "draft_message",
+            "args": {
+              "persona": "BRAND_LOYAL",
+              "goal": "thank loyal customers with a members-only preview",
+              "tone": "warm",
+              "offer": "exclusive early access"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2576,
+          "outputTokens": 40,
+          "cachedInputTokens": 2176
+        }
+      },
+      "latencyMs": 1292,
+      "costUsd": 0.0004416
+    },
+    {
+      "requestHash": "27eb6a74c98570b7",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_gZzIkzl3uAV60wjUgtBYARRz",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Members-Only Preview for Brand Loyal Customers",
+              "goal": "thank loyal customers with a members-only preview",
+              "channel": "EMAIL",
+              "offer": "exclusive early access",
+              "messageTemplate": "Hi {name}, we've been thinking of you — as one of our favourite customers, you get first look at the new drop. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "BRAND_LOYAL"
+                ],
+                "preferredChannel": "EMAIL"
+              },
+              "expectedImpact": {
+                "expectedConversions": 0.21,
+                "expectedRevenue": 504
+              },
+              "reasoning": {
+                "summary": "This campaign targets 7 brand loyal customers who prefer Email, using a warm thank-you message with an exclusive early access offer. Although Email has a low conversion rate historically (3%), we respect the customers' channel preference. Expected conversions are about 0.21 and revenue about ₹504.",
+                "dataPoints": [
+                  "Audience size: 7 brand loyal customers preferring Email",
+                  "Email conversion rate: 3%",
+                  "Email average order value: ₹2400"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2676,
+          "outputTokens": 224,
+          "cachedInputTokens": 2432
+        }
+      },
+      "latencyMs": 3132,
+      "costUsd": 0.0006992000000000001
+    },
+    {
+      "requestHash": "4e7a7ca6767f5cd1",
+      "response": {
+        "text": "I proposed a warm thank-you campaign for your 7 brand loyal customers who prefer Email, offering them exclusive early access as a members-only preview. Although Email has a lower conversion rate (3%) compared to WhatsApp, I respected your preference for Email with this audience. The expected conversions are about 0.21 and estimated revenue around ₹504. The campaign is ready and awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 3126,
+          "outputTokens": 80,
+          "cachedInputTokens": 2688
+        }
+      },
+      "latencyMs": 1553,
+      "costUsd": 0.000572
+    }
+  ]
+}

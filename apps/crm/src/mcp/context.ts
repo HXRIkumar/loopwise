@@ -12,5 +12,5 @@ export async function resolveMcpContext(requestId?: string): Promise<ToolContext
   if (!userId) return { userId: null, restrictToOwnerId: null, requestId };
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
   if (!user) throw new Error(`MCP_USER_ID "${userId}" is not a Loopwise user`);
-  return { userId, restrictToOwnerId: user.role === "EMPLOYEE" ? userId : null, requestId };
+  return { userId, restrictToOwnerId: user.role === "EMPLOYEE" ? userId : null, canWriteTeamMemory: user.role === "ADMIN", requestId };
 }

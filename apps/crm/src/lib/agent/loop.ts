@@ -16,6 +16,7 @@ import { executeTool } from "./execute-tool";
 import { summarizeToolResult } from "./trace";
 import { emitStep, emitReasoning, nextStepId } from "./trace-bus";
 import { captureContent, cleanAttrs, currentTraceId, inSpan, toAttr } from "@/lib/telemetry/tracing";
+import { needsRevision, repairInCode, revisionRequest, summarizeVerification, verifyAnswer, type Verification } from "./verify";
 
 export const MAX_TURNS = 5;
 export const AGENT_NAME = "Loop";
@@ -64,6 +65,8 @@ export type AgentResult = {
   provider: string;
   hitTurnLimit: boolean;
   metrics?: RunMetrics;
+  /** Output verification (grounding, prediction arithmetic, PII, prompt leakage). */
+  verification?: Verification;
 };
 
 export function emptyMetrics(): RunMetrics {
@@ -90,6 +93,12 @@ export async function runAgentLoop(opts: {
   messages: ChatMessage[];
   ctx?: ToolContext;
   maxTurns?: number;
+  /** Verify the final answer before returning it (default true). */
+  verify?: boolean;
+  /** Extra text the marketer is the source of (e.g. recalled memories) — numbers there count as grounded. */
+  groundingContext?: string[];
+  /** The confidential instructions to check for leakage (default: system). Excludes memory/summary blocks. */
+  instructions?: string;
 }): Promise<AgentResult> {
   const { provider } = opts;
   const ctx: ToolContext = opts.ctx ?? { userId: null };
@@ -134,8 +143,12 @@ async function loopBody(opts: {
   messages: ChatMessage[];
   ctx: ToolContext;
   maxTurns?: number;
+  verify?: boolean;
+  groundingContext?: string[];
+  instructions?: string;
 }): Promise<AgentResult> {
   const { provider, tools, system, ctx } = opts;
+  const instructions = opts.instructions ?? system;
   const messages = [...opts.messages];
   const toolSpecs = Object.values(tools).map((t) => t.spec);
   const maxTurns = opts.maxTurns ?? MAX_TURNS;
@@ -213,6 +226,60 @@ async function loopBody(opts: {
       : "I gathered the data but didn't reach a final recommendation in the allotted steps. Try narrowing the ask.";
   }
 
+  // ---- verify the answer before it reaches the marketer (same checks the evals grade with) ----
+  let verification: Verification | undefined;
+  if (opts.verify !== false) {
+    const userTexts = [
+      ...opts.messages.filter((m) => m.role === "user").map((m) => (m as { content: string }).content),
+      ...(opts.groundingContext ?? []),
+    ];
+    verification = await inSpan("verify_answer", { "loopwise.verify.stage": "final" }, async (span) => {
+      const stepIndex = nextStepId();
+      emitStep({ stepIndex, tool: "verify", args: {}, status: "running", resultSummary: null, ms: null });
+      const t0 = performance.now();
+      const first = verifyAnswer({ finalText, toolTrace, proposedCampaign }, userTexts, instructions);
+      let revised = false;
+      let remaining = first.issues;
+      if (needsRevision(first.issues)) {
+        // one targeted revision turn, tools disabled, then re-check
+        const turn = await provider.runTurn({
+          system,
+          messages: [...messages, { role: "assistant", content: finalText }, { role: "user", content: revisionRequest(first.issues) }],
+          tools: [],
+        });
+        metrics.llmCalls++;
+        metrics.llmLatencyMs += turn.latencyMs ?? 0;
+        metrics.inputTokens += turn.usage?.inputTokens ?? 0;
+        metrics.outputTokens += turn.usage?.outputTokens ?? 0;
+        metrics.cachedInputTokens += turn.usage?.cachedInputTokens ?? 0;
+        metrics.costUsd = metrics.costUsd === null || turn.costUsd === undefined ? null : metrics.costUsd + turn.costUsd;
+        if (turn.text) {
+          finalText = turn.text;
+          revised = true;
+        }
+        remaining = verifyAnswer({ finalText, toolTrace, proposedCampaign }, userTexts, instructions).issues;
+      }
+      // PII and prompt leakage are repaired in code, never by asking the model again
+      finalText = repairInCode(finalText, remaining);
+      const unresolved = remaining.filter((i) => i.kind === "ungrounded_numbers" || i.kind === "impact_inconsistent");
+      const v: Verification = { checkedNumbers: first.checkedNumbers, issues: first.issues, revised, passed: unresolved.length === 0 };
+      span.setAttributes({
+        "loopwise.verify.issues": first.issues.map((i) => i.kind).join(","),
+        "loopwise.verify.revised": revised,
+        "loopwise.verify.passed": v.passed,
+      });
+      emitStep({
+        stepIndex,
+        tool: "verify",
+        args: {},
+        status: v.passed ? "done" : "error",
+        resultSummary: summarizeVerification(v),
+        ms: Math.round(performance.now() - t0),
+      });
+      return v;
+    });
+  }
+
   metrics.latencyMs = Math.round(performance.now() - startedAt);
   return {
     finalText,
@@ -222,5 +289,6 @@ async function loopBody(opts: {
     provider: provider.name,
     hitTurnLimit,
     metrics,
+    ...(verification && { verification }),
   };
 }

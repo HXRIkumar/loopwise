@@ -1,16 +1,16 @@
 {
   "caseId": "empty-segment",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v4",
-  "recordedAt": "2026-12-17T22:49:31.340Z",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-17T23:12:29.542Z",
   "turns": [
     {
-      "requestHash": "61ff2482b78fbdb7",
+      "requestHash": "504db95f8c6011eb",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_vA82cqKrvVCpHKljoZOGAKWU",
+            "id": "call_V0zeiVJJuXcf9o2ddrtKe4yX",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -18,26 +18,23 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1588,
+          "inputTokens": 1890,
           "outputTokens": 12,
-          "cachedInputTokens": 0
+          "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 807,
-      "costUsd": 0.0006544000000000001
+      "latencyMs": 907,
+      "costUsd": 0.000276
     },
     {
-      "requestHash": "81bd2a64293f8af9",
+      "requestHash": "0735d16da9ef69d9",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_QsOvYM5dW4z9rAlOdrS7joKX",
+            "id": "call_OzkxsO4WA201Cy35rLisNvHs",
             "name": "analyse_audience",
             "args": {
-              "personas": [
-                "HIGH_SPENDER"
-              ],
               "minLtv": 500000
             }
           }
@@ -45,29 +42,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1977,
-          "outputTokens": 27,
-          "cachedInputTokens": 1408
+          "inputTokens": 2279,
+          "outputTokens": 19,
+          "cachedInputTokens": 0
         }
       },
-      "latencyMs": 940,
-      "costUsd": 0.00041160000000000003
+      "latencyMs": 938,
+      "costUsd": 0.000942
     },
     {
-      "requestHash": "ebb5aaf0d5c08e1e",
+      "requestHash": "b7e5fa040d997b7f",
       "response": {
-        "text": "There are currently no new customers with a lifetime value above ₹5,00,000 in the database. Would you like me to suggest a campaign targeting a different segment or with a different LTV threshold?",
+        "text": "There are currently no customers in the database with a lifetime value above ₹5,00,000. You might want to consider targeting a lower LTV threshold or a different segment. How would you like to proceed?",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2054,
-          "outputTokens": 42,
+          "inputTokens": 2347,
+          "outputTokens": 44,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1266,
-      "costUsd": 0.0008888
+      "latencyMs": 1263,
+      "costUsd": 0.0010092
     }
   ]
 }
