@@ -28,6 +28,9 @@ function warnIfMisconfigured() {
         `set it to your Render channel-service URL in Vercel (Production AND Preview scopes).`
     );
   }
+  if (deployed && !process.env.WEBHOOK_SIGNING_SECRET) {
+    console.error("[fire] WEBHOOK_SIGNING_SECRET is not set in a deployed environment — the channel service will reject unsigned sends.");
+  }
 }
 
 async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
@@ -80,8 +83,9 @@ export async function sendBatchToChannel(sends: ChannelSend[]): Promise<{ accept
     try {
       const res = await fetchWithTimeout(
         url,
-        // signed fresh on every attempt so a retry never carries a stale timestamp
-        { method: "POST", headers: signedJsonHeaders(payload), body: payload },
+        // signed fresh on every attempt so a retry never carries a stale timestamp. A retry after a
+        // timeout may repeat a batch the service already accepted: it dedupes per communication.
+        { method: "POST", headers: signedJsonHeaders(url, payload), body: payload },
         SEND_TIMEOUT_MS
       );
       const body = await res.text();

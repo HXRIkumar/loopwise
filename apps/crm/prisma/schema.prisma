@@ -151,6 +151,9 @@ model Campaign {
   status              CampaignStatus @default(PROPOSED)
   // Per-employee ownership (Part C). Scalar ref to User.id; globally omitted (safe pre-migration).
   ownerId             String?
+  // Dedupe key for agent proposals (hash of caller + agent run + name): a propose_campaign retried
+  // inside the same run returns the first campaign instead of creating a twin (lib/campaigns.ts).
+  proposalKey         String?        @unique
   createdAt           DateTime       @default(now())
 
   communications Communication[]
@@ -171,6 +174,9 @@ model Communication {
   // Set when fire() atomically claims this row for dispatch, so concurrent or repeated fires hand
   // each communication to the channel service exactly once (a stale claim can be re-claimed).
   dispatchedAt    DateTime?
+  // Set once the channel service 202-accepted the batch holding this row. An accepted row is never
+  // dispatched again; only a claim that was never accepted can expire and be re-claimed.
+  acceptedAt      DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 

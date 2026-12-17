@@ -206,7 +206,10 @@ const proposeCampaign: Tool = {
       });
     }
     // The calling user owns the campaign (passed in explicitly — tools never read cookies).
+    // requestId makes this idempotent per run: if an earlier attempt timed out but still committed,
+    // the model's retry gets that campaign back instead of creating a duplicate proposal.
     const campaign = await createCampaign({
+      requestId: ctx.requestId,
       name: data.name,
       goal: data.goal,
       filter: data.segmentFilters,

@@ -74,8 +74,10 @@ const EnvSchema = z
     RECEIPT_RETRY_DELAY_SECONDS: nonNegativeInt(1),
     RECEIPT_RETRY_BACKOFF: z.stringbool().default(true),
     QUEUE_POLL_INTERVAL_SECONDS: z.coerce.number().min(0.5).default(2),
-    // shared with the CRM; unset = dev mode (unsigned requests accepted, outgoing unsigned).
+    // shared with the CRM; unset = dev mode (unsigned requests accepted, outgoing unsigned) — allowed
+    // only outside production: a production boot without it fails (see superRefine), never opens up.
     WEBHOOK_SIGNING_SECRET: z.string().optional(),
+    NODE_ENV: z.string().optional(),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
     LOG_PRETTY: z.stringbool().default(false),
   })
@@ -85,6 +87,9 @@ const EnvSchema = z
     }
     if (env.QUEUE_DRIVER === "pg" && !env.DATABASE_URL) {
       ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "is required when QUEUE_DRIVER=pg" });
+    }
+    if (env.NODE_ENV === "production" && !env.WEBHOOK_SIGNING_SECRET) {
+      ctx.addIssue({ code: "custom", path: ["WEBHOOK_SIGNING_SECRET"], message: "is required when NODE_ENV=production" });
     }
   })
   .transform((env) => ({
