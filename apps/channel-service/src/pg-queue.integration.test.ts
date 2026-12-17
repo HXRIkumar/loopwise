@@ -286,6 +286,7 @@ describe.skipIf(!DB_URL)("pg-boss driver (integration, real Postgres)", () => {
         return driver.stats();
       },
       deadLetters: () => driver.deadLetters(),
+      replayDeadLetters: () => driver.replayDeadLetters(),
       ready: () => driver.ready(),
       stop: () => driver.stop(),
     };
@@ -304,5 +305,32 @@ describe.skipIf(!DB_URL)("pg-boss driver (integration, real Postgres)", () => {
 
     expectOneLifecycleEach(sends.map((s) => s.communicationId));
     expect(metrics.duplicateSendsSkipped - skippedBefore).toBe(sends.length); // the retry was accepted and fully deduped
+  });
+
+  it("(h) a CRM 401 is retried with backoff, not dead-lettered on the first answer, and POST /dead-letter/replay redelivers it", async () => {
+    crm.respondWith(() => 401); // e.g. the secret was rotated on the CRM first
+    const driver = await start();
+    const base = await serveApp(driver);
+    const job = receiptJob(`h-${randomUUID()}`);
+
+    await driver.enqueueReceipts([job]);
+    const inDlq = async () => (await driver.deadLetters()).items.some((d) => d.event.providerEventId === job.event.providerEventId);
+    await waitFor("the receipt to reach the DLQ after its retries", inDlq);
+    expect(postsFor(job.communicationId)).toHaveLength(3); // 1 attempt + 2 retries — not dead-lettered on the first 401
+    expect((await driver.deadLetters()).items.find((d) => d.event.providerEventId === job.event.providerEventId)).toMatchObject({
+      attempts: 3,
+      lastError: "HTTP 401",
+    });
+
+    crm.respondWith(() => 200); // the operator fixes the secret, then replays
+    expect((await signedPost(base, "/dead-letter/replay", "{}", {})).status).toBe(202);
+    await waitFor("the replayed receipt to land", () => postsFor(job.communicationId).length === 4);
+    await waitFor("the receipt queue to drain", () => receiptsDrained(driver));
+
+    expect(await inDlq()).toBe(false);
+    expect(postsFor(job.communicationId).map((p) => p.receipt.providerEventId)).toEqual(Array(4).fill(job.event.providerEventId));
+    // replaying an empty DLQ is a no-op
+    const again = await signedPost(base, "/dead-letter/replay", "{}");
+    expect(await again.json()).toEqual({ replayed: 0 });
   });
 });

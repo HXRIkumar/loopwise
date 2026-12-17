@@ -8,6 +8,7 @@
  *   GET  /health             → liveness: status + queue depth + throughput metrics
  *   GET  /ready              → readiness: queue backend reachable and workers running
  *   GET  /dead-letter        → receipts that exhausted retries (or were permanently rejected)
+ *   POST /dead-letter/replay → put every dead letter back on the delivery path
  * Inputs are Zod-validated; POSTs are HMAC-verified when WEBHOOK_SIGNING_SECRET is set (required in
  * production — config.ts refuses to boot without it).
  */
@@ -189,6 +190,18 @@ export function createApp({ config, driver, lifecycle = { draining: false } }: A
     }
   });
 
+  // ---- POST /dead-letter/replay : re-deliver every dead letter (signed, like every mutating call) ----
+  // The recovery path once the cause is fixed — e.g. receipts the CRM 401'd during a secret rotation.
+  app.post("/dead-letter/replay", acceptWork, async (_req, res) => {
+    try {
+      const { replayed } = await driver.replayDeadLetters();
+      log.info("dead-letter replay requested", { requestId: res.locals.requestId, replayed });
+      res.status(202).json({ replayed });
+    } catch (e) {
+      queueUnavailable(res, e);
+    }
+  });
+
   // ---- GET /health : liveness — 200 while the process is up, even if the queue backend is not ----
   app.get("/health", async (_req, res) => {
     const base = { crmReceiptsUrl: config.crmReceiptsUrl, channels: CHANNELS, queueDriver: driver.kind, metrics };
@@ -217,7 +230,15 @@ export function createApp({ config, driver, lifecycle = { draining: false } }: A
     res.json({
       service: "channel-service",
       description: "Simulated channel-aware delivery pipeline.",
-      endpoints: ["POST /send", "POST /send/batch", "POST /stress?count=N", "GET /health", "GET /ready", "GET /dead-letter"],
+      endpoints: [
+        "POST /send",
+        "POST /send/batch",
+        "POST /stress?count=N",
+        "GET /health",
+        "GET /ready",
+        "GET /dead-letter",
+        "POST /dead-letter/replay",
+      ],
     });
   });
 

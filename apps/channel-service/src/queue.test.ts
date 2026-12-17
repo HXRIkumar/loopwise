@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { Queue, DeliveryWorker, MemoryQueueDriver, createLimiter, type BatchJob, type SendJob } from "./queue";
-import { metrics } from "./state";
+import { deadLetter, metrics } from "./state";
 
 // Yield one macrotask — long enough for a recipient to "hold" its slot so concurrency is observable.
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -185,5 +185,23 @@ describe("MemoryQueueDriver: idempotent per communication", () => {
 
     expect(seen.sort()).toEqual(sends.map((s) => s.communicationId).sort());
     expect(metrics.duplicateSendsSkipped - skippedBefore).toBe(27);
+  });
+
+  it("replays dead letters through the normal delivery path and empties the queue", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 } as Response);
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      deadLetter.length = 0;
+      const event = { providerEventId: "evt-dlq", type: "SENT" as const, occurredAt: new Date().toISOString(), final: false, delayMs: 0 };
+      deadLetter.push({ communicationId: "c-dlq", channel: "SMS", event, attempts: 5, lastError: "HTTP 401", failedAt: new Date().toISOString() });
+
+      const driver = new MemoryQueueDriver(1);
+      expect(await driver.replayDeadLetters()).toEqual({ replayed: 1 });
+      expect(deadLetter.length).toBe(0);
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toMatchObject({ communicationId: "c-dlq", providerEventId: "evt-dlq" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
