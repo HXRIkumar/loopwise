@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "crm",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:crm"],
+      "port": 3000
+    },
+    {
+      "name": "channel",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:channel"],
+      "port": 4000
+    }
+  ]
+}
