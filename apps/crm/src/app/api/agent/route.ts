@@ -2,6 +2,7 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { runAgent } from "@/lib/agent/agent";
 import { getSession } from "@/lib/session";
+import { checkAgentLimits } from "@/lib/agent/limits";
 import type { AgentEvent } from "@/lib/agent/trace";
 import { apiRoute } from "@/lib/http/api";
 
@@ -42,6 +43,15 @@ async function handlePOST(req: Request) {
     canWriteTeamMemory: session?.role === "ADMIN",
     requestId,
   };
+
+  // per-user burst limit + daily spend cap, from the AgentRun ledger
+  const limit = await checkAgentLimits(ctx.userId);
+  if (!limit.ok) {
+    return new Response(JSON.stringify({ error: limit.message, code: limit.code, requestId }), {
+      status: 429,
+      headers: { "content-type": "application/json", "retry-after": String(limit.retryAfterSeconds) },
+    });
+  }
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
