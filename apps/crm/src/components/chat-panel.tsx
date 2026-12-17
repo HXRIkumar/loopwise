@@ -364,7 +364,7 @@ export function ChatPanel({ initialPrompt }: { initialPrompt?: string }) {
             <ArrowUp className="h-4 w-4" />
           </Button>
         </div>
-        <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
+        <p className="mt-1.5 hidden px-1 text-[11px] text-muted-foreground sm:block">
           Enter to send · Shift+Enter for a new line · proposals always wait for your approval
         </p>
       </form>

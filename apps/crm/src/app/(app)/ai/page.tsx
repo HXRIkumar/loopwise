@@ -72,7 +72,11 @@ export default async function AiOpsPage() {
           icon={Target}
           label="Eval pass rate"
           value={pct(latest.passRate)}
-          sub={`${latest.passed}/${latest.cases} golden cases · prompt ${latest.promptVersion}`}
+          sub={
+            latest.consistency
+              ? `${latest.passed}/${latest.cases} live runs (${latest.cases / latest.consistency.repeats} cases × ${latest.consistency.repeats}) · pass^${latest.consistency.repeats} ${pct(latest.consistency.passAllRuns, 0)}`
+              : `${latest.passed}/${latest.cases} golden cases · prompt ${latest.promptVersion}`
+          }
           tone="good"
         />
         <Kpi
