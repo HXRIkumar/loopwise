@@ -17,5 +17,8 @@
   },
   "engines": {
     "node": ">=18.18.0"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
