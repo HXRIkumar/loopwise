@@ -97,6 +97,7 @@ function is429(e: unknown): boolean {
 
 export class GeminiProvider implements LLMProvider {
   readonly name = "gemini";
+  readonly model = MODEL;
   private ai: GoogleGenAI;
 
   constructor(apiKey: string) {

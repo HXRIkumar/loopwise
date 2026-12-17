@@ -18,8 +18,9 @@ class MockProvider implements LLMProvider {
 const spec = (name: string): ToolSpec => ({ name, description: name, inputSchema: { type: "object", properties: {} } });
 
 const mockTools: Record<string, Tool> = {
-  analyse_audience: { spec: spec("analyse_audience"), run: async () => ({ count: 34, avgLtv: 15000 }) },
+  analyse_audience: { readOnly: true, spec: spec("analyse_audience"), run: async () => ({ count: 34, avgLtv: 15000 }) },
   propose_campaign: {
+    readOnly: false,
     spec: spec("propose_campaign"),
     run: async () => ({
       campaignId: "camp_1",
@@ -32,7 +33,7 @@ const mockTools: Record<string, Tool> = {
       expectedImpact: { expectedRevenue: 32000 },
     }),
   },
-  boom: { spec: spec("boom"), run: async () => { throw new Error("kaboom"); } },
+  boom: { readOnly: true, spec: spec("boom"), run: async () => { throw new Error("kaboom"); } },
 };
 
 const tc = (name: string) => ({ id: `${name}-0`, name, args: {} });
