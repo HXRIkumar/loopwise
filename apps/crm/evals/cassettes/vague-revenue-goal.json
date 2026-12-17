@@ -1,0 +1,147 @@
+{
+  "caseId": "vague-revenue-goal",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v1",
+  "recordedAt": "2026-12-17T22:15:09.991Z",
+  "turns": [
+    {
+      "requestHash": "ed2baf1be6b93188",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_sA8u84OnCiDEGdn4A7kY1kWJ",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1077,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1087,
+      "costUsd": 0.00045
+    },
+    {
+      "requestHash": "2098e4b9ae5f47e3",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_9wJj1aAxDsdTeA7zQrXtclrC",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "DORMANT"
+              ],
+              "minDaysSinceOrder": 30
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1414,
+          "outputTokens": 27,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1131,
+      "costUsd": 0.0006088
+    },
+    {
+      "requestHash": "9eb1c3fa799437a6",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_IY1d6X2cvLJHOa5V2hOGYUxC",
+            "name": "draft_message",
+            "args": {
+              "persona": "DORMANT",
+              "goal": "increase revenue",
+              "tone": "warm",
+              "offer": "20% off your next purchase"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1634,
+          "outputTokens": 35,
+          "cachedInputTokens": 1280
+        }
+      },
+      "latencyMs": 1229,
+      "costUsd": 0.0003256
+    },
+    {
+      "requestHash": "c3324778fe7b24f7",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_rQ8h6iltQsbd7E1OsGHtq9FP",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Dormant Customers Reactivation via WhatsApp",
+              "goal": "Increase revenue by reactivating dormant customers",
+              "channel": "WHATSAPP",
+              "offer": "20% off your next purchase",
+              "messageTemplate": "Hi {name}, we've been thinking of you — it's been a while since your last StyleArc order, and your wardrobe deserves a refresh. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "DORMANT"
+                ],
+                "minDaysSinceOrder": 30
+              },
+              "expectedImpact": {
+                "expectedConversions": 7,
+                "expectedRevenue": 25856
+              },
+              "reasoning": {
+                "summary": "WhatsApp has the highest conversion rate at 14% with ₹23,100 attributed revenue across campaigns. Dormant customers convert best on WhatsApp at 14%. There are 50 dormant customers with an average LTV of ₹12,928, making them a valuable segment to target with a 20% discount offer.",
+                "dataPoints": [
+                  "WhatsApp conversion rate: 14%",
+                  "WhatsApp attributed revenue: ₹23,100",
+                  "Dormant customers count: 50",
+                  "Dormant customers average LTV: ₹12,928"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1731,
+          "outputTokens": 246,
+          "cachedInputTokens": 1536
+        }
+      },
+      "latencyMs": 3938,
+      "costUsd": 0.0006252
+    },
+    {
+      "requestHash": "be89b7bf06866cc6",
+      "response": {
+        "text": "I have proposed a campaign targeting dormant customers (no orders in 30+ days) via WhatsApp, which has the best conversion rate (14%) and attributed revenue (₹23,100) in past campaigns. This segment has 50 customers with an average lifetime value of ₹12,928. The campaign offers a 20% discount to encourage reactivation with a warm, personalized message. Expected impact is about 7 conversions and ₹25,856 in revenue. The campaign is ready and awaiting your approval. Would you like to proceed?",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2228,
+          "outputTokens": 110,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 2210,
+      "costUsd": 0.0005296
+    }
+  ]
+}

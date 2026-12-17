@@ -1,0 +1,143 @@
+{
+  "caseId": "festive-best-customers",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v1",
+  "recordedAt": "2026-12-17T22:15:08.684Z",
+  "turns": [
+    {
+      "requestHash": "f6dbb3e856b046a2",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_k4uRbPcdggTN7gEh95bYcdwc",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1080,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1048,
+      "costUsd": 0.00045119999999999996
+    },
+    {
+      "requestHash": "ef1b56466f6e52c0",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_VEzSdWiXEQS0UwxJl0ejYdWu",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "HIGH_SPENDER"
+              ]
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1417,
+          "outputTokens": 20,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1143,
+      "costUsd": 0.0005988
+    },
+    {
+      "requestHash": "5e8ba38d26c20625",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_spuMSR0WoGXduETJnf2ArcWl",
+            "name": "draft_message",
+            "args": {
+              "persona": "HIGH_SPENDER",
+              "goal": "drive Diwali sales with an exclusive offer",
+              "tone": "warm and stylish",
+              "offer": "exclusive 25% off for Diwali"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1645,
+          "outputTokens": 45,
+          "cachedInputTokens": 1280
+        }
+      },
+      "latencyMs": 1378,
+      "costUsd": 0.000346
+    },
+    {
+      "requestHash": "508f508e12636bcd",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_nEenTH0ZDcn4t0wdeAMxShKh",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Diwali Exclusive for High Spenders on WhatsApp",
+              "goal": "Drive Diwali sales with an exclusive offer to best customers",
+              "channel": "WHATSAPP",
+              "offer": "exclusive 25% off for Diwali",
+              "messageTemplate": "Hi {name}, we've been thinking of you — as one of our favourite customers, you get first look at the new drop. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "HIGH_SPENDER"
+                ]
+              },
+              "expectedImpact": {
+                "expectedConversions": 6,
+                "expectedRevenue": 15900
+              },
+              "reasoning": {
+                "summary": "WhatsApp has the highest conversion rate at 14% with ₹23,100 attributed revenue, making it the best channel. Targeting High Spenders (41 customers, avg LTV ₹53,249) with an exclusive 25% Diwali offer is likely to drive strong sales.",
+                "dataPoints": [
+                  "WhatsApp conversion rate 14%, attributed revenue ₹23,100",
+                  "High Spender count 41, avg LTV ₹53,249"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1750,
+          "outputTokens": 227,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 2961,
+      "costUsd": 0.0010632
+    },
+    {
+      "requestHash": "2d7e2234b6a44f7c",
+      "response": {
+        "text": "I have proposed a Diwali campaign targeting our best customers, the High Spenders (41 customers with an average LTV of ₹53,249), via WhatsApp. WhatsApp showed the highest conversion rate of 14% and the best attributed revenue in past campaigns, making it the ideal channel. The message offers an exclusive 25% off for Diwali with a warm, stylish tone to drive sales. The expected impact is about 6 conversions and ₹15,900 in revenue. The campaign is ready and awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2205,
+          "outputTokens": 108,
+          "cachedInputTokens": 1536
+        }
+      },
+      "latencyMs": 2724,
+      "costUsd": 0.000594
+    }
+  ]
+}

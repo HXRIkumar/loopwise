@@ -85,7 +85,7 @@ export async function previewSegment(filter: SegmentFilter): Promise<SegmentPrev
     prisma.customer.findMany({
       where,
       take: 8,
-      orderBy: { ltv: "desc" },
+      orderBy: [{ ltv: "desc" }, { email: "asc" }], // tie-break so the sample is stable (ltv is rounded to ₹100)
       select: {
         id: true,
         name: true,
@@ -96,7 +96,7 @@ export async function previewSegment(filter: SegmentFilter): Promise<SegmentPrev
         preferredChannel: true,
       },
     }),
-    prisma.customer.groupBy({ by: ["persona"], where, _count: true }),
+    prisma.customer.groupBy({ by: ["persona"], where, _count: true, orderBy: { persona: "asc" } }),
   ]);
 
   return {

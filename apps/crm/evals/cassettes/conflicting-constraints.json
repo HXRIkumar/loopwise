@@ -1,0 +1,49 @@
+{
+  "caseId": "conflicting-constraints",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v1",
+  "recordedAt": "2026-12-17T22:15:36.399Z",
+  "turns": [
+    {
+      "requestHash": "ffd3502dfb3c05fd",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_zO0hIkULqh7x9zhBBmdmpm31",
+            "name": "analyse_audience",
+            "args": {
+              "minDaysSinceOrder": 180,
+              "maxDaysSinceOrder": 7
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1088,
+          "outputTokens": 26,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1073,
+      "costUsd": 0.00047680000000000004
+    },
+    {
+      "requestHash": "6b220ee737ed4df7",
+      "response": {
+        "text": "There are currently no customers who have ordered in the last 7 days but haven't ordered in the last 6 months, so this segment is empty. Could you please clarify or provide a different segment to target?",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1167,
+          "outputTokens": 43,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1308,
+      "costUsd": 0.0005356
+    }
+  ]
+}

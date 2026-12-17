@@ -16,7 +16,11 @@
     "db:seed": "dotenv -e .env.local -e .env -- prisma db seed",
     "db:studio": "dotenv -e .env.local -e .env -- prisma studio",
     "db:migrate:prod": "dotenv -e .env -- prisma migrate deploy",
-    "db:seed:prod": "dotenv -e .env -- prisma db seed"
+    "db:seed:prod": "dotenv -e .env -- prisma db seed",
+    "eval": "tsx evals/run.ts --mode=replay",
+    "eval:record": "tsx evals/run.ts --mode=record",
+    "eval:live": "tsx evals/run.ts --mode=live",
+    "eval:view": "npx -y promptfoo@0.128.0 view"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

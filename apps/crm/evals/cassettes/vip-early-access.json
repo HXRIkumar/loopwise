@@ -1,0 +1,145 @@
+{
+  "caseId": "vip-early-access",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v1",
+  "recordedAt": "2026-12-17T22:14:50.668Z",
+  "turns": [
+    {
+      "requestHash": "e5383a660b00d6d5",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_tRGmUKIy8C4mQ04mXOv1HvWo",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1083,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1415,
+      "costUsd": 0.00045240000000000005
+    },
+    {
+      "requestHash": "04a281bc11cc7a12",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_IfYtTBl9AhQsaeFs8D9CViGO",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "HIGH_SPENDER"
+              ]
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1420,
+          "outputTokens": 20,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1055,
+      "costUsd": 0.0006
+    },
+    {
+      "requestHash": "78381b03237d9587",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_PJFxZ1wPhfzCVTSJudnbRrF8",
+            "name": "draft_message",
+            "args": {
+              "persona": "HIGH_SPENDER",
+              "goal": "reward with early access",
+              "tone": "warm, stylish, concise",
+              "offer": "early access to new collection"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1648,
+          "outputTokens": 40,
+          "cachedInputTokens": 1280
+        }
+      },
+      "latencyMs": 1103,
+      "costUsd": 0.00033920000000000006
+    },
+    {
+      "requestHash": "ccccaa386ee79875",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_VUTwXEofWZSrvcXz9ACwCxWI",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Early Access for High Spenders",
+              "goal": "Reward high spenders with early access to new collection",
+              "channel": "WHATSAPP",
+              "offer": "early access to new collection",
+              "messageTemplate": "Hi {name}, we've been thinking of you — as one of our favourite customers, you get first look at the new drop. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "HIGH_SPENDER"
+                ]
+              },
+              "expectedImpact": {
+                "expectedConversions": 6,
+                "expectedRevenue": 319494
+              },
+              "reasoning": {
+                "summary": "WhatsApp has the best conversion rate at 14% with ₹23,100 attributed revenue in past campaigns, and high spenders are a valuable segment with an average LTV of ₹53,249. Targeting high spenders on WhatsApp with an early access offer aligns with proven channel effectiveness and audience value.",
+                "dataPoints": [
+                  "WhatsApp conversion rate: 14%",
+                  "WhatsApp attributed revenue: ₹23,100",
+                  "High spender count: 41",
+                  "High spender avg LTV: ₹53,249"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1748,
+          "outputTokens": 232,
+          "cachedInputTokens": 1536
+        }
+      },
+      "latencyMs": 3097,
+      "costUsd": 0.0006096000000000002
+    },
+    {
+      "requestHash": "9c3e1a2a04fe8ec7",
+      "response": {
+        "text": "I proposed a campaign called \"Early Access for High Spenders\" targeting the 41 high spender customers on WhatsApp, which has the best conversion rate (14%) and highest attributed revenue in past campaigns. The message warmly rewards them with early access to the new collection, leveraging their high average LTV of ₹53,249. This campaign expects about 6 conversions and ₹3,19,494 in revenue. It is now awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2217,
+          "outputTokens": 91,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 2046,
+      "costUsd": 0.0004948000000000001
+    }
+  ]
+}
