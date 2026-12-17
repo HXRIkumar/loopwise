@@ -6,7 +6,8 @@
  *   GET  /health             → liveness: status + queue depth + throughput metrics
  *   GET  /ready              → readiness: queue backend reachable and workers running
  *   GET  /dead-letter        → receipts that exhausted retries (or were permanently rejected)
- * Inputs are Zod-validated; POSTs are HMAC-verified when WEBHOOK_SIGNING_SECRET is set.
+ * Inputs are Zod-validated; POSTs are HMAC-verified when WEBHOOK_SIGNING_SECRET is set (required in
+ * production — config.ts refuses to boot without it).
  */
 import express from "express";
 import { z } from "zod";
@@ -75,14 +76,16 @@ export function createApp({ config, driver, lifecycle = { draining: false } }: A
 
   /**
    * Gate for the mutating endpoints: refuse new work while draining, and verify the HMAC signature
-   * (401 on missing/invalid/stale). With no WEBHOOK_SIGNING_SECRET the service runs in dev mode and
-   * accepts unsigned requests.
+   * over method + path + raw body (401 on missing/invalid/stale). With no WEBHOOK_SIGNING_SECRET the
+   * service runs in dev mode and accepts unsigned requests — never in production, where the config
+   * fails the boot instead.
    */
   if (!secret) log.warn("WEBHOOK_SIGNING_SECRET is not set — accepting unsigned requests and sending unsigned receipts (dev mode)");
   const acceptWork: express.RequestHandler = (req, res, next) => {
     if (lifecycle.draining) return res.status(503).json({ error: "shutting down" });
     if (!secret) return next();
-    const result = verifySignature(secret, req.get(SIGNATURE_HEADER), (req as RawBodyRequest).rawBody ?? "");
+    const signed = { method: req.method, path: req.path, body: (req as RawBodyRequest).rawBody ?? "" };
+    const result = verifySignature(secret, req.get(SIGNATURE_HEADER), signed);
     if (!result.ok) {
       log.warn("rejected unsigned/invalid request", { requestId: res.locals.requestId, path: req.path, reason: result.reason });
       return res.status(401).json({ error: "invalid signature" });
@@ -143,9 +146,10 @@ export function createApp({ config, driver, lifecycle = { draining: false } }: A
     let provisioned: { sends: SendJob[]; campaignId: string };
     try {
       const body = JSON.stringify({ count });
-      const provisionRes = await fetch(crmProvisionUrl(config.crmReceiptsUrl), {
+      const provisionUrl = crmProvisionUrl(config.crmReceiptsUrl);
+      const provisionRes = await fetch(provisionUrl, {
         method: "POST",
-        headers: jsonHeaders(body, secret),
+        headers: jsonHeaders(provisionUrl, body, secret),
         body,
       });
       if (!provisionRes.ok) {

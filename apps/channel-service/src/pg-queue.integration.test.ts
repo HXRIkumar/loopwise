@@ -29,7 +29,8 @@ function startFakeCrm() {
     req.on("end", () => {
       const raw = Buffer.concat(chunks);
       const receipt = JSON.parse(raw.toString()) as Receipt;
-      received.push({ receipt, signed: verifySignature(SECRET, req.headers[SIGNATURE_HEADER] as string, raw).ok });
+      const signed = { method: req.method!, path: new URL(req.url!, "http://crm").pathname, body: raw };
+      received.push({ receipt, signed: verifySignature(SECRET, req.headers[SIGNATURE_HEADER] as string, signed).ok });
       res.writeHead(respond(receipt)).end();
     });
   });
