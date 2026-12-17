@@ -4,7 +4,7 @@
 # with the same build/start commands — see DEPLOY.md.)
 services:
   - type: web
-    name: xeno-channel-service
+    name: loopwise-channel-service
     runtime: node
     plan: free # NOTE: free web services sleep after ~15 min idle → ~50s cold start (see DEPLOY.md)
     region: singapore # closest Render region to Supabase ap-south-1 (Mumbai) — lower receipt-loop latency

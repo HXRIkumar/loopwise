@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/page-header";
 import { ContentStudio } from "@/components/content-studio";
 
-export const metadata = { title: "Content Studio · Loop" };
+export const metadata = { title: "Content Studio · Loopwise" };
 
 export default function StudioPage() {
   return (

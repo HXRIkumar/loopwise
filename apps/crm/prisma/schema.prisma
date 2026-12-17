@@ -1,4 +1,4 @@
-// Loop — Xeno Mini CRM data model.
+// Loopwise — CRM data model.
 // Runtime uses the POOLED url (pgbouncer); migrations use the DIRECT url.
 
 datasource db {

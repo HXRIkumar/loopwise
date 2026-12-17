@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { LoginForm } from "@/components/login-form";
 import { IntroCard } from "@/components/intro-card";
 
-export const metadata = { title: "Sign in · Loop" };
+export const metadata = { title: "Sign in · Loopwise" };
 
 /** Login (Part B/D) — standalone (root layout, no app shell), on the light-blue background. The sign-in
  *  card is the centered hero; the "Built by Hari K" card is a smaller notification-style aside, floated
@@ -23,9 +23,9 @@ export default async function LoginPage({
       <div className="w-full max-w-md">
         <div className="mb-5 flex flex-col items-center text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="Loop" className="h-10 w-auto object-contain" />
+          <img src="/logo.png" alt="Loopwise" className="h-10 w-auto object-contain" />
           <h1 className="mt-3 inline-flex items-center gap-1.5 text-xl font-semibold tracking-tight">
-            Welcome to Loop <Sparkles className="h-4 w-4 text-primary" />
+            Welcome to Loopwise <Sparkles className="h-4 w-4 text-primary" />
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">Sign in to your StyleArc workspace.</p>
         </div>

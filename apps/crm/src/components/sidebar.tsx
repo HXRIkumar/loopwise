@@ -31,7 +31,7 @@ function LogoMark({ heightClass, markClass }: { heightClass: string; markClass?:
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src="/logo.png"
-        alt="Loop"
+        alt="Loopwise"
         onError={() => setOk(false)}
         className={cn(heightClass, "w-auto object-contain")}
       />
@@ -54,7 +54,7 @@ function Brand() {
     <div className="flex items-center gap-2.5 px-5 py-5">
       <LogoMark heightClass="h-9" markClass="text-lg" />
       <div className="leading-tight">
-        <div className="text-sm font-semibold tracking-tight">Loop</div>
+        <div className="text-sm font-semibold tracking-tight">Loopwise</div>
         <div className="text-[11px] text-muted-foreground">StyleArc co-pilot</div>
       </div>
     </div>
@@ -178,7 +178,7 @@ export function Sidebar({ session }: { session: Session | null }) {
         </button>
         <div className="flex items-center gap-2">
           <LogoMark heightClass="h-8" markClass="text-base" />
-          <span className="text-sm font-semibold tracking-tight">Loop</span>
+          <span className="text-sm font-semibold tracking-tight">Loopwise</span>
         </div>
       </header>
 

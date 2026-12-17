@@ -1,5 +1,5 @@
 {
-  "name": "channel-service",
+  "name": "@loopwise/channel-service",
   "version": "0.1.0",
   "private": true,
   "description": "Simulated, channel-aware delivery pipeline: queue + worker + retrying receipt callbacks.",
