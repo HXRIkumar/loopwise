@@ -33,7 +33,8 @@ async function handlePOST(req: Request) {
   // who is asking: the session user owns anything the agent proposes
   const session = await getSession();
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
-  const ctx = { userId: session?.userId ?? null, requestId };
+  // employees only see (and target) the customers they own; admins see everyone
+  const ctx = { userId: session?.userId ?? null, restrictToOwnerId: session?.role === "EMPLOYEE" ? session.userId : null, requestId };
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({

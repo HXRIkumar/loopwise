@@ -100,7 +100,11 @@ export async function runAgent(
   input: { prompt: string; history?: { role: "user" | "assistant"; content: string }[] },
   opts?: { emit?: (e: AgentEvent) => void; ctx?: Partial<ToolContext>; provider?: LLMProvider }
 ): Promise<RunAgentResponse> {
-  const ctx: ToolContext = { userId: opts?.ctx?.userId ?? null, requestId: opts?.ctx?.requestId ?? randomUUID() };
+  const ctx: ToolContext = {
+    userId: opts?.ctx?.userId ?? null,
+    restrictToOwnerId: opts?.ctx?.restrictToOwnerId ?? null,
+    requestId: opts?.ctx?.requestId ?? randomUUID(),
+  };
   const log = logger.child({ requestId: ctx.requestId, userId: ctx.userId });
   let providerName = "unknown";
   let trace: AgentTrace = [];

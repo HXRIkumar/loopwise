@@ -26,10 +26,23 @@ export const SegmentFilterSchema = z
     // Optional branch scope (Part 3/5) — additive; existing filters omit it (no behaviour change).
     // A marketer's saved segment carries their branch so it resolves within that branch.
     branch: z.enum(BRANCHES).optional(),
+    // Owner scope: an EMPLOYEE's segments resolve only within the customers they own. Always set by
+    // the server from the session (applyOwnerScope), never trusted from a client or the model.
+    ownerId: z.string().min(1).optional(),
   })
   .strict();
 
 export type SegmentFilter = z.infer<typeof SegmentFilterSchema>;
+
+/**
+ * Pin a filter to the caller's data scope. Any ownerId that arrived from a client or the model is
+ * discarded; an employee's filter gets their own id, an admin's (or system's) gets none.
+ */
+export function applyOwnerScope(filter: SegmentFilter, restrictToOwnerId: string | null | undefined): SegmentFilter {
+  const { ownerId: _ignored, ...rest } = filter;
+  void _ignored;
+  return restrictToOwnerId ? { ...rest, ownerId: restrictToOwnerId } : rest;
+}
 
 const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000);
 
@@ -40,6 +53,7 @@ export function buildCustomerWhere(f: SegmentFilter): Prisma.CustomerWhereInput 
   if (f.personas?.length) where.persona = { in: f.personas as Persona[] };
   if (f.preferredChannel) where.preferredChannel = f.preferredChannel as Channel;
   if (f.branch) where.branch = f.branch; // branch-scoped segment (resolves within the branch)
+  if (f.ownerId) where.ownerId = f.ownerId; // owner-scoped segment (an employee's own customers)
 
   if (f.minLtv != null || f.maxLtv != null) {
     where.ltv = { ...(f.minLtv != null && { gte: f.minLtv }), ...(f.maxLtv != null && { lte: f.maxLtv }) };
