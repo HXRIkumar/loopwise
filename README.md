@@ -236,7 +236,7 @@ Over HTTP it's `POST /api/mcp` (Streamable HTTP, stateless), **off unless `MCP_A
 | **AuthN/Z** | Session required on all `/api` routes (they were all public). Allowlist only for routes with their own auth: HMAC-signed service callbacks and the bearer-token MCP endpoint. Role-scoped data in pages, the agent's tools, campaigns and MCP. |
 | **Service-to-service** | HMAC-SHA256 over `timestamp.METHOD.path.raw-body` (a signature can't be replayed on another endpoint; ±300 s window), both directions, shared test vector. **Fails closed in production** when the secret is missing (the CRM answers 503; the channel service refuses to boot). Receipts the CRM rejects with 401/403 are retried, not dropped. |
 | **Typed APIs & errors** | zod on every input; `apiRoute()` gives each request an id, one structured access log, and one error envelope `{ error, code, requestId, issues? }`; unexpected errors never leak internals. Tool errors are sanitised before the model sees them. |
-| **Retries & timeouts** | LLM: timeout, retries on 429/5xx/timeouts with full-jitter backoff and `Retry-After`. Tools: per-call timeout. Channel: pg-boss retry policy. |
+| **Retries, timeouts, circuit breaker** | LLM: timeout, retries on rate limits/5xx/timeouts with full-jitter backoff and `Retry-After`; **typed failures** tell quota exhaustion apart from rate limiting (both are 429s) and never retry it; a per-process **circuit breaker** fails fast while the account is out of quota or the provider keeps failing, the agent says exactly why, and AI Ops shows a banner. Tools: per-call timeout. Channel: pg-boss retry policy. |
 | **Logging** | pino JSON logs in both services with request ids and PII redaction. |
 | **Indexes** | For the real query shapes: recency (`lastOrderDate`), LTV filter/sort, `(campaignId, status)`, `(customerId, createdAt)`, campaign lists, memory by owner. `prisma migrate diff` shows no drift. |
 
@@ -250,6 +250,9 @@ Over HTTP it's `POST /api/mcp` (Streamable HTTP, stateless), **off unless `MCP_A
 | Evals (38 cases) | `npm run eval` | the agent end to end, replayed |
 
 ## Design decisions
+
+Full records with alternatives and consequences: [`docs/adr/`](docs/adr/README.md).
+
 
 | Decision | Why | Trade-off |
 |---|---|---|

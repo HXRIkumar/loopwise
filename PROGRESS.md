@@ -4,6 +4,13 @@ Started 2026-12-18 03:12 IST, working alone until 09:00 IST. Nothing is pushed a
 
 ## TL;DR for Hari
 
+> **Your OpenAI account ran out of credits at about 05:05 IST** (`credit_balance_exhausted`). I estimate tonight's usage at about $1.45, so the balance must have been low to begin with.
+> - Nothing broke. The agent now says honestly that it's out of credits, and a circuit breaker stops it hammering the API.
+> - CI evals replay recorded responses, so they keep working without credits.
+> - After 05:05 I stopped every change that would alter what the model sees, because re-recording isn't possible without credits.
+> - **To re-measure after topping up:** `npm --workspace apps/crm run eval:live -- --repeat=3`.
+
+
 - **Project renamed to Loopwise.** The assistant is still "Loop".
 - **The agent now has long-term memory, a live self-verifier, context compaction, and versioned prompts (v1–v5).** It is measured on a 38-case golden set. The last measurement was 3 live runs of every case: **114/114 passed, pass^3 100%, 0/864 ungrounded numbers, p95 9.4 s, $0.0020 per request.**
 - **Evals run in CI on every PR** (Promptfoo, record/replay, free and deterministic). **Tracing** is OpenTelemetry → Langfuse or any OTLP backend. **An MCP server** exposes the tools. **A new AI Ops page** lives at `/ai`.
@@ -105,6 +112,16 @@ End-to-end check on the merged code with both services running: approve → fire
 - **Fire race fixed with a lock + claim** rather than a unique constraint, so the migration can't fail on a production DB with existing duplicates.
 - **No destructive DB resets by the agent.** Prisma blocks AI-run `migrate reset` without consent. Evals use `migrate deploy` plus the seed on a name-guarded `loopwise_eval`.
 
+## After 05:00 (no model credits)
+
+- **Quota-aware errors and a circuit breaker** (ADR 0008).
+  - Before: an exhausted account was retried 3× per call and reported as "rate-limited".
+  - Now: one request, an honest message, fail-fast for 5 minutes (0.96 s → 0.06 s), and a banner on AI Ops.
+- **Bug fixed: verification results weren't being saved on agent runs.** My earlier edit silently didn't apply. AI Ops showed "verified 0".
+- **Eight architecture decision records** in `docs/adr/`.
+- **Real screenshots** in `docs/screenshots/`, and a "See it" section in the README.
+- **A second independent review** of everything since the first one; findings below if it finished in time.
+
 ## Questions for Hari
 
 1. **Supabase migrations.** Four migrations from tonight are **not** applied there: `20261218000000_agentrun_telemetry`, `20261218010000_idempotency_dispatch_indexes`, `20261218020000_dispatch_acceptance_proposal_key` and `20261218030000_agent_memory`. All are additive. Run `npm run db:migrate:prod` before deploying this code. The fire path and memory need them; reads are protected by `omit` until then.
@@ -120,7 +137,9 @@ End-to-end check on the merged code with both services running: approve → fire
 6. **`OPENAI_MODEL`.** I changed `"c"` to `gpt-4.1-mini` in your `.env`. Tell me if "c" meant something.
 7. **Docker side effect.** Starting Docker Desktop auto-started other projects' containers (talentgraph, conduit, ppos, a kind cluster). I left them running.
 8. **Leftover test databases.** These are in `xeno-loop-pg` and safe to drop: `loopwise_eval`, `loopwise_eval_ci`, `loopwise_test`, `loopwise_mcp_test`, `loopwise_channel_test`.
-9. **Second-purchase prompt.** A live run on your `loop` DB invented a 60-day filter and found nobody; on the eval DB it passes. Worth a golden case from real data.
+9. **Anthropic adapter.** Do you want a real one, with Claude as a fallback when OpenAI is out of credits? I held off for three reasons: you asked for OpenAI only, there's no Anthropic key to test with, and it would add a dependency.
+10. **A macOS privacy pop-up may be waiting on screen.** I briefly ran a disk-wide `find` at about 05:02 (now stopped) that probably triggered it. Denying it is fine.
+11. **Second-purchase prompt.** A live run on your `loop` DB invented a 60-day filter and found nobody; on the eval DB it passes. Worth a golden case from real data.
 
 ## Spend log (OpenAI, gpt-4.1-mini)
 
