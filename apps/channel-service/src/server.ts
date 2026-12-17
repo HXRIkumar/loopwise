@@ -16,6 +16,7 @@ import { CONFIG, CHANNELS, crmProvisionUrl, type Channel } from "./config";
 import { Queue, DeliveryWorker, type SendJob, type BatchJob } from "./queue";
 import { metrics, deadLetter } from "./state";
 import { log } from "./logger";
+import { verifySignature, jsonHeaders, SIGNATURE_HEADER } from "./signing";
 
 const app = express();
 
@@ -35,7 +36,32 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: "5mb" }));
+// keep the exact bytes received: the HMAC is over the raw body, not a re-serialized object
+app.use(
+  express.json({
+    limit: "5mb",
+    verify: (req, _res, buf) => {
+      (req as RawBodyRequest).rawBody = buf;
+    },
+  })
+);
+
+/**
+ * Incoming signature check for the mutating endpoints (401 on missing/invalid/stale). With no
+ * WEBHOOK_SIGNING_SECRET the service runs in dev mode and accepts unsigned requests.
+ */
+type RawBodyRequest = express.Request & { rawBody?: Buffer };
+const secret = CONFIG.webhookSigningSecret;
+if (!secret) log.warn("WEBHOOK_SIGNING_SECRET is not set — accepting unsigned requests and sending unsigned receipts (dev mode)");
+const requireSignature: express.RequestHandler = (req, res, next) => {
+  if (!secret) return next();
+  const result = verifySignature(secret, req.get(SIGNATURE_HEADER), (req as RawBodyRequest).rawBody ?? "");
+  if (!result.ok) {
+    log.warn("rejected unsigned/invalid request", { requestId: res.locals.requestId, path: req.path, reason: result.reason });
+    return res.status(401).json({ error: "invalid signature" });
+  }
+  next();
+};
 
 const queue = new Queue<BatchJob>();
 const worker = new DeliveryWorker(queue, CONFIG.workerConcurrency);
@@ -70,7 +96,7 @@ function acceptBatch(sends: SendJob[]) {
 }
 
 // ---- POST /send : accept a single send, 202 immediately, enqueue ----
-app.post("/send", (req, res) => {
+app.post("/send", requireSignature, (req, res) => {
   const parsed = SendSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: "validation failed", issues: parsed.error.flatten() });
@@ -83,7 +109,7 @@ app.post("/send", (req, res) => {
 // ---- POST /send/batch : a campaign of N, independent per-recipient timelines ----
 // .max(5000) caps TOTAL RECIPIENTS and is validated here, BEFORE acceptBatch chunks them.
 const BatchSchema = z.object({ sends: z.array(SendSchema).min(1).max(5000) });
-app.post("/send/batch", (req, res) => {
+app.post("/send/batch", requireSignature, (req, res) => {
   const parsed = BatchSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: "validation failed", issues: parsed.error.flatten() });
@@ -95,13 +121,14 @@ app.post("/send/batch", (req, res) => {
 });
 
 // ---- POST /stress?count=N : provision N real comms in the CRM, then drain them ----
-app.post("/stress", async (req, res) => {
+app.post("/stress", requireSignature, async (req, res) => {
   const count = Math.max(1, Math.min(5000, Number(req.query.count ?? req.body?.count ?? 1000)));
   try {
+    const body = JSON.stringify({ count });
     const provisionRes = await fetch(crmProvisionUrl(), {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ count }),
+      headers: jsonHeaders(body, secret),
+      body,
     });
     if (!provisionRes.ok) {
       const text = await provisionRes.text();
