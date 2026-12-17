@@ -64,19 +64,23 @@ export function LifecycleTrack({
 }) {
   const { index, failed } = lifecyclePosition(status);
   return (
-    <ol className="relative grid grid-cols-4">
+    // vertical on phones, horizontal from sm up
+    <ol className="relative grid grid-cols-1 sm:grid-cols-4">
       {LIFECYCLE.map((s, i) => {
         const reached = i < index || (i === index && (status === "COMPLETED" || !failed));
         const current = i === index;
         const isFailedStep = failed && current;
         return (
-          <li key={s.key} className="relative flex flex-col items-start gap-2 pr-2">
+          <li
+            key={s.key}
+            className="relative flex min-w-0 flex-row items-start gap-3 pb-4 last:pb-0 sm:flex-col sm:gap-2 sm:pb-0 sm:pr-2"
+          >
             {/* connector to the next stage */}
             {i < LIFECYCLE.length - 1 && (
               <span
                 aria-hidden
                 className={cn(
-                  "absolute left-7 right-1 top-[11px] h-px",
+                  "absolute bottom-0 left-[11px] top-7 w-px sm:bottom-auto sm:left-7 sm:right-1 sm:top-[11px] sm:h-px sm:w-auto",
                   i < index ? "bg-primary/50" : "bg-border"
                 )}
               />
@@ -105,7 +109,7 @@ export function LifecycleTrack({
                 <span className="absolute inset-0 animate-ping rounded-full border border-primary/50" />
               )}
             </span>
-            <span className="min-w-0">
+            <span className="w-full min-w-0 pt-0.5 sm:pt-0">
               <span
                 className={cn(
                   "block text-[13px] font-medium leading-tight",

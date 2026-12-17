@@ -3,6 +3,7 @@ import type { Channel, CommStatus } from "@prisma/client";
 import { CHANNEL_DOT } from "@/components/badges";
 import { CHANNEL_LABEL } from "@/lib/display";
 import { cn } from "@/lib/utils";
+import { timeAgo } from "@/components/format-time";
 
 /**
  * Real delivery activity, rendered from Communication + CommunicationEvent rows (no fabricated data):
@@ -34,21 +35,6 @@ export type SendRow = {
   failed: number;
   lastAt: Date | null;
 };
-
-/** "12s" / "4m" / "3h" / "5d" / "6mo" / "1y" — compact, for timestamps in dense lists. */
-export function timeAgo(date: Date, now = Date.now()): string {
-  const s = Math.max(0, Math.round((now - date.getTime()) / 1000));
-  if (s < 60) return `${s}s ago`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.round(h / 24);
-  if (d < 30) return `${d}d ago`;
-  const mo = Math.round(d / 30);
-  if (mo < 12) return `${mo}mo ago`;
-  return `${Math.round(d / 365)}y ago`;
-}
 
 export const EVENT_VERB: Record<CommStatus, string> = {
   QUEUED: "was queued for",
