@@ -4,56 +4,83 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  Loop design tokens — LIGHT ENTERPRISE BLUE (Part D). Bright, clean, data-dense CRM: white/very-
-  light-blue surfaces, deep-navy text, a professional blue primary (#1C59A9) with a bright blue accent
-  (#78A9FF) and a light tint (#CDDFF9). NO purple/violet anywhere. AA contrast on every surface.
-  Hex anchors: primary #1C59A9 · accent #78A9FF · tint #CDDFF9 · navy #001141 · white #FFF.
+  Loopwise design tokens — calm, light enterprise blue.
+
+  Neutral cool canvas (#F6F7F9) with white surfaces lifted by a hairline + a crisp 1px shadow; deep
+  navy ink; ONE brand blue (#1C59A9) used for action and selection, never as decoration. Status and
+  channel hues are muted so data reads before chrome. No purple/violet anywhere. AA contrast on every
+  text token (muted-foreground ≥ 4.5:1 on white and on the canvas).
+
+  Type: Geist Sans for everything people read; Geist Mono only for small "instrument" labels
+  (eyebrows, timestamps, IDs) via the `eyebrow` utility — the voice of the system, used sparingly.
 */
 :root {
-  --radius: 0.7rem;
+  --radius: 0.625rem;
 
-  --background: oklch(0.985 0.006 250); /* near-white, faint cool blue */
-  --foreground: oklch(0.22 0.07 268); /* deep navy ~#001141 */
+  --background: oklch(0.979 0.003 255); /* canvas #F6F7F9 */
+  --foreground: oklch(0.22 0.045 262); /* ink, deep navy */
 
-  --card: oklch(1 0 0); /* white surface */
-  --card-foreground: oklch(0.22 0.07 268);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.045 262);
 
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.07 268);
+  --popover-foreground: oklch(0.22 0.045 262);
 
-  --primary: oklch(0.46 0.125 257); /* #1C59A9 deep professional blue */
-  --primary-foreground: oklch(1 0 0); /* white on blue (AA) */
+  --primary: oklch(0.47 0.135 257); /* brand blue #1C59A9 */
+  --primary-foreground: oklch(1 0 0);
 
-  --secondary: oklch(0.9 0.045 256); /* #CDDFF9 light tint */
-  --secondary-foreground: oklch(0.33 0.1 260);
+  --secondary: oklch(0.955 0.018 255); /* pale blue tint */
+  --secondary-foreground: oklch(0.36 0.1 259);
 
-  --muted: oklch(0.965 0.01 250); /* light blue-gray fills */
-  --muted-foreground: oklch(0.48 0.04 258); /* readable slate-blue */
+  --muted: oklch(0.966 0.004 255); /* quiet fills */
+  --muted-foreground: oklch(0.5 0.025 262); /* slate, 5.3:1 on white */
 
-  --accent: oklch(0.9 0.045 256); /* #CDDFF9 hover/chip background */
-  --accent-foreground: oklch(0.34 0.1 258);
+  --accent: oklch(0.955 0.018 255);
+  --accent-foreground: oklch(0.36 0.1 259);
 
-  --destructive: oklch(0.58 0.21 27);
+  --destructive: oklch(0.56 0.19 27);
   --destructive-foreground: oklch(1 0 0);
 
-  --success: oklch(0.58 0.14 150);
-  --warning: oklch(0.66 0.15 70);
+  --success: oklch(0.53 0.12 155);
+  --warning: oklch(0.58 0.13 62);
 
-  --border: oklch(0.9 0.014 252); /* soft cool-gray hairline */
-  --input: oklch(0.9 0.014 252);
-  --ring: oklch(0.68 0.13 260); /* #78A9FF bright-blue focus ring */
+  --border: oklch(0.918 0.005 255); /* hairline #E4E7EB */
+  --input: oklch(0.892 0.007 255);
+  --ring: oklch(0.62 0.14 256);
 
-  /* channel hues — distinct, NO purple (reused by badges + charts) */
-  --channel-whatsapp: oklch(0.6 0.14 150); /* green */
-  --channel-sms: oklch(0.55 0.14 255); /* blue */
-  --channel-email: oklch(0.66 0.13 70); /* amber */
-  --channel-rcs: oklch(0.62 0.1 200); /* teal (was purple) */
+  --sidebar: oklch(0.987 0.002 255);
 
-  --chart-1: oklch(0.46 0.125 257); /* primary blue */
-  --chart-2: oklch(0.6 0.14 150); /* green */
-  --chart-3: oklch(0.66 0.13 70); /* amber */
-  --chart-4: oklch(0.68 0.13 250); /* bright blue accent */
-  --chart-5: oklch(0.62 0.1 200); /* teal */
+  /* channel hues — muted, distinct, NO purple (badges + charts) */
+  --channel-whatsapp: oklch(0.6 0.12 155); /* green */
+  --channel-sms: oklch(0.55 0.13 257); /* blue */
+  --channel-email: oklch(0.7 0.12 70); /* amber */
+  --channel-rcs: oklch(0.62 0.09 205); /* teal */
+
+  /* persona hues — the same five everywhere a persona is drawn */
+  --persona-high-spender: oklch(0.47 0.135 257);
+  --persona-dormant: oklch(0.72 0.11 70);
+  --persona-new: oklch(0.7 0.1 225);
+  --persona-discount-hunter: oklch(0.65 0.13 15);
+  --persona-brand-loyal: oklch(0.62 0.11 160);
+
+  /* categorical chart series (ordered for adjacent contrast) */
+  --chart-1: oklch(0.47 0.135 257); /* brand blue */
+  --chart-2: oklch(0.62 0.11 160); /* green */
+  --chart-3: oklch(0.72 0.11 70); /* amber */
+  --chart-4: oklch(0.7 0.1 225); /* sky */
+  --chart-5: oklch(0.62 0.09 205); /* teal */
+
+  /* sequential funnel ramp — one hue, deep → light, so stage order reads as depth */
+  --funnel-1: oklch(0.42 0.13 258);
+  --funnel-2: oklch(0.5 0.14 257);
+  --funnel-3: oklch(0.6 0.13 255);
+  --funnel-4: oklch(0.69 0.11 252);
+  --funnel-5: oklch(0.77 0.08 250);
+  --funnel-convert: oklch(0.6 0.13 155);
+
+  --shadow-xs: 0 1px 2px oklch(0.25 0.03 260 / 0.05);
+  --shadow-card: 0 1px 2px oklch(0.25 0.03 260 / 0.04), 0 1px 3px oklch(0.25 0.03 260 / 0.04);
+  --shadow-pop: 0 1px 2px oklch(0.25 0.03 260 / 0.06), 0 12px 32px -8px oklch(0.25 0.03 260 / 0.16);
 }
 
 @theme inline {
@@ -78,11 +105,18 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
 
   --color-channel-whatsapp: var(--channel-whatsapp);
   --color-channel-sms: var(--channel-sms);
   --color-channel-email: var(--channel-email);
   --color-channel-rcs: var(--channel-rcs);
+
+  --color-persona-high-spender: var(--persona-high-spender);
+  --color-persona-dormant: var(--persona-dormant);
+  --color-persona-new: var(--persona-new);
+  --color-persona-discount-hunter: var(--persona-discount-hunter);
+  --color-persona-brand-loyal: var(--persona-brand-loyal);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -95,30 +129,115 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
+  --shadow-xs: var(--shadow-xs);
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-* {
-  border-color: var(--border);
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: oklch(0.47 0.135 257 / 0.16);
+  }
+
+  /* One visible focus treatment for anything focusable that doesn't style its own. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* thin, unobtrusive scrollbars for the chat + tables */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+/* Small mono label: eyebrows above titles, table heads, timestamps. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }
 
-/* thin, unobtrusive scrollbars for the chat + tables */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+/* Page entrance — content rises 4px and fades in once. Disabled under reduced motion (below). */
+@utility animate-enter {
+  animation: enter 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-/* Recharts axis tick text defaults to a dark gray (#666) — re-point it at the muted token so axis
-   labels stay legible on the dark theme. Series/grid already use var(--…) tokens. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Recharts — axis text on the muted token, tooltips styled like our popovers. */
 .recharts-cartesian-axis-tick-value,
 .recharts-cartesian-axis-tick text {
   fill: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.recharts-default-tooltip {
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--shadow-pop);
+  padding: 8px 10px !important;
+  font-size: 12px;
+}
+
+.recharts-tooltip-label {
+  margin-bottom: 4px !important;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.recharts-tooltip-item {
+  padding: 1px 0 !important;
+}
+
+.recharts-legend-item-text {
+  color: var(--muted-foreground) !important;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
