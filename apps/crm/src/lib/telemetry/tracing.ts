@@ -24,7 +24,19 @@ export function captureContent(): boolean {
 
 const MAX_ATTR_CHARS = 16_000;
 
-/** JSON-encode a payload for a span attribute, truncated so one span can't blow the export batch. */
+const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+// Indian mobile numbers, with or without +91 — not any digit run, so ISO dates and amounts survive
+const PHONE = /\+?91[\s-]?[6-9]\d{4}[\s-]?\d{5}(?!\d)|(?<!\d)[6-9]\d{4}[\s-]?\d{5}(?!\d)/g;
+
+/** Redact emails and phone numbers. Applied to all captured content, whatever the exporter. */
+export function maskPII(text: string): string {
+  return text.replace(EMAIL, "[email]").replace(PHONE, "[phone]");
+}
+
+/**
+ * JSON-encode a payload for a span attribute: PII-masked, and truncated so one span can't blow the
+ * export batch. Only called when content capture is on.
+ */
 export function toAttr(value: unknown): string {
   let s: string;
   try {
@@ -32,6 +44,7 @@ export function toAttr(value: unknown): string {
   } catch {
     s = String(value);
   }
+  s = maskPII(s);
   return s.length > MAX_ATTR_CHARS ? `${s.slice(0, MAX_ATTR_CHARS)}…[truncated ${s.length - MAX_ATTR_CHARS} chars]` : s;
 }
 
@@ -46,11 +59,22 @@ export function cleanAttrs(attrs: Record<string, string | number | boolean | und
  * Run `fn` inside an active span. The span is ended exactly once; a thrown error marks it ERROR and
  * is re-thrown unchanged, so tracing can never change control flow.
  */
+const failedSpans = new WeakSet<Span>();
+
+/**
+ * Mark a span as failed without throwing (e.g. a tool error handed back to the model). inSpan won't
+ * overwrite it with OK afterwards — in the OTel SDK a later OK would replace ERROR.
+ */
+export function markSpanError(span: Span, message: string): void {
+  failedSpans.add(span);
+  span.setStatus({ code: SpanStatusCode.ERROR, message: message.slice(0, 500) });
+}
+
 export function inSpan<T>(name: string, attrs: Attributes, fn: (span: Span) => Promise<T>): Promise<T> {
   return tracer.startActiveSpan(name, { attributes: attrs }, async (span) => {
     try {
       const result = await fn(span);
-      span.setStatus({ code: SpanStatusCode.OK });
+      if (!failedSpans.has(span)) span.setStatus({ code: SpanStatusCode.OK });
       return result;
     } catch (e) {
       const err = e instanceof Error ? e : new Error(String(e));

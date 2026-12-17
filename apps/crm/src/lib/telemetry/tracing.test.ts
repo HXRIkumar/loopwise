@@ -9,6 +9,9 @@ import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
 import { InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
 import { runAgentLoop } from "@/lib/agent/loop";
 import { withTelemetry, type LLMProvider, type LLMTurn } from "@/lib/llm";
+import { SpanStatusCode } from "@opentelemetry/api";
+import { executeTool } from "@/lib/agent/execute-tool";
+import { maskPII } from "./tracing";
 import type { Tool } from "@/lib/agent/tools";
 
 const exporter = new InMemorySpanExporter();
@@ -100,5 +103,24 @@ describe("agent tracing", () => {
     for (const s of exporter.getFinishedSpans()) {
       expect(JSON.stringify(s.attributes)).not.toContain("98765");
     }
+  });
+
+  it("a failed tool call stays ERROR (OK must not overwrite it)", async () => {
+    await executeTool(tools, "no_such_tool", {}, { userId: null });
+    const span = exporter.getFinishedSpans().find((s) => s.name === "execute_tool no_such_tool")!;
+    expect(span.status.code).toBe(SpanStatusCode.ERROR);
+    await executeTool(tools, "analyse_audience", {}, { userId: null });
+    const ok = exporter.getFinishedSpans().find((s) => s.name === "execute_tool analyse_audience")!;
+    expect(ok.status.code).toBe(SpanStatusCode.OK);
+  });
+});
+
+describe("maskPII", () => {
+  it("masks emails and Indian mobile numbers in every common format", () => {
+    expect(maskPII("priya.s@example.com, +919876543210, +91 98765 43210, 98765-43210")).toBe("[email], [phone], [phone], [phone]");
+  });
+  it("leaves dates, amounts and ids alone", () => {
+    const s = "2026-12-18T10:00:00Z ₹14,800 order 1234567890123 cmxs3aoz10001uvns6o4y8ri0";
+    expect(maskPII(s)).toBe(s);
   });
 });

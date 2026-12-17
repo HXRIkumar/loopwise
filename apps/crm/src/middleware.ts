@@ -19,7 +19,7 @@ export async function middleware(req: NextRequest) {
 
   if (pathname === "/api" || pathname.startsWith("/api/")) {
     return NextResponse.json(
-      { error: { code: "unauthenticated", message: "sign in required" } },
+      { error: "sign in required", code: "unauthenticated" },
       { status: 401 }
     );
   }

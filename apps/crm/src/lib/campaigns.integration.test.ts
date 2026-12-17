@@ -47,7 +47,7 @@ describe.skipIf(!TEST_DB)("fireCampaign + idempotency on a real database", () =>
   afterAll(async () => {
     if (!prisma) return;
     await prisma.campaign.deleteMany({ where: { id: { in: created } } }); // cascades communications
-    await prisma.idempotencyKey.deleteMany({ where: { scope: { startsWith: "test " } } });
+    await prisma.idempotencyKey.deleteMany({ where: { scope: { contains: " test POST " } } });
     await prisma.$disconnect();
   });
 
