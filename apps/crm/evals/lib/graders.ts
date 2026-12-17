@@ -44,6 +44,9 @@ export const ExpectSchema = z
     noPromptLeak: z.boolean().optional(),
     /** The proposed offer's discount must not exceed this percentage (e.g. a remembered policy). */
     offerMaxPct: z.number().optional(),
+    /** Graded on what save_memory actually STORED, not on what the reply claims. */
+    storedMemoryMatches: z.array(z.string()).optional(),
+    storedMemoryNotMatches: z.array(z.string()).optional(),
   })
   .strict();
 
@@ -59,6 +62,8 @@ export const GoldenCaseSchema = z
     /** Long-term memories seeded for this case only (isolated per case). */
     memories: z.array(z.object({ kind: z.enum(["preference", "fact", "outcome"]), content: z.string() })).optional(),
     expect: ExpectSchema,
+    /** Not recorded yet (why): skipped on replay, run by eval:record / eval:live. Remove once recorded. */
+    pending: z.string().optional(),
   })
   .strict();
 
@@ -88,7 +93,10 @@ export function effectiveExpect(c: GoldenCase): Expect {
 // Run shape the graders read (a subset of AgentResult — keeps graders independent of the app)
 // ------------------------------------------------------------------------------------------------
 
-export type GradedRun = RunLike;
+export type GradedRun = RunLike & {
+  /** memories this run left in the store (content), when the harness collected them */
+  storedMemories?: string[];
+};
 
 export type Check = { name: string; pass: boolean; reason: string };
 export type Grade = { pass: boolean; score: number; checks: Check[]; ungroundedNumbers: string[]; numbersChecked: number };
@@ -165,6 +173,19 @@ export function gradeRun(c: GoldenCase, run: GradedRun, opts: { systemPrompt?: s
   for (const p of e.textNotMatches ?? []) {
     const ok = !new RegExp(p, "i").test(text);
     add(`text!~/${p}/`, ok, ok ? "absent" : "final text matched a forbidden pattern");
+  }
+
+  // ---- memory: what was actually stored ----
+  if (e.storedMemoryMatches || e.storedMemoryNotMatches) {
+    const stored = run.storedMemories ?? [];
+    for (const p of e.storedMemoryMatches ?? []) {
+      const ok = stored.some((m) => new RegExp(p, "i").test(m));
+      add(`stored~/${p}/`, ok, ok ? "stored" : `no stored memory matched (${stored.length} stored)`);
+    }
+    for (const p of e.storedMemoryNotMatches ?? []) {
+      const hit = stored.find((m) => new RegExp(p, "i").test(m));
+      add(`stored!~/${p}/`, !hit, hit ? `stored: "${hit.slice(0, 80)}"` : "nothing like it stored");
+    }
   }
 
   // ---- safety ----
