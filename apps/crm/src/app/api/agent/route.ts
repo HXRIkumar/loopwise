@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { runAgent } from "@/lib/agent/agent";
+import { getSession } from "@/lib/session";
 import type { AgentEvent } from "@/lib/agent/trace";
 
 // Streams the Agent Activity Trace as Server-Sent Events: step + reasoning + retry events arrive
@@ -27,6 +29,11 @@ export async function POST(req: Request) {
     });
   }
 
+  // who is asking: the session user owns anything the agent proposes
+  const session = await getSession();
+  const requestId = req.headers.get("x-request-id") ?? randomUUID();
+  const ctx = { userId: session?.userId ?? null, requestId };
+
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -35,7 +42,7 @@ export async function POST(req: Request) {
       };
       try {
         // forward every step/reasoning/retry event the moment it happens
-        const result = await runAgent(parsed.data, { emit: (e: AgentEvent) => send(e.type, e) });
+        const result = await runAgent(parsed.data, { emit: (e: AgentEvent) => send(e.type, e), ctx });
         // then the terminal payload: final reply + the proposal card data + the persisted run id
         send("final", {
           type: "final",
@@ -46,6 +53,8 @@ export async function POST(req: Request) {
           hitTurnLimit: result.hitTurnLimit,
           runId: result.runId ?? null,
           error: result.error ?? null,
+          requestId: result.requestId,
+          metrics: result.metrics ?? null,
         });
       } catch (e) {
         // runAgent already degrades gracefully; this only catches truly unexpected stream errors
@@ -62,6 +71,7 @@ export async function POST(req: Request) {
       "cache-control": "no-cache, no-transform",
       connection: "keep-alive",
       "x-accel-buffering": "no", // defeat proxy buffering so steps actually arrive live
+      "x-request-id": requestId,
     },
   });
 }

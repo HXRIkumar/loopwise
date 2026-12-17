@@ -2,53 +2,54 @@ import type { LLMProvider } from "./types";
 import { GeminiProvider } from "./gemini";
 import { AnthropicProvider } from "./anthropic";
 import { OpenAIProvider } from "./openai";
+import { withTelemetry } from "./telemetry";
 
-export type { LLMProvider, ChatMessage, ToolCall, ToolSpec, LLMTurn } from "./types";
+export type { LLMProvider, ChatMessage, ToolCall, ToolSpec, LLMTurn, TokenUsage, RunTurnInput } from "./types";
+export { costUsd, priceFor } from "./pricing";
+export { withTelemetry } from "./telemetry";
 
 let cached: LLMProvider | null = null;
 
-/**
- * Resolve the active provider from LLM_PROVIDER (default openai). The agent loop only ever sees the
- * neutral interface, so swapping providers is a one-env-var change with no loop changes. The
- * OpenAI-compatible adapter serves both `openai` and `groq` — only the base URL / key / model differ.
- *
- * - openai  → real OpenAI API (paid; reliable, faithful tool grounding). The LIVE provider.
- * - groq    → same adapter pointed at Groq (free; the 8B hallucinates audience numbers, 70B rate-limits).
- * - gemini  → live, but currently quota-limited (still selectable).
- * - anthropic → typed stub that throws (the interface is the point; deliberate tradeoff).
- */
-export function getProvider(): LLMProvider {
-  if (cached) return cached;
-  const provider = (process.env.LLM_PROVIDER ?? "openai").toLowerCase();
-
+/** Build the raw (untraced) adapter for LLM_PROVIDER. Exposed for evals that wrap it themselves. */
+export function createProvider(provider = (process.env.LLM_PROVIDER ?? "openai").toLowerCase()): LLMProvider {
   switch (provider) {
     case "openai":
-      cached = new OpenAIProvider({
+      return new OpenAIProvider({
         name: "openai",
         baseURL: process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1",
         apiKey: process.env.OPENAI_API_KEY,
-        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
+        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
       });
-      break;
     case "groq":
-      cached = new OpenAIProvider({
+      return new OpenAIProvider({
         name: "groq",
         baseURL: process.env.GROQ_BASE_URL ?? "https://api.groq.com/openai/v1",
         apiKey: process.env.GROQ_API_KEY,
-        model: process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile",
+        model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
       });
-      break;
     case "gemini": {
       const key = process.env.GEMINI_API_KEY;
       if (!key) throw new Error("GEMINI_API_KEY is not set");
-      cached = new GeminiProvider(key);
-      break;
+      return new GeminiProvider(key);
     }
     case "anthropic":
-      cached = new AnthropicProvider();
-      break;
+      return new AnthropicProvider();
     default:
       throw new Error(`unknown LLM_PROVIDER: ${provider}`);
   }
+}
+
+/**
+ * The app-wide provider: the adapter for LLM_PROVIDER (default openai), wrapped in the telemetry
+ * decorator so every model call is traced with latency, tokens and cost. The agent loop only sees
+ * the neutral interface, so swapping providers is a one-env-var change.
+ *
+ * - openai    → real OpenAI API. The live provider (gpt-4.1-mini).
+ * - groq      → same OpenAI-compatible adapter pointed at Groq.
+ * - gemini    → Google adapter.
+ * - anthropic → typed stub that throws.
+ */
+export function getProvider(): LLMProvider {
+  if (!cached) cached = withTelemetry(createProvider());
   return cached;
 }

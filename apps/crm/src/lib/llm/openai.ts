@@ -19,7 +19,23 @@ import { emitStep, nextStepId } from "@/lib/agent/trace-bus";
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 const DEFAULT_MODEL = "gpt-4.1-mini";
-const MAX_RETRIES = 3; // on HTTP 429 (respecting Retry-After) + Groq's transient tool_use_failed
+const MAX_RETRIES = 3; // on 429 (respecting Retry-After), 5xx, timeouts + Groq's transient tool_use_failed
+const REQUEST_TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS ?? 30_000);
+
+/** Full-jitter exponential backoff: random in [0, base·2^attempt], so retries don't synchronise. */
+export function backoffMs(attempt: number, baseMs = 400, capMs = 8_000): number {
+  return Math.round(Math.random() * Math.min(capMs, baseMs * 2 ** attempt));
+}
+
+/** Sampling settings from env. Temperature 0 + a fixed seed make evals as repeatable as the API allows. */
+function samplingFromEnv(): { temperature?: number; seed?: number } {
+  const t = process.env.LLM_TEMPERATURE;
+  const s = process.env.LLM_SEED;
+  return {
+    ...(t !== undefined && t !== "" && { temperature: Number(t) }),
+    ...(s !== undefined && s !== "" && { seed: Number(s) }),
+  };
+}
 
 type OpenAIToolCall = {
   id: string;
@@ -35,6 +51,12 @@ type OpenAIMessage =
 
 type OpenAIResponse = {
   error?: { message?: string };
+  model?: string;
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    prompt_tokens_details?: { cached_tokens?: number };
+  };
   choices?: Array<{
     message?: {
       content?: string | null;
@@ -87,7 +109,7 @@ export class OpenAIProvider implements LLMProvider {
   readonly name: string;
   private readonly apiKey: string;
   private readonly baseURL: string;
-  private readonly model: string;
+  readonly model: string;
 
   constructor(opts?: { apiKey?: string; baseURL?: string; model?: string; name?: string }) {
     // getProvider() passes the per-provider base URL / key / model explicitly; these are fallbacks.
@@ -121,6 +143,7 @@ export class OpenAIProvider implements LLMProvider {
       // the model sees analyse_audience / get_past_performance RESULTS before it proposes, so the
       // proposal cites real numbers and the data-supported channel (not batched-then-invented).
       ...(tools && { tools, tool_choice: "auto" as const, parallel_tool_calls: false }),
+      ...samplingFromEnv(),
     };
 
     let lastErr: unknown;
@@ -135,9 +158,10 @@ export class OpenAIProvider implements LLMProvider {
       return { id, at: Date.now() };
     };
 
-    // up to MAX_RETRIES retries. Retriable: 429 (respect Retry-After), transient network errors,
-    // and Groq's 400 `tool_use_failed` (llama occasionally emits a malformed tool call — re-sampling
-    // fixes it), all with exponential fallback backoff.
+    // up to MAX_RETRIES retries. Retriable: 429 (respect Retry-After), 5xx, timeouts, transient
+    // network errors, and Groq's 400 `tool_use_failed` (llama occasionally emits a malformed tool
+    // call — re-sampling fixes it). Backoff is full-jitter exponential. 4xx other than those are
+    // caller errors and fail fast.
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
       let res: Response;
       try {
@@ -145,12 +169,14 @@ export class OpenAIProvider implements LLMProvider {
           method: "POST",
           headers: { "content-type": "application/json", authorization: `Bearer ${this.apiKey}` },
           body: JSON.stringify(body),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
       } catch (e) {
         lastErr = e;
         if (attempt < MAX_RETRIES) {
-          pendingRetry = openRetry("network error — retrying");
-          await sleep(500 * 2 ** attempt);
+          const timedOut = e instanceof Error && e.name === "TimeoutError";
+          pendingRetry = openRetry(timedOut ? `no response in ${REQUEST_TIMEOUT_MS / 1000}s — retrying` : "network error — retrying");
+          await sleep(backoffMs(attempt, 500));
           continue;
         }
         throw e;
@@ -159,14 +185,18 @@ export class OpenAIProvider implements LLMProvider {
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
         const isToolUseFailed = res.status === 400 && /tool_use_failed|Failed to call a function/i.test(errText);
-        const retriable = res.status === 429 || isToolUseFailed;
+        const retriable = res.status === 429 || res.status >= 500 || isToolUseFailed;
         if (retriable && attempt < MAX_RETRIES) {
           const retryAfter = res.headers.get("retry-after");
           const fromHeader = retryAfter ? Math.ceil(parseFloat(retryAfter) * 1000) : NaN;
           // tool_use_failed isn't rate-limiting — just re-sample quickly; honor Retry-After for 429s
-          const waitMs = Number.isFinite(fromHeader) && fromHeader > 0 ? fromHeader : 400 * 2 ** attempt;
+          const waitMs = Number.isFinite(fromHeader) && fromHeader > 0 ? fromHeader : backoffMs(attempt);
           pendingRetry = openRetry(
-            isToolUseFailed ? "model emitted a malformed tool call — re-sampling" : `rate limited (HTTP ${res.status}) — retrying`
+            isToolUseFailed
+              ? "model emitted a malformed tool call — re-sampling"
+              : res.status === 429
+                ? `rate limited (HTTP 429) — retrying`
+                : `provider error (HTTP ${res.status}) — retrying`
           );
           await sleep(waitMs);
           lastErr = new Error(`${this.name} API ${res.status}: ${errText.slice(0, 200)}`);
@@ -201,7 +231,20 @@ export class OpenAIProvider implements LLMProvider {
         }));
 
       const text = typeof msg.content === "string" && msg.content.length > 0 ? msg.content : null;
-      return { text, toolCalls, stop: toolCalls.length > 0 ? "tool_use" : "end" };
+      const u = data.usage;
+      return {
+        text,
+        toolCalls,
+        stop: toolCalls.length > 0 ? "tool_use" : "end",
+        model: data.model ?? this.model,
+        ...(u && {
+          usage: {
+            inputTokens: u.prompt_tokens ?? 0,
+            outputTokens: u.completion_tokens ?? 0,
+            cachedInputTokens: u.prompt_tokens_details?.cached_tokens ?? 0,
+          },
+        }),
+      };
     }
     throw lastErr ?? new Error(`${this.name}: exhausted retries`);
   }

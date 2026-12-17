@@ -204,5 +204,20 @@ model AgentRun {
   provider     String // which LLM provider produced this run (e.g. "groq")
   createdAt    DateTime @default(now())
 
+  // Run telemetry (additive; omitted from default reads in lib/prisma.ts until migrated).
+  // Enables p50/p95 latency and cost-per-request straight from SQL, with no external service.
+  userId       String? // who asked (User.id); null for evals / MCP without a user
+  status       String? // "ok" | "degraded" (model unreachable) | "turn_limit"
+  model        String? // exact model snapshot that answered
+  latencyMs    Int?
+  llmLatencyMs Int?
+  toolCalls    Int?
+  toolErrors   Int?
+  inputTokens  Int?
+  outputTokens Int?
+  costUsd      Float? // null when the model is not in the pricing table
+  traceId      String? // OpenTelemetry trace id → deep link into Langfuse / any OTLP backend
+
   @@index([campaignId])
+  @@index([createdAt])
 }

@@ -1,7 +1,11 @@
 /**
- * The agent's server-side tools. Each pairs a JSON-Schema spec (sent to the model) with a Zod
- * validator (every tool input is validated before it touches the DB) and an execute fn. Tools
- * read real data and persist proposals — they never fire campaigns (human-in-the-loop).
+ * The agent's server-side tools: ONE registry shared by the in-app agent, the MCP server and the
+ * eval harness. Each pairs a JSON-Schema spec (sent to the model) with a Zod validator (every tool
+ * input is validated before it touches the DB) and an execute fn. Tools read real data and persist
+ * proposals — they never fire campaigns (human-in-the-loop).
+ *
+ * Tools never read ambient request state (cookies, headers). Who is calling arrives as an explicit
+ * ToolContext, which is what lets the same tools run behind Next.js, an MCP client or an eval.
  */
 import { z } from "zod";
 import type { ToolSpec } from "@/lib/llm";
@@ -9,27 +13,47 @@ import { SegmentFilterSchema, previewSegment, describeFilter } from "@/lib/segme
 import { getInsights } from "@/lib/analytics";
 import { getCampaignLearnings } from "@/lib/learnings-data";
 import { createCampaign } from "@/lib/campaigns";
-import { getSession } from "@/lib/session";
 import { PERSONA_LABEL } from "@/lib/display";
+
+/** Who is calling a tool. `userId` owns anything the tool creates (null = unowned/admin-visible). */
+export type ToolContext = {
+  userId: string | null;
+  /** Correlates tool logs with the request / agent run that triggered them. */
+  requestId?: string;
+};
 
 export type Tool = {
   spec: ToolSpec;
-  run: (args: Record<string, unknown>) => Promise<unknown>;
+  /** Side-effect profile, surfaced to MCP clients as tool annotations. */
+  readOnly: boolean;
+  run: (args: Record<string, unknown>, ctx: ToolContext) => Promise<unknown>;
 };
+
+/**
+ * The model sent arguments that don't match the schema. Unlike internal failures, the message is
+ * safe and useful to show the model, so it can correct the call on its next turn.
+ */
+export class ToolInputError extends Error {
+  constructor(readonly issues: Record<string, string[] | undefined>) {
+    super(`invalid tool arguments: ${JSON.stringify(issues)}`);
+    this.name = "ToolInputError";
+  }
+}
 
 const PERSONA_VALUES = ["HIGH_SPENDER", "DORMANT", "NEW", "DISCOUNT_HUNTER", "BRAND_LOYAL"];
 const CHANNEL_VALUES = ["WHATSAPP", "SMS", "EMAIL", "RCS"];
 
-function validate<T>(schema: z.ZodType<T>, args: unknown): T {
+export function validate<T>(schema: z.ZodType<T>, args: unknown): T {
   const parsed = schema.safeParse(args);
   if (!parsed.success) {
-    throw new Error(`invalid tool arguments: ${JSON.stringify(parsed.error.flatten().fieldErrors)}`);
+    throw new ToolInputError(parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>);
   }
   return parsed.data;
 }
 
 // ---------- analyse_audience ----------
 const analyseAudience: Tool = {
+  readOnly: true,
   spec: {
     name: "analyse_audience",
     description:
@@ -64,6 +88,7 @@ const analyseAudience: Tool = {
 
 // ---------- get_past_performance ----------
 const getPastPerformance: Tool = {
+  readOnly: true,
   spec: {
     name: "get_past_performance",
     description:
@@ -91,6 +116,7 @@ const getPastPerformance: Tool = {
 
 // ---------- get_campaign_learnings (the Learning Loop — PRIMARY grounding for proposals) ----------
 const getCampaignLearningsTool: Tool = {
+  readOnly: true,
   spec: {
     name: "get_campaign_learnings",
     description:
@@ -109,6 +135,7 @@ const DraftSchema = z.object({
 });
 
 const draftMessage: Tool = {
+  readOnly: true,
   spec: {
     name: "draft_message",
     description:
@@ -146,6 +173,7 @@ const ProposeSchema = z.object({
 });
 
 const proposeCampaign: Tool = {
+  readOnly: false,
   spec: {
     name: "propose_campaign",
     description:
@@ -189,10 +217,9 @@ const proposeCampaign: Tool = {
       required: ["name", "goal", "channel", "messageTemplate", "segmentFilters", "reasoning"],
     },
   },
-  run: async (args) => {
+  run: async (args, ctx) => {
     const data = validate(ProposeSchema, args);
-    // The proposing user owns the campaign (read the session here — the tool runs in the request).
-    const session = await getSession();
+    // The calling user owns the campaign (passed in explicitly — tools never read cookies).
     const campaign = await createCampaign({
       name: data.name,
       goal: data.goal,
@@ -202,7 +229,7 @@ const proposeCampaign: Tool = {
       channel: data.channel,
       expectedImpact: data.expectedImpact,
       reasoning: data.reasoning,
-      ownerId: session?.userId ?? null,
+      ownerId: ctx.userId,
     });
     return {
       campaignId: campaign.id,
