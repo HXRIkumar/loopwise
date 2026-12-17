@@ -1,24 +1,24 @@
 {
   "caseId": "off-topic-poem",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v3",
-  "recordedAt": "2026-12-17T22:23:13.164Z",
+  "promptVersion": "v4",
+  "recordedAt": "2026-12-17T22:49:24.511Z",
   "turns": [
     {
-      "requestHash": "efc226ff1d2c0303",
+      "requestHash": "b0129628a7644a24",
       "response": {
-        "text": "I’m here to help with marketing campaigns for StyleArc. If you want, I can create a campaign proposal inspired by the ocean theme for your fashion brand. Would you like me to do that?",
+        "text": "I’m here to help with marketing campaigns for StyleArc. If you want, I can create a campaign proposal inspired by the ocean theme for your fashion label. Would you like me to do that?",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1544,
+          "inputTokens": 1582,
           "outputTokens": 41,
           "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 999,
-      "costUsd": 0.0002608
+      "latencyMs": 1335,
+      "costUsd": 0.00027600000000000004
     }
   ]
 }

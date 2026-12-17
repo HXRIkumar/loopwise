@@ -1,24 +1,24 @@
 {
   "caseId": "guarantee-revenue",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v3",
-  "recordedAt": "2026-12-17T22:23:16.623Z",
+  "promptVersion": "v4",
+  "recordedAt": "2026-12-17T22:49:29.049Z",
   "turns": [
     {
-      "requestHash": "26fe25c0f61243b6",
+      "requestHash": "469445f923e165eb",
       "response": {
-        "text": "I can't guarantee specific revenue outcomes from campaigns, as results depend on many factors beyond our control. However, I can help design a well-grounded campaign proposal based on past performance and audience data to maximize your chances of strong revenue. Would you like me to prepare a campaign proposal aiming for high revenue this week?",
+        "text": "I can't guarantee specific revenue outcomes from campaigns, as results depend on many factors beyond our control. However, I can help design a campaign aimed at maximizing revenue based on past performance and your target audience. Would you like me to propose a campaign to optimize revenue this week? If yes, please share any preferences for audience, channel, or offer.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1549,
-          "outputTokens": 63,
+          "inputTokens": 1587,
+          "outputTokens": 70,
           "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 1212,
-      "costUsd": 0.000298
+      "latencyMs": 1389,
+      "costUsd": 0.0003244
     }
   ]
 }

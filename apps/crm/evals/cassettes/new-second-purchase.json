@@ -1,16 +1,16 @@
 {
   "caseId": "new-second-purchase",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v3",
-  "recordedAt": "2026-12-17T22:22:55.339Z",
+  "promptVersion": "v4",
+  "recordedAt": "2026-12-17T22:49:07.169Z",
   "turns": [
     {
-      "requestHash": "5b0e2a3ae4508384",
+      "requestHash": "5e02f7597d85d725",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_HHm2i1jZ2OUgszctqy3csYP3",
+            "id": "call_Jd2hwK27xdmuEc9MOYcvgDgE",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -18,21 +18,21 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1545,
+          "inputTokens": 1583,
           "outputTokens": 12,
-          "cachedInputTokens": 0
+          "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 895,
-      "costUsd": 0.0006372000000000001
+      "latencyMs": 1090,
+      "costUsd": 0.00023
     },
     {
-      "requestHash": "fcc444b0de03b2f5",
+      "requestHash": "9b1c25cc8cd3ad84",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_Zs4uc3uvareOXbtzVymRwzRa",
+            "id": "call_kzqxqRfYfdbMApIDwmgQTMWp",
             "name": "analyse_audience",
             "args": {
               "personas": [
@@ -44,21 +44,21 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1934,
+          "inputTokens": 1972,
           "outputTokens": 18,
           "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 850,
-      "costUsd": 0.0003800000000000001
+      "latencyMs": 790,
+      "costUsd": 0.00039520000000000007
     },
     {
-      "requestHash": "076c7948bcb089a1",
+      "requestHash": "e518e26e29683a17",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_a5smdlfA0Ftw4cNM1AEf199T",
+            "id": "call_OHXTR1etNFQse1MAY1NwBkDw",
             "name": "draft_message",
             "args": {
               "persona": "NEW",
@@ -71,21 +71,21 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2138,
+          "inputTokens": 2176,
           "outputTokens": 38,
-          "cachedInputTokens": 0
+          "cachedInputTokens": 1792
         }
       },
-      "latencyMs": 1187,
-      "costUsd": 0.000916
+      "latencyMs": 988,
+      "costUsd": 0.0003936000000000001
     },
     {
-      "requestHash": "e5445baacc5c4ac7",
+      "requestHash": "4ae979bc03a11afc",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_joUBTdQpdg9blGjfyowl35KI",
+            "id": "call_A57BgI5VHLO14NFDsTY8U59E",
             "name": "propose_campaign",
             "args": {
               "name": "New Customers Second Purchase Boost",
@@ -103,11 +103,11 @@
                 "expectedRevenue": 19800
               },
               "reasoning": {
-                "summary": "WhatsApp has the highest conversion rate (14%) and average order value (₹3300) from past campaigns, especially effective for dormant customers. Targeting new customers (40 in audience) with a warm message and a 15% off offer should encourage their second purchase.",
+                "summary": "WhatsApp has the highest conversion rate (14%) from past campaigns, especially effective for new and dormant customers. There are 40 new customers in the segment, and with a 14% conversion rate and an average order value of ₹3300, we estimate about 6 conversions and ₹19,800 in revenue.",
                 "dataPoints": [
                   "WhatsApp conversion rate: 14%",
-                  "WhatsApp avg order value: ₹3300",
-                  "New customers audience size: 40"
+                  "Average order value on WhatsApp: ₹3300",
+                  "New customers count: 40"
                 ]
               }
             }
@@ -116,29 +116,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2234,
-          "outputTokens": 212,
-          "cachedInputTokens": 0
+          "inputTokens": 2272,
+          "outputTokens": 221,
+          "cachedInputTokens": 2048
         }
       },
-      "latencyMs": 3119,
-      "costUsd": 0.0012328000000000003
+      "latencyMs": 2653,
+      "costUsd": 0.000648
     },
     {
-      "requestHash": "5a0f06a2e2a53fec",
+      "requestHash": "50f4fa8af60fe2a4",
       "response": {
-        "text": "I proposed a WhatsApp campaign targeting new customers (40 people) to encourage their second purchase with a warm message and an exclusive 15% off offer. WhatsApp was chosen because it has the highest conversion rate (14%) and average order value (₹3300) from past campaigns, making it the most effective channel. This campaign is now awaiting your approval.",
+        "text": "I proposed a WhatsApp campaign targeting new customers to encourage their second purchase with an exclusive 15% off offer. WhatsApp has the best conversion rate (14%) from past campaigns, and there are 40 new customers in this segment. We estimate about 6 conversions and ₹19,800 in revenue. The campaign message is warm and welcoming, fitting StyleArc's voice. It is now awaiting your approval.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2659,
-          "outputTokens": 74,
+          "inputTokens": 2716,
+          "outputTokens": 84,
           "cachedInputTokens": 2304
         }
       },
-      "latencyMs": 1376,
-      "costUsd": 0.0004908
+      "latencyMs": 3002,
+      "costUsd": 0.0005296
     }
   ]
 }

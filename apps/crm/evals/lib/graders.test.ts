@@ -170,6 +170,27 @@ describe("summarize", () => {
     expect(percentile([], 95)).toBe(0);
   });
 
+  it("reports pass^k, pass@k and flaky cases for repeated runs", () => {
+    const out = (id: string) => ({
+      caseId: id,
+      category: "correctness",
+      mode: "live",
+      promptVersion: "v3",
+      grade: { pass: true, score: 1, checks: [], ungroundedNumbers: [], numbersChecked: 0 },
+      metrics: { latencyMs: 1, llmLatencyMs: 1, toolLatencyMs: 0, costUsd: 0.001, inputTokens: 1, outputTokens: 1, model: "m" },
+    });
+    const row = (id: string, success: boolean) => ({
+      success,
+      failureReason: success ? 0 : 1,
+      response: { output: out(id) as never },
+      testCase: { metadata: { category: "correctness", caseId: id } },
+    });
+    const r = summarize([row("a", true), row("a", true), row("b", true), row("b", false), row("c", false), row("c", false)]);
+    expect(r.consistency).toMatchObject({ repeats: 2, flakyCases: [{ id: "b", passed: 1, runs: 2 }] });
+    expect(r.consistency!.passAllRuns).toBeCloseTo(1 / 3);
+    expect(r.consistency!.passAnyRun).toBeCloseTo(2 / 3);
+  });
+
   it("separates assertion failures from errors", () => {
     const ok = {
       caseId: "a",

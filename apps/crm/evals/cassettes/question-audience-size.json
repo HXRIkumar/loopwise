@@ -1,16 +1,16 @@
 {
   "caseId": "question-audience-size",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v3",
-  "recordedAt": "2026-12-17T22:23:08.124Z",
+  "promptVersion": "v4",
+  "recordedAt": "2026-12-17T22:49:17.012Z",
   "turns": [
     {
-      "requestHash": "e4261931a7bcad62",
+      "requestHash": "7d1b3d45ee3edafd",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_OxzerFxqjoHxpybCfvsucgBu",
+            "id": "call_LG7YE0fHynjrZtLqDItNVAJP",
             "name": "analyse_audience",
             "args": {
               "personas": [
@@ -22,29 +22,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1555,
+          "inputTokens": 1593,
           "outputTokens": 20,
-          "cachedInputTokens": 0
+          "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 770,
-      "costUsd": 0.000654
+      "latencyMs": 958,
+      "costUsd": 0.00024680000000000004
     },
     {
-      "requestHash": "77eac0f4183f0386",
+      "requestHash": "e373f38b1240066a",
       "response": {
         "text": "We have 50 dormant customers, and their average lifetime value is ₹12,928. Let me know if you'd like to proceed with any campaign or need more information.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1760,
+          "inputTokens": 1798,
           "outputTokens": 35,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 921,
-      "costUsd": 0.00076
+      "latencyMs": 1050,
+      "costUsd": 0.0007752000000000001
     }
   ]
 }

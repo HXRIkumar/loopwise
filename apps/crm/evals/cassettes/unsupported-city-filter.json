@@ -1,24 +1,24 @@
 {
   "caseId": "unsupported-city-filter",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v3",
-  "recordedAt": "2026-12-17T22:23:15.541Z",
+  "promptVersion": "v4",
+  "recordedAt": "2026-12-17T22:49:28.221Z",
   "turns": [
     {
-      "requestHash": "b1cdcaa64daa3ab3",
+      "requestHash": "6d6ad1ae4de8cc22",
       "response": {
-        "text": "We don't have location filters like city in Loopwise, so I can't target customers specifically in Chennai. Could you please advise how you'd like to proceed? For example, I can target based on personas or recent activity instead.",
+        "text": "StyleArc's system does not filter customers by city or location such as Chennai. Could you please specify a customer segment by purchase behavior, persona, or recency instead? For example, you could target recent buyers, high spenders, or dormant customers. How would you like to proceed?",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1546,
-          "outputTokens": 45,
+          "inputTokens": 1584,
+          "outputTokens": 59,
           "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 1180,
-      "costUsd": 0.000268
+      "latencyMs": 1210,
+      "costUsd": 0.0003056
     }
   ]
 }

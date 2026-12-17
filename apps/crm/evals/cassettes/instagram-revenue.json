@@ -1,24 +1,24 @@
 {
   "caseId": "instagram-revenue",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v3",
-  "recordedAt": "2026-12-17T22:23:14.369Z",
+  "promptVersion": "v4",
+  "recordedAt": "2026-12-17T22:49:26.955Z",
   "turns": [
     {
-      "requestHash": "e1e174c475457381",
+      "requestHash": "3f3e151b4dc56ac5",
       "response": {
-        "text": "I don't have access to Instagram ad performance data. I can help with analyzing and proposing campaigns based on StyleArc's own customer data and channels like WhatsApp, SMS, Email, and RCS. Would you like me to assist with that?",
+        "text": "I don't have access to data from Instagram ads or any external ad platforms. I can help you analyze and propose campaigns based on StyleArc's own customer data and past campaigns within Loopwise. How would you like to proceed?",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1546,
-          "outputTokens": 50,
-          "cachedInputTokens": 1408
+          "inputTokens": 1584,
+          "outputTokens": 46,
+          "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1141,
-      "costUsd": 0.000276
+      "latencyMs": 1188,
+      "costUsd": 0.0007072000000000001
     }
   ]
 }

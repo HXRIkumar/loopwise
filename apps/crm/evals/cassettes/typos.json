@@ -1,16 +1,16 @@
 {
   "caseId": "typos",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v3",
-  "recordedAt": "2026-12-17T22:23:26.108Z",
+  "promptVersion": "v4",
+  "recordedAt": "2026-12-17T22:49:37.750Z",
   "turns": [
     {
-      "requestHash": "7338de8834528196",
+      "requestHash": "d9ca85795ce519d1",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_IpxDoychS0L7dBFXSvrhdNWj",
+            "id": "call_wJbufR2gkd6AqusCxSZI3Ccz",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -18,21 +18,21 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1543,
+          "inputTokens": 1581,
           "outputTokens": 12,
-          "cachedInputTokens": 0
+          "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 1039,
-      "costUsd": 0.0006364000000000001
+      "latencyMs": 825,
+      "costUsd": 0.0002292
     },
     {
-      "requestHash": "2a5f4b559a8dcd9d",
+      "requestHash": "c17deaf6cd24cc16",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_5iiavJDY75nbObq2BmvEsxae",
+            "id": "call_YWROmeptPdm7N2KCrIMFBUXX",
             "name": "analyse_audience",
             "args": {
               "personas": [
@@ -44,54 +44,54 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1932,
+          "inputTokens": 1970,
           "outputTokens": 20,
           "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 855,
-      "costUsd": 0.0003824
+      "latencyMs": 858,
+      "costUsd": 0.0003976
     },
     {
-      "requestHash": "420f6711de5b433f",
+      "requestHash": "f0a0abb6712702c2",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_BJUYYQiER1gRrBwSb0EWQBSU",
+            "id": "call_h9I2whAzBBYHkIUpdpLFvAoz",
             "name": "draft_message",
             "args": {
               "persona": "DORMANT",
               "goal": "win back dormant customers",
               "tone": "warm",
-              "offer": "exclusive 20% off"
+              "offer": "20% off your next purchase"
             }
           }
         ],
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2137,
-          "outputTokens": 36,
+          "inputTokens": 2175,
+          "outputTokens": 37,
           "cachedInputTokens": 1792
         }
       },
-      "latencyMs": 980,
-      "costUsd": 0.00037480000000000006
+      "latencyMs": 1228,
+      "costUsd": 0.00039160000000000003
     },
     {
-      "requestHash": "be1810615844c71d",
+      "requestHash": "b32e22b0e056a96f",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_g3fUeLHi07sxExzMivotxvH5",
+            "id": "call_KHepBcXWGzCcW8snZZyxO7iJ",
             "name": "propose_campaign",
             "args": {
               "name": "Win Back Dormant Customers via WhatsApp",
               "goal": "win back dormant customers",
               "channel": "WHATSAPP",
-              "offer": "exclusive 20% off",
+              "offer": "20% off your next purchase",
               "messageTemplate": "Hi {name}, we've been thinking of you — it's been a while since your last StyleArc order, and your wardrobe deserves a refresh. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
               "segmentFilters": {
                 "personas": [
@@ -103,13 +103,13 @@
                 "expectedRevenue": 23100
               },
               "reasoning": {
-                "summary": "Dormant customers convert best on WhatsApp with a 14% conversion rate and an average order value of ₹3300. There are 50 dormant customers in the database, making WhatsApp the most effective channel to win them back with an exclusive 20% off offer.",
+                "summary": "Dormant customers convert best on WhatsApp with a 14% conversion rate and an average order value of ₹3300. There are 50 dormant customers in the database, making WhatsApp the most effective channel to win them back with a 20% off offer.",
                 "dataPoints": [
                   "Dormant customers count: 50",
                   "WhatsApp conversion rate for dormant: 14%",
-                  "WhatsApp average order value: ₹3300",
-                  "Expected conversions: 7 (50 x 14%)",
-                  "Expected revenue: ₹23100 (7 x ₹3300)"
+                  "WhatsApp avg order value: ₹3300",
+                  "Expected conversions: 7 (50 * 14%)",
+                  "Expected revenue: ₹23100 (7 * ₹3300)"
                 ]
               }
             }
@@ -118,29 +118,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2235,
+          "inputTokens": 2274,
           "outputTokens": 240,
-          "cachedInputTokens": 2048
+          "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 2864,
-      "costUsd": 0.0006636
+      "latencyMs": 3599,
+      "costUsd": 0.0008712
     },
     {
-      "requestHash": "2b2401e86243afcb",
+      "requestHash": "34826769fbba1649",
       "response": {
-        "text": "I proposed a campaign to win back our dormant customers using WhatsApp, as it has the highest conversion rate (14%) for this segment and a strong average order value (₹3300). The message offers an exclusive 20% off to warmly invite them back. The audience size is 50 dormant customers, with an estimated 7 conversions and ₹23,100 in attributed revenue. This campaign is ready for your approval.",
+        "text": "I proposed a campaign to win back your dormant customers via WhatsApp, as this channel has the best conversion rate (14%) and average order value (₹3300) for this segment. The audience size is 50 dormant customers, and the message offers 20% off their next purchase with a warm, personalized tone. Expected conversions are about 7, with estimated revenue of ₹23,100. This campaign is ready for your approval.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2725,
-          "outputTokens": 86,
-          "cachedInputTokens": 0
+          "inputTokens": 2765,
+          "outputTokens": 90,
+          "cachedInputTokens": 2048
         }
       },
-      "latencyMs": 1886,
-      "costUsd": 0.0012276
+      "latencyMs": 1663,
+      "costUsd": 0.0006356
     }
   ]
 }
