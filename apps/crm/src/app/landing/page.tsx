@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const metadata = {
-  title: "Loop — Close the marketing loop",
+  title: "Loopwise — Close the marketing loop",
   description:
-    "Loop is StyleArc's AI marketing co-pilot: understand customers, predict churn & intent, propose campaigns, personalize, and learn from results — human-in-the-loop.",
+    "Loopwise is StyleArc's AI marketing co-pilot: understand customers, predict churn & intent, propose campaigns, personalize, and learn from results — human-in-the-loop.",
 };
 
 const FEATURES = [
@@ -42,8 +42,8 @@ export default function LandingPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="Loop" className="h-8 w-auto object-contain" />
-          <span className="text-base font-semibold tracking-tight">Loop</span>
+          <img src="/logo.png" alt="Loopwise" className="h-8 w-auto object-contain" />
+          <span className="text-base font-semibold tracking-tight">Loopwise</span>
         </div>
         <Link href="/about" className="text-sm text-muted-foreground hover:text-foreground">
           About
@@ -100,7 +100,7 @@ export default function LandingPage() {
       <footer className="mt-12 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
         <p>The loop: understand → predict → propose → personalize → approve → send → attribute → learn.</p>
         <Link href="/" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-          Enter Loop <ArrowRight className="h-3.5 w-3.5" />
+          Enter Loopwise <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </footer>
     </main>

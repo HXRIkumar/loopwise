@@ -1,8 +1,8 @@
 {
-  "name": "xeno-loop",
+  "name": "loopwise",
   "version": "0.0.0",
   "private": true,
-  "description": "Loop — an AI marketing co-pilot that closes the revenue loop (Xeno Mini CRM take-home).",
+  "description": "Loopwise — an AI marketing agent for D2C CRM that proposes campaigns, delivers them, attributes revenue and learns from the outcome.",
   "workspaces": [
     "apps/*"
   ],

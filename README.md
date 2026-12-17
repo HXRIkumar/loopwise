@@ -243,7 +243,7 @@ The honest "I'd do X at scale, but did Y for this scope" calls — all reflected
 <br/>
 
 ```
-xeno-loop/
+loopwise/
 ├── apps/
 │   ├── crm/                          # Next.js 16 — UI + API + agent + data layer
 │   │   ├── prisma/                   # schema.prisma + seed.ts (200 customers · 5 personas)
@@ -317,6 +317,6 @@ Full deployment walkthrough (Render → Vercel → wire-back, env tables, gotcha
 
 <img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=78A9FF" width="100%" alt="" />
 
-<sub>Loop · an AI marketing co-pilot · built for the Xeno Mini CRM take-home</sub>
+<sub>Loopwise · an AI marketing co-pilot</sub>
 
 </div>

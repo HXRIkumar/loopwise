@@ -74,6 +74,6 @@ That's what AI-native development looks like when it's done well: not *"the AI b
 
 <img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=78A9FF" width="100%" alt="" />
 
-<sub>Loop · AI-native development · built for the Xeno Mini CRM take-home</sub>
+<sub>Loopwise · AI-native development</sub>
 
 </div>
