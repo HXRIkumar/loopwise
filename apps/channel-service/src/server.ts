@@ -18,6 +18,23 @@ import { metrics, deadLetter } from "./state";
 import { log } from "./logger";
 
 const app = express();
+
+// Request id (caller's x-request-id, else a fresh uuid) echoed back so a CRM log line can be matched
+// to ours, plus exactly one access-log line per request.
+app.use((req, res, next) => {
+  const incoming = req.get("x-request-id");
+  const requestId = incoming && incoming.length <= 200 ? incoming : randomUUID();
+  res.setHeader("x-request-id", requestId);
+  res.locals.requestId = requestId;
+  const { method, path } = req;
+  const started = process.hrtime.bigint();
+  res.on("finish", () => {
+    const latencyMs = Math.round(Number(process.hrtime.bigint() - started) / 1e4) / 100;
+    log.info("request", { requestId, method, path, status: res.statusCode, latencyMs });
+  });
+  next();
+});
+
 app.use(express.json({ limit: "5mb" }));
 
 const queue = new Queue<BatchJob>();

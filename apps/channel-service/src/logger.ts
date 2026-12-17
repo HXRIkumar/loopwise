@@ -1,16 +1,25 @@
-/** Tiny structured logger — one line per event so the demo visibly shows the loop. */
-type Level = "info" | "warn" | "error";
+/**
+ * Structured logger — pino JSON lines (one per event) so production logs are queryable; LOG_PRETTY=true
+ * renders them human-readable for local dev. The `log.info/warn/error(msg, ctx)` shape predates pino
+ * and is kept so call sites don't churn.
+ */
+import pino from "pino";
+import { CONFIG } from "./config";
 
-function emit(level: Level, msg: string, ctx?: Record<string, unknown>) {
-  const ts = new Date().toISOString().slice(11, 23);
-  const tag = level === "info" ? "·" : level === "warn" ? "▲" : "✗";
-  const ctxStr = ctx && Object.keys(ctx).length ? "  " + JSON.stringify(ctx) : "";
-  // eslint-disable-next-line no-console
-  console.log(`${ts} ${tag} ${msg}${ctxStr}`);
-}
+export const logger = pino({
+  level: CONFIG.logLevel,
+  base: { service: "channel-service" },
+  timestamp: pino.stdTimeFunctions.isoTime,
+  formatters: { level: (label) => ({ level: label }) },
+  ...(CONFIG.logPretty
+    ? { transport: { target: "pino-pretty", options: { translateTime: "HH:MM:ss.l", ignore: "pid,hostname,service" } } }
+    : {}),
+});
+
+type Ctx = Record<string, unknown>;
 
 export const log = {
-  info: (msg: string, ctx?: Record<string, unknown>) => emit("info", msg, ctx),
-  warn: (msg: string, ctx?: Record<string, unknown>) => emit("warn", msg, ctx),
-  error: (msg: string, ctx?: Record<string, unknown>) => emit("error", msg, ctx),
+  info: (msg: string, ctx?: Ctx) => logger.info(ctx ?? {}, msg),
+  warn: (msg: string, ctx?: Ctx) => logger.warn(ctx ?? {}, msg),
+  error: (msg: string, ctx?: Ctx) => logger.error(ctx ?? {}, msg),
 };
