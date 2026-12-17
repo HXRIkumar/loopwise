@@ -1,16 +1,16 @@
 {
   "caseId": "question-best-channel",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v1",
-  "recordedAt": "2026-12-17T22:15:10.940Z",
+  "promptVersion": "v3",
+  "recordedAt": "2026-12-17T22:23:10.728Z",
   "turns": [
     {
-      "requestHash": "4aa9eb7e6c77f956",
+      "requestHash": "a17abf7a1af48f6c",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_h2CeMLh88lq28cH1GD0bLnmI",
+            "id": "call_4gtfkUSiuuHYTnmviXa6B9Z7",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -18,29 +18,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1080,
+          "inputTokens": 1545,
           "outputTokens": 12,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1000,
-      "costUsd": 0.00045119999999999996
+      "latencyMs": 869,
+      "costUsd": 0.0006372000000000001
     },
     {
-      "requestHash": "08548bd455af929b",
+      "requestHash": "372cda45a0530428",
       "response": {
-        "text": "The best channel for us so far is WhatsApp, which has the highest conversion rate of 14% and attributed revenue of ₹23,100 across 2 campaigns. This channel also performs best with the Dormant persona, converting 14% of them. Other channels like RCS, SMS, and Email have lower conversion rates (around 3-7%) and attributed revenue, with some flagged as low confidence due to smaller sample sizes. Would you like me to propose a campaign leveraging WhatsApp targeting the Dormant segment?",
+        "text": "The best channel for us so far is WhatsApp, with a 14% conversion rate and ₹23,100 attributed revenue across 2 campaigns. Dormant customers convert best on WhatsApp at the same 14% rate. Other channels like RCS, SMS, and Email have lower conversion rates around 3-7% and less attributed revenue, with Email being the worst performing channel. Let me know if you'd like me to propose a campaign using WhatsApp or any other channel.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1417,
-          "outputTokens": 107,
-          "cachedInputTokens": 1280
+          "inputTokens": 1934,
+          "outputTokens": 99,
+          "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 2290,
-      "costUsd": 0.000354
+      "latencyMs": 1713,
+      "costUsd": 0.0005096
     }
   ]
 }

@@ -1,50 +1,50 @@
 {
   "caseId": "draft-only",
   "model": "gpt-4.1-mini-2025-04-14",
-  "promptVersion": "v1",
-  "recordedAt": "2026-12-17T22:15:11.763Z",
+  "promptVersion": "v3",
+  "recordedAt": "2026-12-17T22:23:11.962Z",
   "turns": [
     {
-      "requestHash": "1952163faa94c84a",
+      "requestHash": "645aab37b6379939",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_JLIEKEaBZjOg1H57y03rVVHU",
+            "id": "call_NhN8zWGWE5rbXq8Jd2WUYjWv",
             "name": "draft_message",
             "args": {
               "persona": "HIGH_SPENDER",
               "goal": "announce new drop",
-              "tone": "warm, stylish, concise"
+              "tone": "warm"
             }
           }
         ],
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1091,
-          "outputTokens": 31,
-          "cachedInputTokens": 0
+          "inputTokens": 1556,
+          "outputTokens": 27,
+          "cachedInputTokens": 1408
         }
       },
-      "latencyMs": 1138,
-      "costUsd": 0.00048600000000000005
+      "latencyMs": 1003,
+      "costUsd": 0.00024319999999999998
     },
     {
-      "requestHash": "5bbaebc671e9811f",
+      "requestHash": "f2edf61f8a2507fe",
       "response": {
-        "text": "Here's a short WhatsApp message draft for high spenders about the new drop:\n\n\"Hi {name}, we've been thinking of you — as one of our favourite customers, you get first look at the new drop. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️\"\n\nLet me know if you'd like me to propose a campaign with this message or make any changes!",
+        "text": "Here's a short WhatsApp message draft for high spenders about your new drop: \n\n\"Hi {name}, we've been thinking of you — as one of our favourite customers, you get first look at the new drop. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️\"\n\nLet me know if you'd like me to help with anything else!",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1182,
-          "outputTokens": 85,
+          "inputTokens": 1643,
+          "outputTokens": 80,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1928,
-      "costUsd": 0.0006087999999999999
+      "latencyMs": 1461,
+      "costUsd": 0.0007852
     }
   ]
 }

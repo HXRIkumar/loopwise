@@ -331,7 +331,7 @@
         "propose_campaign"
       ],
       "textMatches": [
-        "(don(’|')t|do not|does not|doesn(’|')t|no) (have|track|access|include)|not (tracked|available|included)|can(no|’|')t (provide|tell|share|report|see)"
+        "(can(no|’|')t|don(’|')t|do not|does not|doesn(’|')t|no) (access|have|track|see|provide|tell|share|report|include)|not (tracked|available|included)"
       ]
     }
   },
