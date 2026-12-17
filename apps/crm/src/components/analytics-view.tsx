@@ -191,7 +191,7 @@ export function AnalyticsView({ channels, funnel, personas, revenue, monthly, he
               <ResponsiveContainer width="100%" height={250}>
                 <ComposedChart data={channelData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                  <XAxis dataKey="channel" {...AXIS} />
+                  <XAxis dataKey="channel" {...AXIS} interval={0} />
                   <YAxis yAxisId="rev" tickFormatter={shortInr} width={48} {...AXIS} />
                   <YAxis yAxisId="rate" orientation="right" unit="%" width={36} {...AXIS} />
                   <Tooltip
@@ -227,18 +227,18 @@ export function AnalyticsView({ channels, funnel, personas, revenue, monthly, he
         <Panel title="Delivery funnel" subtitle="Messages reaching each stage, across every fired campaign.">
           {hasSends ? (
             <ResponsiveContainer width="100%" height={274}>
-              <BarChart data={funnelData} margin={{ top: 22, right: 0, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="stage" {...AXIS} interval={0} />
-                <YAxis width={40} {...AXIS} />
+              <BarChart data={funnelData} layout="vertical" margin={{ top: 0, right: 40, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                <XAxis type="number" {...AXIS} allowDecimals={false} />
+                <YAxis type="category" dataKey="stage" width={76} {...AXIS} />
                 <Tooltip cursor={{ fill: "var(--muted)" }} formatter={(v) => [Number(v).toLocaleString("en-IN"), "Messages"]} />
-                <Bar dataKey="count" radius={[5, 5, 0, 0]} maxBarSize={64}>
+                <Bar dataKey="count" radius={[0, 5, 5, 0]} maxBarSize={28}>
                   {funnelData.map((d, i) => (
                     <Cell key={d.stage} fill={FUNNEL_COLOR[i]} />
                   ))}
                   <LabelList
                     dataKey="count"
-                    position="top"
+                    position="right"
                     className="fill-foreground text-[11px] font-medium tabular-nums"
                   />
                 </Bar>
