@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { Queue, DeliveryWorker, createLimiter, type BatchJob, type SendJob } from "./queue";
+import { Queue, DeliveryWorker, MemoryQueueDriver, createLimiter, type BatchJob, type SendJob } from "./queue";
+import { metrics } from "./state";
 
 // Yield one macrotask — long enough for a recipient to "hold" its slot so concurrency is observable.
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -158,5 +159,31 @@ describe("createLimiter: shared recipient bound for concurrent batches (pg drive
     const limit = createLimiter(1);
     await expect(limit(async () => { throw new Error("boom"); })).rejects.toThrow("boom");
     await expect(limit(async () => "ok")).resolves.toBe("ok");
+  });
+});
+
+/**
+ * The CRM may retry /send/batch after a timeout even though the first attempt was accepted, so the
+ * driver must be idempotent per communication: a repeated communicationId gets no second lifecycle.
+ */
+describe("MemoryQueueDriver: idempotent per communication", () => {
+  it("runs each communication once even when the same sends are enqueued again (a CRM retry)", async () => {
+    const seen: string[] = [];
+    const driver = new MemoryQueueDriver(8, async (job) => {
+      seen.push(job.communicationId);
+    });
+    const skippedBefore = metrics.duplicateSendsSkipped;
+    const sends = makeSends(25);
+
+    await driver.enqueue(chunk(sends, 10).map((group) => ({ batchId: "first", sends: group })));
+    await driver.enqueue(chunk(sends, 7).map((group) => ({ batchId: "retry", sends: group }))); // same comms, other chunking
+    await driver.enqueue([{ batchId: "dup-in-one", sends: [sends[0], sends[0]] }]);
+
+    let guard = 0;
+    while ((await driver.stats()).queued > 0 && guard++ < 100_000) await tick();
+    await tick();
+
+    expect(seen.sort()).toEqual(sends.map((s) => s.communicationId).sort());
+    expect(metrics.duplicateSendsSkipped - skippedBefore).toBe(27);
   });
 });

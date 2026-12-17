@@ -12,10 +12,12 @@ const SECRET = "whsec_app_test";
 class FakeDriver implements QueueDriver {
   readonly kind = "memory" as const;
   batches: BatchJob[] = [];
+  statsFails = false;
   async enqueue(batches: BatchJob[]) {
     this.batches.push(...batches);
   }
   async stats() {
+    if (this.statsFails) throw new Error("stats read failed");
     const queued = this.batches.reduce((n, b) => n + b.sends.length, 0);
     return { queued, queuedBatches: this.batches.length, deadLetterSize: 0 };
   }
@@ -83,6 +85,20 @@ describe("HTTP surface with WEBHOOK_SIGNING_SECRET set", () => {
     const body = JSON.stringify({ sends: sends(1) });
     expect((await post(`${ctx.base}/send/batch`, body, sign("/send", body))).status).toBe(401);
     expect((await post(`${ctx.base}/send/batch`, body, sign("/send/batch", body))).status).toBe(202);
+  });
+
+  it("still 202s when the post-enqueue queue-depth read fails (the work IS accepted; a 5xx would invite a retry)", async () => {
+    ctx.driver.statsFails = true;
+    try {
+      const body = JSON.stringify({ sends: sends(2) });
+      const before = ctx.driver.batches.length;
+      const res = await post(`${ctx.base}/send/batch`, body, sign("/send/batch", body));
+      expect(res.status).toBe(202);
+      expect(await res.json()).toEqual({ accepted: 2 });
+      expect(ctx.driver.batches.length).toBe(before + 1);
+    } finally {
+      ctx.driver.statsFails = false;
+    }
   });
 
   it("echoes x-request-id, or generates one", async () => {

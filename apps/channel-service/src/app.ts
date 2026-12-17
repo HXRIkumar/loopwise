@@ -1,7 +1,9 @@
 /**
  * The channel service's HTTP surface, independent of the queue backend (memory or pg — see queue.ts /
  * pg-queue.ts) so it can be exercised in tests without a listening process:
- *   POST /send · /send/batch → 202-accept, enqueue (the worker drains + emits receipts asynchronously)
+ *   POST /send · /send/batch → 202-accept, enqueue (the worker drains + emits receipts asynchronously).
+ *                              Idempotent per communicationId: a retried or replayed send gets no
+ *                              second lifecycle.
  *   POST /stress?count=N     → provision N real communications in the CRM, then drain them (load test)
  *   GET  /health             → liveness: status + queue depth + throughput metrics
  *   GET  /ready              → readiness: queue backend reachable and workers running
@@ -98,14 +100,22 @@ export function createApp({ config, driver, lifecycle = { draining: false } }: A
    * BatchJob each (batchId = server-internal uuid, NEVER sent to the CRM). `sendsAccepted` counts
    * RECIPIENTS, not batches. The worker flattens batches back into a bounded recipient pool, so
    * batchSize never affects effective concurrency. Callers pass an already-capped list (the 5000
-   * TOTAL-RECIPIENT cap is validated by the endpoint BEFORE chunking). Resolves with the queue depth
-   * for the 202 body.
+   * TOTAL-RECIPIENT cap is validated by the endpoint BEFORE chunking). The driver is idempotent per
+   * communicationId, so the CRM may safely retry a batch whose 202 it never saw.
+   *
+   * Resolves with the queue depth for the 202 body — best effort: once enqueue succeeded the work IS
+   * accepted, so a failing stats() read must not turn into an error the CRM would retry.
    */
-  async function acceptBatch(sends: SendJob[]) {
+  async function acceptBatch(sends: SendJob[]): Promise<{ queued?: number; queuedBatches?: number }> {
     await driver.enqueue(chunk(sends, config.batchSize).map((group) => ({ batchId: randomUUID(), sends: group })));
     metrics.sendsAccepted += sends.length;
-    const { queued, queuedBatches } = await driver.stats();
-    return { queued, queuedBatches };
+    try {
+      const { queued, queuedBatches } = await driver.stats();
+      return { queued, queuedBatches };
+    } catch (e) {
+      log.warn("queue depth unavailable after enqueue", { error: e instanceof Error ? e.message : String(e) });
+      return {};
+    }
   }
 
   function queueUnavailable(res: express.Response, e: unknown) {
