@@ -52,6 +52,14 @@ describe("parseConfig", () => {
     expect(() => parseConfig({ EVENT_DELAY_MIN_MS: "500", EVENT_DELAY_MAX_MS: "100" })).toThrow(/- EVENT_DELAY_MIN_MS:/);
   });
 
+  it("fails closed in production: no WEBHOOK_SIGNING_SECRET → the boot fails instead of accepting unsigned requests", () => {
+    expect(() => parseConfig({ NODE_ENV: "production" })).toThrow(/- WEBHOOK_SIGNING_SECRET: is required when NODE_ENV=production/);
+    expect(() => parseConfig({ NODE_ENV: "production", WEBHOOK_SIGNING_SECRET: "" })).toThrow(/WEBHOOK_SIGNING_SECRET/);
+    expect(parseConfig({ NODE_ENV: "production", WEBHOOK_SIGNING_SECRET: "whsec_x" }).webhookSigningSecret).toBe("whsec_x");
+    // dev mode stays available everywhere else
+    expect(parseConfig({ NODE_ENV: "development" }).webhookSigningSecret).toBeUndefined();
+  });
+
   it("rejects an unknown queue driver", () => {
     expect(() => parseConfig({ QUEUE_DRIVER: "redis" })).toThrow(/QUEUE_DRIVER/);
   });

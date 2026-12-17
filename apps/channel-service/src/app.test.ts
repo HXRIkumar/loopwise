@@ -43,6 +43,9 @@ async function serve(env: Record<string, string>) {
 const post = (url: string, body: string, headers: Record<string, string> = {}) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body });
 
+/** A valid signature header for POST <path> with this exact body. */
+const sign = (path: string, body: string, t?: number) => ({ [SIGNATURE_HEADER]: signatureHeader(SECRET, { method: "POST", path, body }, t) });
+
 describe("HTTP surface with WEBHOOK_SIGNING_SECRET set", () => {
   let ctx: Awaited<ReturnType<typeof serve>>;
   beforeAll(async () => {
@@ -51,8 +54,9 @@ describe("HTTP surface with WEBHOOK_SIGNING_SECRET set", () => {
   afterAll(() => ctx.server.close());
 
   it("accepts a signed /send/batch, chunks by BATCH_SIZE and keeps the 202 contract", async () => {
+    ctx.driver.batches = [];
     const body = JSON.stringify({ sends: sends(5) });
-    const res = await post(`${ctx.base}/send/batch`, body, { [SIGNATURE_HEADER]: signatureHeader(SECRET, body) });
+    const res = await post(`${ctx.base}/send/batch`, body, sign("/send/batch", body));
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ accepted: 5, queued: 5, queuedBatches: 3 });
     expect(ctx.driver.batches.map((b) => b.sends.length)).toEqual([2, 2, 1]);
@@ -60,21 +64,25 @@ describe("HTTP surface with WEBHOOK_SIGNING_SECRET set", () => {
 
   it("verifies against the raw bytes, not a re-serialized body", async () => {
     const body = `{ "sends" : ${JSON.stringify(sends(1), null, 2)} }`; // whitespace JSON.stringify would drop
-    const res = await post(`${ctx.base}/send/batch`, body, { [SIGNATURE_HEADER]: signatureHeader(SECRET, body) });
+    const res = await post(`${ctx.base}/send/batch`, body, sign("/send/batch", body));
     expect(res.status).toBe(202);
   });
 
   it("returns 401 for a missing, tampered or stale signature on every mutating endpoint", async () => {
     const body = JSON.stringify({ sends: sends(1) });
-    const stale = signatureHeader(SECRET, body, Math.floor(Date.now() / 1000) - 301);
     for (const path of ["/send", "/send/batch", "/stress"]) {
+      const stale = sign(path, body, Math.floor(Date.now() / 1000) - 301);
       expect((await post(`${ctx.base}${path}`, body)).status).toBe(401);
-      expect((await post(`${ctx.base}${path}`, body, { [SIGNATURE_HEADER]: stale })).status).toBe(401);
+      expect((await post(`${ctx.base}${path}`, body, stale)).status).toBe(401);
     }
-    const tampered = await post(`${ctx.base}/send/batch`, body.replace("SMS", "RCS"), {
-      [SIGNATURE_HEADER]: signatureHeader(SECRET, body),
-    });
+    const tampered = await post(`${ctx.base}/send/batch`, body.replace("SMS", "RCS"), sign("/send/batch", body));
     expect(tampered.status).toBe(401);
+  });
+
+  it("binds the signature to the path: a body signed for /send is refused on /send/batch", async () => {
+    const body = JSON.stringify({ sends: sends(1) });
+    expect((await post(`${ctx.base}/send/batch`, body, sign("/send", body))).status).toBe(401);
+    expect((await post(`${ctx.base}/send/batch`, body, sign("/send/batch", body))).status).toBe(202);
   });
 
   it("echoes x-request-id, or generates one", async () => {
@@ -91,7 +99,7 @@ describe("HTTP surface with WEBHOOK_SIGNING_SECRET set", () => {
 
     ctx.lifecycle.draining = true;
     const body = JSON.stringify({ sends: sends(1) });
-    expect((await post(`${ctx.base}/send/batch`, body, { [SIGNATURE_HEADER]: signatureHeader(SECRET, body) })).status).toBe(503);
+    expect((await post(`${ctx.base}/send/batch`, body, sign("/send/batch", body))).status).toBe(503);
     expect((await fetch(`${ctx.base}/ready`)).status).toBe(503);
     ctx.lifecycle.draining = false;
   });

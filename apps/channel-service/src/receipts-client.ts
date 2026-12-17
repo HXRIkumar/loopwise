@@ -66,7 +66,7 @@ export async function attemptReceipt(
   try {
     const res = await fetch(target.crmReceiptsUrl, {
       method: "POST",
-      headers: jsonHeaders(body, target.webhookSigningSecret),
+      headers: jsonHeaders(target.crmReceiptsUrl, body, target.webhookSigningSecret),
       body,
       signal: controller.signal,
     });

@@ -75,7 +75,7 @@ describe("deliverReceipt — retry / backoff / dead-letter", () => {
 describe("attemptReceipt — contract + signing", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("POSTs exactly the five receipt fields, HMAC-signed over the exact bytes sent", async () => {
+  it("POSTs exactly the five receipt fields, HMAC-signed over method + path + the exact bytes sent", async () => {
     const fetchMock = vi.fn().mockResolvedValue(resp(200));
     vi.stubGlobal("fetch", fetchMock);
     const target = { crmReceiptsUrl: "http://crm.test/api/receipts", requestTimeoutMs: 1000, webhookSigningSecret: "whsec_unit" };
@@ -93,7 +93,7 @@ describe("attemptReceipt — contract + signing", () => {
       final: ev.final,
     });
     const header = (init.headers as Record<string, string>)[SIGNATURE_HEADER];
-    expect(verifySignature("whsec_unit", header, body)).toEqual({ ok: true });
+    expect(verifySignature("whsec_unit", header, { method: "POST", path: "/api/receipts", body })).toEqual({ ok: true });
   });
 
   it("sends no signature header when no secret is configured (dev mode)", async () => {
