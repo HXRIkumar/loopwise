@@ -22,7 +22,7 @@ export function Stat({
   className?: string;
 }) {
   return (
-    <Card className={cn("flex flex-col justify-between gap-3 p-4 sm:p-5", className)}>
+    <Card className={cn("flex flex-col gap-3 p-4 sm:p-5", className)}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
         {Icon && <Icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground/70" />}
