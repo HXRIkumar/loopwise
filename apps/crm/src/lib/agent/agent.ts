@@ -44,29 +44,42 @@ async function persistAgentRun(
   status: RunStatus,
   ctx: ToolContext
 ): Promise<string | null> {
+  const base = {
+    prompt,
+    provider: result.provider,
+    campaignId: result.proposedCampaign?.campaignId ?? null,
+    decisionJson: {
+      finalText: result.finalText,
+      proposedCampaignId: result.proposedCampaign?.campaignId ?? null,
+    },
+    reasoningJson: {
+      toolTrace: result.toolTrace.map((t) => ({ name: t.name, ok: t.ok, ms: t.ms ?? null })),
+      proposal: result.proposedCampaign?.reasoning ?? null,
+      turns: result.turns,
+      promptVersion: PROMPT_VERSION,
+      // kept in JSON too, so metrics survive on a DB that hasn't run the telemetry migration yet
+      metrics: result.metrics ?? null,
+    } as unknown as Prisma.InputJsonValue,
+    traceJson: trace as unknown as Prisma.InputJsonValue,
+  };
   try {
     const run = await prisma.agentRun.create({
-      data: {
-        prompt,
-        provider: result.provider,
-        campaignId: result.proposedCampaign?.campaignId ?? null,
-        decisionJson: {
-          finalText: result.finalText,
-          proposedCampaignId: result.proposedCampaign?.campaignId ?? null,
-        },
-        reasoningJson: {
-          toolTrace: result.toolTrace.map((t) => ({ name: t.name, ok: t.ok, ms: t.ms ?? null })),
-          proposal: result.proposedCampaign?.reasoning ?? null,
-          turns: result.turns,
-          promptVersion: PROMPT_VERSION,
-        },
-        traceJson: trace as unknown as Prisma.InputJsonValue,
-        ...telemetryColumns(result.metrics, status, ctx.userId),
-      },
+      data: { ...base, ...telemetryColumns(result.metrics, status, ctx.userId) },
       select: { id: true },
     });
     return run.id;
   } catch (err) {
+    // P2022 = column missing: the telemetry migration isn't applied on this DB yet. Save the run
+    // without the new columns rather than losing it.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2022") {
+      try {
+        const run = await prisma.agentRun.create({ data: base, select: { id: true } });
+        logger.warn({ requestId: ctx.requestId }, "AgentRun telemetry columns missing; run saved without them (apply migrations)");
+        return run.id;
+      } catch (retryErr) {
+        err = retryErr;
+      }
+    }
     // logging an agent run must never break the response
     logger.warn({ err, requestId: ctx.requestId }, "could not persist agent run");
     return null;
