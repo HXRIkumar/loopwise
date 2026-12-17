@@ -22,14 +22,16 @@ export default async function LoginPage({
       {/* Hero — the sign-in card is the focal element */}
       <div className="w-full max-w-md">
         <div className="mb-5 flex flex-col items-center text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="Loopwise" className="h-10 w-auto object-contain" />
-          <h1 className="mt-3 inline-flex items-center gap-1.5 text-xl font-semibold tracking-tight">
-            Welcome to Loopwise <Sparkles className="h-4 w-4 text-primary" />
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">Sign in to your StyleArc workspace.</p>
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl border bg-card shadow-card">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="Loopwise" className="h-7 w-auto object-contain" />
+          </span>
+          <h1 className="mt-4 text-2xl font-semibold tracking-[-0.02em]">Sign in to Loopwise</h1>
+          <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> The AI marketing co-pilot for StyleArc
+          </p>
         </div>
-        <Card>
+        <Card className="shadow-pop">
           <CardContent className="p-6">
             <LoginForm next={safeNext} />
           </CardContent>
