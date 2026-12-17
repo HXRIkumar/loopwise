@@ -120,7 +120,7 @@ export function SmartSearch({
                   setQuery(ex);
                   run(ex);
                 }}
-                className="rounded-full border border-primary/20 bg-primary/[0.04] px-2.5 py-0.5 text-xs text-primary hover:bg-primary/10"
+                className="rounded-full border bg-card px-2.5 py-0.5 text-xs text-foreground/80 shadow-xs transition-colors hover:border-primary/30 hover:text-primary"
               >
                 {ex}
               </button>
