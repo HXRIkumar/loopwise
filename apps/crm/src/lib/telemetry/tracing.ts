@@ -9,7 +9,7 @@
  * Attributes follow the OpenTelemetry GenAI semantic conventions (`gen_ai.*`), plus the
  * `langfuse.*` attributes Langfuse reads to render generations with token usage and cost.
  */
-import { trace, SpanStatusCode, type Attributes, type Span } from "@opentelemetry/api";
+import { trace, SpanStatusCode, ProxyTracerProvider, type Attributes, type Span } from "@opentelemetry/api";
 
 export const TRACER_NAME = "loopwise";
 export const tracer = trace.getTracer(TRACER_NAME, "1.0.0");
@@ -68,4 +68,17 @@ export function currentTraceId(): string | null {
   const ctx = trace.getActiveSpan()?.spanContext();
   if (!ctx || !ctx.traceId || /^0+$/.test(ctx.traceId)) return null;
   return ctx.traceId;
+}
+
+/**
+ * Export buffered spans now. Batch processors hold spans for a few seconds; on serverless (the
+ * function freezes after the response) or during a deploy they would be lost. Call it from
+ * `after()` at the end of LLM-heavy requests. Goes through the GLOBAL provider, because Next.js
+ * bundles instrumentation.ts separately from route handlers. No-op when tracing is off.
+ */
+export async function flushTelemetry(): Promise<void> {
+  const global = trace.getTracerProvider();
+  const real = global instanceof ProxyTracerProvider ? global.getDelegate() : global;
+  const flushable = real as { forceFlush?: () => Promise<void> };
+  if (typeof flushable.forceFlush === "function") await flushable.forceFlush().catch(() => {});
 }

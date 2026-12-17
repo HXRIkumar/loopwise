@@ -12,6 +12,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:channel"],
       "port": 4000
+    },
+    {
+      "name": "traces",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/otlp-sink.mjs"],
+      "port": 4318
+    },
+    {
+      "name": "crm-traced",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318", "npm", "run", "dev:crm"],
+      "port": 3000
     }
   ]
 }

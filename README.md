@@ -114,6 +114,7 @@ npm install && npm run up
 | `npm run eval:record` | evals against the live model, re-recording the cassettes (~$0.06 for all 32 cases) |
 | `npm --workspace apps/crm run eval:view` | Promptfoo's web viewer for the last run |
 | `npm run mcp` | the MCP server over stdio |
+| `npm run traces` | a local OTLP receiver that prints spans (no backend needed) |
 | `npm run typecheck` · `npm run lint` · `npm run build` | what CI checks |
 
 ## Evaluation
@@ -157,6 +158,17 @@ Each change targets a failure the evals found: an explicit "send by SMS" was ove
 - **Every agent run** is an `invoke_agent` root span with totals (turns, tokens, cost, tool errors, proposed campaign).
 
 Spans use the **OpenTelemetry GenAI semantic conventions** plus Langfuse's attributes, so the same instrumentation renders in **Langfuse** (set `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY`) or any OTLP backend such as Arize Phoenix, Jaeger or Grafana Tempo (set `OTEL_EXPORTER_OTLP_ENDPOINT`). Nothing configured → no-op spans, zero overhead. Prompts and completions are **not** attached unless `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`, and emails/phone numbers are masked before export. A test asserts the full span tree with an in-memory exporter.
+
+No backend handy? `npm run traces` starts a tiny OTLP receiver that prints each model call (tokens, cache hits, cost), tool call and agent run as it happens; start the CRM with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`:
+
+```
+432586aa     823 ms  chat gpt-4.1-mini  in=1547 (cached 0) out=18  $0.00065
+432586aa       4 ms  execute_tool analyse_audience
+432586aa    1302 ms  chat gpt-4.1-mini  in=1751 (cached 1408) out=30  $0.00033
+432586aa    2131 ms  invoke_agent Loop  turns=2 tools=1 tokens=3298/48  $0.00097
+```
+
+Every API request flushes its spans with Next's `after()` once the response is sent, so a serverless freeze or a deploy can't drop them (found by actually exporting: the batch processor lost a run's spans when the process stopped).
 
 Metrics also live in Postgres: each `AgentRun` stores latency, tokens, cost, status and the trace id, so p95 and cost per request are one SQL query away even with no tracing backend.
 

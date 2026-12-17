@@ -8,7 +8,9 @@
  */
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
+import { after } from "next/server";
 import { logger } from "@/lib/logger";
+import { flushTelemetry } from "@/lib/telemetry/tracing";
 
 export class ApiError extends Error {
   constructor(
@@ -45,6 +47,12 @@ type Handler<C> = (req: Request, ctx: C & { requestId: string }) => Promise<Resp
 export function apiRoute<C extends object>(handler: Handler<C>) {
   return async (req: Request, ctx?: C): Promise<Response> => {
     const requestId = req.headers.get("x-request-id") || randomUUID();
+    // export this request's spans after the response is sent, so a serverless freeze can't drop them
+    try {
+      after(flushTelemetry);
+    } catch {
+      /* not inside a Next.js request (e.g. a unit test calling the handler directly) */
+    }
     const startedAt = performance.now();
     const path = new URL(req.url).pathname;
     let res: Response;
