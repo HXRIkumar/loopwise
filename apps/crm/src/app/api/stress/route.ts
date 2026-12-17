@@ -56,6 +56,9 @@ async function handlePOST(req: Request) {
     },
   });
 
+  // The channel service that called us enqueues these rows itself, so they are claimed and accepted
+  // from birth: a fire on this campaign must never hand them over a second time.
+  const now = new Date();
   const rows = Array.from({ length: count }, (_, i) => {
     const c = customers[i % customers.length];
     const channel = CHANNELS[i % CHANNELS.length];
@@ -64,6 +67,8 @@ async function handlePOST(req: Request) {
       customerId: c.id,
       channel,
       renderedMessage: `Hi ${c.name.split(" ")[0]}, StyleArc just dropped something for you 👀`,
+      dispatchedAt: now,
+      acceptedAt: now,
     };
   });
 

@@ -51,11 +51,23 @@ export async function createCampaign(input: CreateCampaignInput) {
 }
 
 export type FireResult =
-  | { ok: false; code: "NOT_FOUND" | "NOT_FIREABLE" | "EMPTY_AUDIENCE" | "DISPATCH_FAILED" }
+  | { ok: false; code: "NOT_FOUND" | "NOT_FIREABLE" | "EMPTY_AUDIENCE" | "DISPATCH_FAILED" | "IN_PROGRESS" }
   | { ok: true; fired: number };
 
-/** A claim older than this is treated as abandoned (the process died mid-dispatch) and re-claimable. */
+/**
+ * A claim that was never accepted and is older than this is treated as abandoned (the process died
+ * mid-dispatch) and becomes re-claimable. Far longer than any fire can run (the route caps at 60 s).
+ */
 export const DISPATCH_CLAIM_TTL_MS = 10 * 60 * 1000;
+
+/** Most recipients per /send/batch request: the channel service rejects larger batches. */
+const CHANNEL_BATCH_MAX = 5000;
+
+// Interactive-transaction bounds — same env knobs and reasoning as lib/receipts.ts: Prisma's defaults
+// (5 s / 2 s) expire mid-flight (P2028) on a high-latency pooled link, and this one inserts a whole
+// audience.
+const TX_TIMEOUT_MS = Number(process.env.PRISMA_TX_TIMEOUT_MS ?? 20000);
+const TX_MAX_WAIT_MS = Number(process.env.PRISMA_TX_MAX_WAIT_MS ?? 10000);
 
 type ClaimedComm = { id: string; customerId: string; channel: Channel; renderedMessage: string };
 
@@ -63,14 +75,19 @@ type ClaimedComm = { id: string; customerId: string; channel: Channel; renderedM
  * Fire a campaign — idempotent and safe under concurrency.
  *
  * Fireable when APPROVED (first fire) or SENDING (resume a dispatch that didn't complete, e.g. the
- * channel service was cold-starting). Two mechanisms make double-sends impossible:
+ * channel service was cold-starting). Three mechanisms make double-sends impossible:
  *   1. Rows are created under a row lock on the campaign (SELECT … FOR UPDATE), so two concurrent
  *      fires can't both see "no communications yet" and both create a full audience.
- *   2. Dispatch is an atomic CLAIM: UPDATE … SET dispatchedAt = now() … RETURNING hands each QUEUED
- *      communication to exactly one fire. A failed dispatch releases its claim so a re-fire retries;
- *      a claim abandoned by a crash expires after DISPATCH_CLAIM_TTL_MS.
- * The campaign flips to SENDING only after the channel service accepts the batch, so a failed
- * dispatch leaves it APPROVED and re-fireable (no stuck state).
+ *   2. Dispatch is an atomic CLAIM: UPDATE … SET dispatchedAt = now() … RETURNING hands each
+ *      un-accepted communication to exactly one fire. A failed dispatch releases its claim so a
+ *      re-fire retries; a claim abandoned by a crash expires after DISPATCH_CLAIM_TTL_MS.
+ *   3. Claimed is not sent: acceptedAt is written per batch once the channel service 202s it, and an
+ *      accepted row is never claimed again. If the process dies between the 202 and that write, the
+ *      claim expires and the rows go out again — the channel service is idempotent per communication,
+ *      so that repeat collapses there.
+ * While another fire holds live, un-accepted claims this returns IN_PROGRESS (it can't report a send
+ * it didn't make). The campaign flips to SENDING only once something was accepted or every row
+ * already was, so a failed dispatch leaves it APPROVED and re-fireable (no stuck state).
  */
 export async function fireCampaign(campaignId: string): Promise<FireResult> {
   const prepared = await prisma.$transaction(async (tx) => {
@@ -104,53 +121,85 @@ export async function fireCampaign(campaignId: string): Promise<FireResult> {
       })),
     });
     return { ok: true as const };
-  });
+  }, { maxWait: TX_MAX_WAIT_MS, timeout: TX_TIMEOUT_MS });
   if (!prepared.ok) return prepared;
 
-  // Atomically claim the QUEUED rows nobody is dispatching (or whose claim went stale).
+  // Atomically claim the rows nobody has handed over yet and nobody is dispatching (or whose claim
+  // went stale). A row with a receipt (status past QUEUED) was sent, whatever acceptedAt says.
   const staleBefore = new Date(Date.now() - DISPATCH_CLAIM_TTL_MS);
   const claimed = await prisma.$queryRaw<ClaimedComm[]>`
     UPDATE "Communication" SET "dispatchedAt" = now()
-    WHERE "campaignId" = ${campaignId} AND status = 'QUEUED'
+    WHERE "campaignId" = ${campaignId} AND status = 'QUEUED' AND "acceptedAt" IS NULL
       AND ("dispatchedAt" IS NULL OR "dispatchedAt" < ${staleBefore})
     RETURNING id, "customerId", channel, "renderedMessage"`;
 
-  if (claimed.length > 0) {
-    const release = () =>
-      prisma.communication.updateMany({ where: { id: { in: claimed.map((c) => c.id) } }, data: { dispatchedAt: null } });
-    const contacts = await prisma.customer.findMany({
-      where: { id: { in: [...new Set(claimed.map((c) => c.customerId))] } },
-      select: { id: true, email: true, phone: true },
-    });
-    const byId = new Map(contacts.map((c) => [c.id, c]));
-    const sends: ChannelSend[] = claimed.map((comm) => {
-      const c = byId.get(comm.customerId)!;
-      return {
-        communicationId: comm.id,
-        recipient: comm.channel === "EMAIL" ? c.email : c.phone,
-        message: comm.renderedMessage,
-        channel: comm.channel,
-      };
-    });
-
-    // wake a possibly-cold channel service, then dispatch resiliently. On failure the claim is
-    // released and the campaign stays APPROVED, so re-firing retries exactly these rows.
-    const awake = await wakeChannel();
-    if (!awake) {
-      await release();
-      return { ok: false, code: "DISPATCH_FAILED" };
-    }
-    try {
-      await sendBatchToChannel(sends);
-    } catch {
-      await release();
-      return { ok: false, code: "DISPATCH_FAILED" };
-    }
+  if (claimed.length === 0) {
+    // Nothing claimable. Un-accepted rows left over are another fire's live claims: report that
+    // rather than a success, and leave the status alone. Otherwise every row is already out.
+    const inFlight = await prisma.communication.count({ where: { campaignId, status: "QUEUED", acceptedAt: null } });
+    if (inFlight > 0) return { ok: false, code: "IN_PROGRESS" };
+    await markSending(campaignId);
+    return { ok: true, fired: 0 };
   }
 
-  // Dispatch accepted (or nothing left to send) → mark SENDING so the receipt loop can complete it.
-  await prisma.campaign.updateMany({ where: { id: campaignId, status: { in: ["APPROVED", "SENDING"] } }, data: { status: "SENDING" } });
+  if (!(await dispatch(claimed))) return { ok: false, code: "DISPATCH_FAILED" };
+  await markSending(campaignId);
   return { ok: true, fired: claimed.length };
+}
+
+/**
+ * Hand claimed rows to the channel service, recording acceptance per batch. On failure the rest of
+ * the claim is released (accepted batches stay accepted), so a re-fire retries exactly those rows.
+ */
+async function dispatch(claimed: ClaimedComm[]): Promise<boolean> {
+  const contacts = await prisma.customer.findMany({
+    where: { id: { in: [...new Set(claimed.map((c) => c.customerId))] } },
+    select: { id: true, email: true, phone: true },
+  });
+  const byId = new Map(contacts.map((c) => [c.id, c]));
+  const sends: ChannelSend[] = claimed.map((comm) => {
+    const c = byId.get(comm.customerId)!;
+    return {
+      communicationId: comm.id,
+      recipient: comm.channel === "EMAIL" ? c.email : c.phone,
+      message: comm.renderedMessage,
+      channel: comm.channel,
+    };
+  });
+  const release = (ids: string[]) =>
+    prisma.communication.updateMany({ where: { id: { in: ids }, acceptedAt: null }, data: { dispatchedAt: null } });
+
+  // wake a possibly-cold channel service, then dispatch resiliently
+  if (!(await wakeChannel())) {
+    await release(claimed.map((c) => c.id));
+    return false;
+  }
+  for (let i = 0; i < sends.length; i += CHANNEL_BATCH_MAX) {
+    const batch = sends.slice(i, i + CHANNEL_BATCH_MAX);
+    try {
+      await sendBatchToChannel(batch);
+    } catch {
+      await release(sends.slice(i).map((s) => s.communicationId));
+      return false;
+    }
+    // the channel service owns these now: no later fire may hand them over again
+    const ids = batch.map((s) => s.communicationId);
+    await prisma.communication.updateMany({ where: { id: { in: ids } }, data: { acceptedAt: new Date() } });
+  }
+  return true;
+}
+
+/**
+ * Dispatch accepted (or nothing left to send) → SENDING, so the receipt loop can complete it. If every
+ * final receipt already landed while the campaign was still APPROVED (a slow or retried dispatch), the
+ * receipt loop's completion check skipped it, so settle it here.
+ */
+async function markSending(campaignId: string) {
+  await prisma.campaign.updateMany({ where: { id: campaignId, status: "APPROVED" }, data: { status: "SENDING" } });
+  const unsettled = await prisma.communication.count({ where: { campaignId, settledAt: null } });
+  if (unsettled === 0) {
+    await prisma.campaign.updateMany({ where: { id: campaignId, status: "SENDING" }, data: { status: "COMPLETED" } });
+  }
 }
 
 /** PROPOSED → APPROVED (the human-in-the-loop guardrail). */
