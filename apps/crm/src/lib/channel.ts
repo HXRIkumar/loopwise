@@ -83,7 +83,8 @@ export async function sendBatchToChannel(sends: ChannelSend[]): Promise<{ accept
     try {
       const res = await fetchWithTimeout(
         url,
-        // signed fresh on every attempt so a retry never carries a stale timestamp
+        // signed fresh on every attempt so a retry never carries a stale timestamp. A retry after a
+        // timeout may repeat a batch the service already accepted: it dedupes per communication.
         { method: "POST", headers: signedJsonHeaders(url, payload), body: payload },
         SEND_TIMEOUT_MS
       );
