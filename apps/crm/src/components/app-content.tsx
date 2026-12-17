@@ -19,11 +19,13 @@ export function AppContent({ children }: { children: React.ReactNode }) {
   const isLoop = pathname.startsWith("/loop");
   return (
     <div
+      // keyed by route so each page gets the same short entrance (skipped on /loop and under reduced motion)
+      key={isLoop ? "loop" : pathname}
       className={cn(
         "mx-auto w-full max-w-[1440px]",
         isLoop
           ? "h-[calc(100dvh-3.5rem)] md:h-screen" // viewport-locked: internal chat scroll, no window scroll
-          : "pb-24 md:pb-10" // natural height; bottom clearance so the floating Loop button never overlaps content
+          : "animate-enter pb-24 md:pb-12" // natural height; bottom clearance so the floating Loop button never overlaps content
       )}
     >
       {children}

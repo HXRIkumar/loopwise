@@ -45,13 +45,12 @@ const GlowCard: React.FC<GlowCardProps> = ({ children, className = "", width, he
     const styles: Record<string, string | number> = {
       "--base": GLOW.base,
       "--spread": GLOW.spread,
-      "--radius": "16",
-      "--border": "1",
+      "--glow-radius": "16",
+      "--glow-border": "1",
       "--backdrop": "hsl(0 0% 100% / 0.7)",
-      "--backup-border": "var(--border)",
       "--size": "180",
       "--outer": "1",
-      "--border-size": "calc(var(--border, 1) * 1px)",
+      "--border-size": "calc(var(--glow-border, 1) * 1px)",
       "--spotlight-size": "calc(var(--size, 150) * 1px)",
       "--hue": "calc(var(--base) + (var(--xp, 0) * var(--spread, 0)))",
       "--saturation": "75",
@@ -86,7 +85,7 @@ const GlowCard: React.FC<GlowCardProps> = ({ children, className = "", width, he
       position: absolute;
       inset: calc(var(--border-size) * -1);
       border: var(--border-size) solid transparent;
-      border-radius: calc(var(--radius) * 1px);
+      border-radius: calc(var(--glow-radius) * 1px);
       background-attachment: fixed;
       background-size: calc(100% + (2 * var(--border-size))) calc(100% + (2 * var(--border-size)));
       background-repeat: no-repeat;

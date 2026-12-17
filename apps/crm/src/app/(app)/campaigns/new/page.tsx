@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Users, Loader2, Sparkles } from "lucide-react";
+import { ChevronRight, Users, Loader2, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -121,23 +121,33 @@ export default function NewCampaignPage() {
 
   return (
     <div>
-      <PageHeader title="New campaign" description="Build an audience, write the message, propose it." />
-      <div className="space-y-6 p-8">
-        <Link
-          href="/campaigns"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> All campaigns
-        </Link>
-
-        {/* Brief flow guide so the build steps are obvious at a glance. */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-primary/20 bg-primary/[0.04] px-3 py-2 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">How it works:</span>
-          <span><span className="font-semibold text-primary">1.</span> Pick audience &amp; channel</span>
-          <span><span className="font-semibold text-primary">2.</span> Write or generate the message</span>
-          <span><span className="font-semibold text-primary">3.</span> Add on-brand creative</span>
-          <span><span className="font-semibold text-primary">4.</span> Save &amp; fire</span>
-        </div>
+      <PageHeader
+        eyebrow={
+          <>
+            <Link href="/campaigns" className="hover:text-foreground">
+              Campaigns
+            </Link>
+            <ChevronRight className="h-3 w-3" />
+            <span>New</span>
+          </>
+        }
+        title="New campaign"
+        description="Build an audience, write the message, propose it. Nothing sends until it's approved and fired."
+      />
+      <div className="space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+        {/* The build steps, in order, so the flow is obvious at a glance. */}
+        <ol className="grid gap-2 sm:grid-cols-4">
+          {["Pick audience & channel", "Write or generate the message", "Add on-brand creative", "Save & fire"].map(
+            (step, i) => (
+              <li key={step} className="flex items-center gap-2.5 rounded-lg border bg-card px-3 py-2 text-xs shadow-xs">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[10px] font-semibold text-primary">
+                  {i + 1}
+                </span>
+                <span className="text-foreground/80">{step}</span>
+              </li>
+            )
+          )}
+        </ol>
 
         <div className="grid gap-6 lg:grid-cols-3">
           {/* form */}
@@ -287,14 +297,14 @@ export default function NewCampaignPage() {
               <CardContent className="space-y-4 p-6">
                 {creative && (
                   <div className="space-y-2">
-                    <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                    <div className="eyebrow">
                       Campaign creative
                     </div>
                     <CreativeThumb key={creative.imageUrl} creative={creative} />
                     <p className="text-xs text-muted-foreground">{creative.caption}</p>
                   </div>
                 )}
-                <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                <div className="eyebrow">
                   Audience preview
                 </div>
                 {preview ? (

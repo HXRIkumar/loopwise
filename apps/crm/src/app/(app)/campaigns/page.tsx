@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Inbox } from "lucide-react";
+import { Plus, Inbox, Sparkles } from "lucide-react";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/page-header";
@@ -34,12 +34,26 @@ export default async function CampaignsPage() {
   }
   const campaigns = scopeFilter(scope, rows);
 
+  const byStatus = (s: string) => campaigns.filter((c) => c.status === s).length;
+  const summary = [
+    { label: "Proposed", n: byStatus("PROPOSED"), dot: "bg-primary" },
+    { label: "Approved", n: byStatus("APPROVED"), dot: "bg-warning" },
+    { label: "Sending", n: byStatus("SENDING"), dot: "bg-warning" },
+    { label: "Completed", n: byStatus("COMPLETED"), dot: "bg-success" },
+    { label: "Failed", n: byStatus("FAILED"), dot: "bg-destructive" },
+  ].filter((s) => s.n > 0 || s.label !== "Failed");
+
   return (
     <div>
       <PageHeader
         title="Campaigns"
-        description={scope.isAdmin ? "All campaigns across the company." : "Your campaigns — create, fire, and track."}
+        description={scope.isAdmin ? "All campaigns across the company." : "Your campaigns. Create, fire, and track."}
       >
+        <Button asChild variant="outline">
+          <Link href="/loop">
+            <Sparkles /> Ask Loop
+          </Link>
+        </Button>
         <Button asChild>
           <Link href="/campaigns/new">
             <Plus /> New campaign
@@ -47,22 +61,39 @@ export default async function CampaignsPage() {
         </Button>
       </PageHeader>
 
-      <div className="p-4 sm:p-8">
+      <div className="space-y-5 px-4 py-6 sm:px-8 sm:py-8">
+        {campaigns.length > 0 && (
+          <dl className="flex flex-wrap gap-x-6 gap-y-2">
+            {summary.map((s) => (
+              <div key={s.label} className="flex items-center gap-2">
+                <span aria-hidden className={`h-2 w-2 rounded-full ${s.dot}`} />
+                <dt className="text-[13px] text-muted-foreground">{s.label}</dt>
+                <dd className="text-[13px] font-semibold tabular-nums">{s.n}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {campaigns.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/40 py-20 text-center">
-            <Inbox className="h-8 w-8 text-muted-foreground" />
-            <div className="text-sm text-muted-foreground">
-              No campaigns yet. Build one manually, or let{" "}
-              <Link href="/loop" className="font-medium text-primary hover:underline">
-                Loop
-              </Link>{" "}
-              propose one.
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/60 px-6 py-20 text-center">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border bg-card shadow-xs">
+              <Inbox className="h-5 w-5 text-muted-foreground" />
+            </span>
+            <p className="text-sm font-medium">No campaigns yet</p>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Build one yourself, or ask Loop to propose one from your customer data. Nothing sends until you approve it.
+            </p>
+            <div className="mt-1 flex gap-2">
+              <Button asChild variant="outline">
+                <Link href="/campaigns/new">
+                  <Plus /> New campaign
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link href="/loop">
+                  <Sparkles /> Ask Loop
+                </Link>
+              </Button>
             </div>
-            <Button asChild variant="outline" className="mt-1">
-              <Link href="/campaigns/new">
-                <Plus /> New campaign
-              </Link>
-            </Button>
           </div>
         ) : (
           <CampaignsList

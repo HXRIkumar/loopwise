@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Brain, Sparkles, Send, BarChart3, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 
 export const metadata = {
   title: "Loopwise — Close the marketing loop",
@@ -37,7 +37,7 @@ const FEATURES = [
  *  in place, that navigation routes through /login. Reuses existing components; no new infra. */
 export default function LandingPage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col px-5 py-8 sm:py-14">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-5 py-8 sm:py-14">
       {/* top bar */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -52,10 +52,10 @@ export default function LandingPage() {
 
       {/* hero */}
       <section className="flex flex-1 flex-col items-center justify-center py-16 text-center sm:py-24">
-        <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/[0.06] px-3 py-1 text-xs font-medium text-primary">
-          <Sparkles className="h-3.5 w-3.5" /> AI marketing co-pilot for StyleArc
+        <span className="mb-5 inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-foreground/80 shadow-xs">
+          <Sparkles className="h-3.5 w-3.5 text-primary" /> AI marketing co-pilot for StyleArc
         </span>
-        <h1 className="max-w-3xl text-balance text-4xl font-semibold tracking-tight sm:text-6xl">
+        <h1 className="max-w-3xl text-balance text-4xl font-semibold tracking-[-0.035em] sm:text-6xl">
           Close the marketing loop
         </h1>
         <p className="mt-5 max-w-2xl text-balance text-lg leading-relaxed text-muted-foreground">
@@ -80,21 +80,31 @@ export default function LandingPage() {
         </p>
       </section>
 
-      {/* features */}
-      <section className="grid gap-4 sm:grid-cols-2">
-        {FEATURES.map((f) => (
-          <Card key={f.title} className="border-primary/15">
-            <CardContent className="flex gap-3 p-5">
-              <div className="h-fit rounded-lg bg-primary/10 p-2 text-primary">
-                <f.icon className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="font-medium">{f.title}</div>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+      {/* the loop — the four stages, in order, with outcomes flowing back into the next proposal */}
+      <section aria-label="How the loop works" className="relative lg:pb-12">
+        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map((f, i) => (
+            <li key={f.title}>
+              <Card className="h-full p-5 transition-shadow hover:shadow-pop">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <f.icon className="h-[18px] w-[18px]" />
+                  </span>
+                  <span className="eyebrow">Step {i + 1}</span>
+                </div>
+                <h2 className="mt-4 text-[15px] font-semibold tracking-[-0.01em]">{f.title}</h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
+              </Card>
+            </li>
+          ))}
+        </ol>
+        <div
+          aria-hidden
+          className="absolute bottom-3 left-[12.5%] right-[12.5%] hidden h-6 rounded-b-2xl border-x border-b border-dashed border-primary/35 lg:block"
+        />
+        <span className="absolute bottom-0 left-1/2 hidden -translate-x-1/2 whitespace-nowrap bg-background px-3 font-mono text-[10.5px] uppercase tracking-[0.06em] text-primary/80 lg:block">
+          learnings feed the next proposal
+        </span>
       </section>
 
       <footer className="mt-12 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">

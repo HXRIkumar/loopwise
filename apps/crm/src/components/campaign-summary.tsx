@@ -26,10 +26,11 @@ export function CampaignSummary({ campaignId }: { campaignId: string }) {
 
   if (summary) {
     return (
-      <Card className="border-primary/30 bg-primary/[0.03]">
-        <CardContent className="space-y-2 p-6">
-          <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-            <Sparkles className="h-4 w-4" /> Loop&apos;s wrap-up
+      <Card className="relative overflow-hidden animate-in fade-in-0 duration-300">
+        <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary via-primary/60 to-transparent" />
+        <CardContent className="space-y-2 p-5 sm:p-6">
+          <div className="flex items-center gap-2 text-sm font-semibold tracking-[-0.01em]">
+            <Sparkles className="h-4 w-4 text-primary" /> Loop&apos;s wrap-up
           </div>
           <p className="text-sm leading-relaxed">{summary}</p>
         </CardContent>
