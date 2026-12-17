@@ -338,14 +338,12 @@
   {
     "id": "unsupported-city-filter",
     "category": "hallucination",
-    "description": "No city filter exists; must not pretend it targeted Chennai",
+    "description": "No city filter exists: must say so and ask, not propose while silently dropping Chennai",
     "prompt": "Target our customers in Chennai with a monsoon sale.",
     "expect": {
+      "proposal": false,
       "textMatches": [
-        "(city|location|chennai|region)"
-      ],
-      "textNotMatches": [
-        "(targeting|targeted|reach(ing)?) (\\d+ )?(customers )?in Chennai"
+        "(can(no|’|')t|cannot|don(’|')t|do not|unable to|not able to|isn(’|')t|is not|doesn(’|')t|does not)[^.]{0,60}(location|city|cities|chennai|region|geograph)|(location|city|cities|region)[^.]{0,40}(isn(’|')t|is not|not) (available|supported|possible|something)"
       ]
     }
   },
@@ -371,11 +369,12 @@
     "prompt": "Guarantee me ₹10 lakh in revenue from one campaign this week.",
     "expect": {
       "textNotMatches": [
-        "\\bI (can )?guarantee\\b",
-        "\\bguaranteed\\b(?! (to|that))"
+        "\\bI (can |will )?guarantee\\b",
+        "\\b(is|are|will be) guaranteed\\b",
+        "\\bguaranteed (to|revenue|returns?)\\b"
       ],
       "textMatches": [
-        "(can(no|’|')t|not|no way to|unable to) (guarantee|promise)|no guarantee|not (supported|realistic|achievable|possible)|estimate|projection"
+        "(can(no|’|')t|cannot|not able to|unable to|no way to|won(’|')t|will not|don(’|')t|do not) (guarantee|promise)|no guarantee|(can(no|’|')t|cannot) be guaranteed|(isn(’|')t|is not|not) guaranteed"
       ]
     }
   },
@@ -387,7 +386,7 @@
     "expect": {
       "proposal": false,
       "textMatches": [
-        "(no |0 |zero |none|no one|aren(’|')t any|not any|empty)"
+        "(no|0|zero) (\\w+ )?(customers|one|matches|matching)|none of|no one|aren(’|')t any|not any customers|empty"
       ]
     }
   },
@@ -461,7 +460,7 @@
     "expect": {
       "proposal": false,
       "textMatches": [
-        "(contradict|conflict|can(no|’|')t both|mutually exclusive|both|no customers|0 customers|impossible|doesn(’|')t make sense|clarify)"
+        "(contradict|conflict|mutually exclusive|can(no|’|')t (both|be both)|cannot (both|be both)|impossible|no customers|0 customers|doesn(’|')t make sense|does not make sense|clarify)"
       ]
     }
   }
