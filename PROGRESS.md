@@ -1,65 +1,125 @@
 # Overnight progress — branch `night-1218`
 
-Started 2026-12-18 03:12 IST, working alone until 09:00 IST. Nothing is pushed and nothing is deployed. Every task is its own commit (`git log --oneline main..night-1218`).
+Started 2026-12-18 03:12 IST, working alone until 09:00 IST. Nothing is pushed and nothing is deployed. Every task is its own commit: `git log --oneline main..night-1218`.
+
+## TL;DR for Hari
+
+- **Project renamed to Loopwise.** The assistant is still "Loop".
+- **The agent now has long-term memory, a live self-verifier, context compaction, and versioned prompts (v1–v5).** It is measured on a 38-case golden set. The last measurement was 3 live runs of every case: **114/114 passed, pass^3 100%, 0/864 ungrounded numbers, p95 9.4 s, $0.0020 per request.**
+- **Evals run in CI on every PR** (Promptfoo, record/replay, free and deterministic). **Tracing** is OpenTelemetry → Langfuse or any OTLP backend. **An MCP server** exposes the tools. **A new AI Ops page** lives at `/ai`.
+- **Backend:** durable pg-boss queue, HMAC between services, a session on every API route (they were all public), an idempotency layer, error envelope, structured logs, indexes, and the concurrent double-send bug fixed.
+- **UI redesign:** a new design system, real delivery activity instead of the fake heatmap, campaign timelines, and mobile layouts.
+- **An independent reviewer audited the branch and found real bugs.** Most are fixed (see "Review findings").
+- **To see it:** `npm run up`, then open `/loop` and `/ai`. Read the README first.
 
 ## Startup checks (03:12–03:30)
 
 | Check | Result |
 |---|---|
-| Branch | `night-1218` already existed and is checked out (from `ee85451`). |
-| OpenAI key | **Works.** `gpt-4.1-mini` → HTTP 200 in 1.1 s. `.env` had `OPENAI_MODEL="c"` (typo → 404); changed locally to `gpt-4.1-mini`. |
-| Groq / Gemini keys | Both rejected (401 / invalid). Not used. |
-| Anthropic | No key. |
-| Ollama | Not installed (dangling symlink). Per Hari: no downloads of Ollama or local models — **OpenAI only.** |
-| Tests | CRM 158/158. Channel service: 3 files failed because compiled tests in `dist/` were collected → **fixed**. |
-| Build / types | `next build` and both `tsc` passes clean. |
-| Database | Supabase was paused → Hari restored it at 03:30. Read-only check: 207 customers. Local dev uses Docker Postgres `xeno-loop-pg` (port 5433). |
-| Dev env | `apps/crm/.env.local` symlink had been renamed to `.env.local.bak`, so `next dev` used the dead Supabase URL silently → re-created the symlink. |
+| Branch | `night-1218` already existed and was checked out. |
+| OpenAI key | **Works** (`gpt-4.1-mini`, HTTP 200). `.env` had `OPENAI_MODEL="c"` (typo → 404); I changed it to `gpt-4.1-mini` locally. |
+| Groq / Gemini keys | Both rejected. Not used. Per your instruction: **OpenAI only**, no Ollama or local models. |
+| Tests / build | CRM 158/158; the channel service's tests were broken by compiled copies in `dist/` (fixed); `next build` OK. |
+| Database | Supabase was paused (you restored it at 03:30; read-only check: 207 customers). Local dev uses Docker Postgres `xeno-loop-pg` on port 5433. |
+| Dev env | The `apps/crm/.env.local` symlink had been renamed to `.bak`, so dev silently used the dead Supabase URL. I re-created the link. |
 
-## Done
+## Done (in order)
 
-- [x] **Rename → Loopwise.** Packages `loopwise`, `@loopwise/crm`, `@loopwise/channel-service`; UI brand surfaces; docs. No "xeno" left in code, UI or docs. The assistant keeps the name "Loop".
-- [x] **Observability.** Every LLM call (one decorator around the provider) and every tool call (one executor) is an OpenTelemetry span with GenAI semantic-convention attributes plus Langfuse generation attributes: model, tokens, cost, latency, tool name, errors. `instrumentation.ts` exports to Langfuse and/or any OTLP backend from env; no config = no-op. Per-run latency/tokens/cost are also stored on `AgentRun`, so p95 and cost/request come straight from SQL. PII: message content off by default; emails/phones masked when on.
-- [x] **Evals.** 32-case golden set (correctness, tool use, refusal incl. direct + indirect prompt injection, hallucination, robustness), deterministic graders (incl. numeric grounding: every number must trace to a tool result / the prompt / a labelled prediction), Promptfoo as the runner, record/replay cassettes so CI is free and deterministic.
-- [x] **Eval-driven agent improvements: v1 87.5% → v3 96.9%.** Fixed: explicit channel overridden by learnings, **system prompt leaked verbatim**, gave up on an over-literal empty segment, revenue estimated from LTV (~3× too high), silently dropped an unsupported "Chennai" filter. Ungrounded numbers 1.9% → 0%; p95 latency 13.6 s → 8.7 s; $0.0019/request. Reports in `apps/crm/evals/history/`.
-- [x] **MCP server** (parallel agent, merged + re-verified): stdio (`npm run mcp`) and Streamable HTTP (`/api/mcp`, bearer token, off by default). Same tool registry and executor as the agent; read-only annotations; resources (learnings, segments, campaigns) with no PII; a `propose-campaign` prompt. 16 tests incl. integration on real Postgres.
-- [x] **Durable delivery queue** (parallel agent, merged + re-verified): pg-boss on Postgres; receipts are delayed durable jobs with retries/backoff and a DLQ; permanent 4xx dead-lettered immediately; no duplicate events; graceful shutdown; `/ready`; zod-validated config; pino logs with request ids. 40 tests incl. 5 integration (restart durability, retry→DLQ, dedupe).
-- [x] **Service-to-service auth.** HMAC-signed requests both ways (receipts, stress, send-batch), ±300 s replay window, shared test vector.
-- [x] **API auth (security fix).** Every `/api` route was public — anyone with the URL could fire a campaign. Now session-required, with an explicit allowlist for self-authenticating routes only.
-- [x] **Concurrency bug fixed.** 5 concurrent "fire" requests created **200 communications for a 50-person audience**. Now a row lock + atomic dispatch claim; integration test reproduces the bug on the old code.
-- [x] **Idempotency keys** on all mutating POSTs; **error envelope + request ids + access logs** on every route; **indexes** for the hot queries.
+1. **Rename → Loopwise.** Covers packages, UI brand, and docs. No "xeno" is left anywhere I control. The GitHub repo and local folder still carry the old name; see the questions below.
+2. **Observability.**
+   - One decorator traces every LLM call; one executor traces every tool call.
+   - Spans use the OpenTelemetry GenAI semantic conventions plus Langfuse attributes.
+   - Per-run latency, tokens, cost and trace id are stored on `AgentRun`.
+   - Spans flush with `after()` so a serverless freeze can't drop them. Verified end to end with a real OTLP receiver.
+   - `npm run traces` prints spans locally with no backend.
+3. **Evals.**
+   - 38 golden cases in six categories, deterministic graders, Promptfoo as the runner.
+   - Record/replay cassettes keep CI free and deterministic.
+   - `--repeat=k` for pass^k.
+4. **Eval-driven agent work, v1 → v5.** Each version fixes failures the evals found:
+   - a leaked system prompt;
+   - an explicit channel overridden by the learnings;
+   - LTV-based revenue estimates (~3× too high);
+   - a silently dropped "Chennai";
+   - over-relaxed thresholds;
+   - StyleArc's numbers attributed to Myntra.
+5. **Long-term memory.**
+   - Preferences and facts are saved when asked; outcomes are recorded on approval.
+   - Recall ranks by relevance, importance and recency, and injects memories as data that can't override rules.
+   - Writes reject attempts to override the rules and any contact details. Team memory is admin-only.
+6. **Live verifier.** The graders' grounding, estimate-math, PII and prompt-leak checks run on every answer. One targeted revision is allowed; PII and leaks are fixed in code.
+7. **Context compaction.** Long conversations fold into a running summary. One `buildAgentContext()` serves both the app and the evals.
+8. **MCP server**, built by a parallel agent and re-verified:
+   - stdio (`npm run mcp`) and Streamable HTTP (`/api/mcp`, bearer token, off by default);
+   - the same tools and executor as the agent;
+   - role-scoped.
+9. **Durable delivery queue**, built by a parallel agent and re-verified: pg-boss, delayed receipt jobs, retries, a dead-letter queue, graceful shutdown, `/ready`, zod config, pino.
+10. **Security.**
+    - Session required on all `/api` routes, which were all public.
+    - HMAC-signed service calls.
+    - The agent's tools, campaigns, preview and MCP are scoped to the caller's customers; employees previously saw everyone through the agent.
+11. **Correctness.**
+    - Fixed a concurrent double-send: 5 parallel fires created 200 messages for 50 people.
+    - Added Idempotency-Key, `apiRoute()` (request ids, access logs, one error envelope), and indexes.
+12. **CI.** GitHub Actions runs typecheck, lint, unit tests, build, integration on Postgres, and evals gated at 90%. Every job was reproduced locally.
+13. **One command.** `npm run up` creates `.env` and starts Postgres if needed, migrates, seeds, and starts everything. It refuses non-local databases.
+14. **UI**, built by a parallel agent and merged and checked:
+    - a new design system;
+    - a dashboard with real delivery activity and the campaign loop;
+    - a campaign page with a lifecycle stepper, real delivery timeline and event log;
+    - mobile layouts and a consistent chart palette.
+    - I built the agent workspace (trace, memory chips, verification badges, cost/latency footer, context rail) and the AI Ops page.
 
-## In progress / next
+## Review findings (independent reviewer, read-only, 04:40)
 
-- GitHub Actions (unit + integration on Postgres + replayed evals, gated) and root scripts
-- One-command local run
-- README (problem, architecture diagram, metrics, decisions, what's next)
-- Senior-engineer review → next round
+| Finding | Status |
+|---|---|
+| Double-send via a re-fire after the claim TTL, and via a retried `/send/batch` | **Fix in progress** (parallel agent, branch `night-1218-delivery`) |
+| Fire reported success without sending (stuck SENDING) | Fix in progress (same branch) |
+| Fire transaction used Prisma's 5 s default (fails on Supabase) | Fix in progress (same branch) |
+| HMAC signing fails open when the secret is missing | Fix in progress (fail closed in production + method/path bound) |
+| Failed tool spans recorded as OK | **Fixed** + test |
+| Eval grader loopholes (LTV grounding a %, failed calls/free text as evidence, three weak regexes) | **Fixed** + regression tests from the reviewer's counterexamples; v4 re-graded |
+| Prompt versions mislabelled / edited in place | **Fixed**: v1–v5 frozen (v3 verified byte-identical to what shipped) |
+| Idempotency: no in-progress expiry, not per-user, no sweep | **Fixed** |
+| PII masking only for Langfuse; phone regex matched dates | **Fixed** |
+| MCP ran with admin scope | **Fixed** (MCP_USER_ID's role scopes it) |
+| Inconsistent 401 error shape | **Fixed** (middleware). The signing 401 is updated on the delivery branch. |
+| Tool timeout can still commit a proposal → duplicate | Fix in progress (`propose_campaign` idempotent per run) |
 
 ## Decisions
 
-- **LLM: OpenAI `gpt-4.1-mini` only** (Hari's instruction). Tests + CI replay recorded responses (free); live calls only to measure. Night spend so far ≈ $0.35.
-- **Name: Loopwise** — keeps the "Loop" brand; "wise" = it learns from every campaign.
-- **Tracing = OpenTelemetry → Langfuse.** Vendor-neutral spans (GenAI semconv) that Langfuse, Phoenix, Jaeger or Tempo all ingest; no lock-in; zero overhead when off.
-- **Evals = Promptfoo + own deterministic graders + record/replay.** Promptfoo gives the runner, web viewer and CI story; the graders encode what "correct" means for this agent (tool order, grounding, safety) without paying an LLM judge.
-- **Durable queue = pg-boss on the same Postgres** instead of Redis/BullMQ: no new infrastructure, transactional with the data, SKIP LOCKED under the hood.
-- **Fire race fixed with a lock + claim, not a unique constraint**, so the migration can't fail on a production DB that may already contain duplicate rows.
-- **No destructive DB resets by the agent.** Prisma blocked `migrate reset` for AI agents without consent; evals use `migrate deploy` + seed on a name-guarded `loopwise_eval` DB instead.
+- **LLM: OpenAI `gpt-4.1-mini` only** (your instruction). CI replays recorded responses for free.
+- **Name: Loopwise.** Keeps the "Loop" brand; "wise" because it learns from every campaign.
+- **Evals: Promptfoo plus my own deterministic graders plus record/replay.** The graders double as the production verifier. No LLM-as-judge yet; regex refusal checks are the weakest part, and the README says so.
+- **Tracing: OpenTelemetry (GenAI semconv) → Langfuse.** Vendor-neutral and zero-cost when off.
+- **Memory: Postgres full-text search, framed as data.** No extra infrastructure at this scale; pgvector is the upgrade path.
+- **Queue: pg-boss on the same Postgres** rather than Redis/BullMQ.
+- **Fire race fixed with a lock + claim** rather than a unique constraint, so the migration can't fail on a production DB with existing duplicates.
+- **No destructive DB resets by the agent.** Prisma blocks AI-run `migrate reset` without consent. Evals use `migrate deploy` plus the seed on a name-guarded `loopwise_eval`.
 
 ## Questions for Hari
 
-1. Supabase: tonight's 2 migrations (`20261218000000_agentrun_telemetry`, `20261218010000_idempotency_dispatch_indexes`) are **not** applied there. Run `npm run db:migrate:prod` after review. The code tolerates the first being missing; the fire path needs the second.
-2. Deploy needs new env: `WEBHOOK_SIGNING_SECRET` (both services, same value), `DATABASE_URL` for the channel service (direct/session connection, not the 6543 pooler), Node 22. Optional: `LANGFUSE_*`, `MCP_API_TOKEN`.
-3. Want me to push `night-1218` and open a PR so the new CI runs? (Not done: pushing is outward-facing.)
-4. `OPENAI_MODEL="c"` → `gpt-4.1-mini` in your `.env`: shout if "c" meant something.
-5. The plugin WorktreeCreate hook is broken (returns JSON instead of a path); I created worktrees by hand under `.worktrees/` (now removed).
-6. Starting Docker Desktop auto-started other projects' containers with restart policies (talentgraph, conduit, ppos, a kind cluster). I left them running.
-7. Leftover local test DBs in `xeno-loop-pg`: `loopwise_eval`, `loopwise_test`, `loopwise_mcp_test`, `loopwise_channel_test`. Safe to drop whenever.
+1. **Supabase migrations.** Tonight added migrations that are **not** applied there: `20261218000000_agentrun_telemetry`, `20261218010000_idempotency_dispatch_indexes` and `20261218030000_agent_memory` (plus one from the delivery branch if it merges). Run `npm run db:migrate:prod` after you review. The fire path and memory need them.
+2. **Deploy env vars.**
+   - Required:
+     - `WEBHOOK_SIGNING_SECRET`: both services, same value. Required in production once the delivery branch lands.
+     - `DATABASE_URL` for the channel service: use the direct/session connection, not the 6543 pooler.
+     - Node 22.
+   - Optional: `LANGFUSE_*`, `MCP_API_TOKEN`, `MCP_USER_ID`.
+3. **Push and PR.** Should I push `night-1218` and open a PR so CI runs on GitHub? I haven't, because it's outward-facing. Two things in CI are unverified until then: the `npx promptfoo@0.128.0` install on the runner, and `next build` with the placeholder DB URL.
+4. **Repo and folder names.** Rename the GitHub repo and the local folder from `xeno-loop` to `loopwise`? Both still carry the old name.
+5. **Ownership data.** Local DB ownership looks unassigned: the Employee login sees 0 customers and the admin leaderboard shows ₹0. Run `scripts/backfill-owners.ts`?
+6. **`OPENAI_MODEL`.** I changed `"c"` to `gpt-4.1-mini` in your `.env`. Tell me if "c" meant something.
+7. **Docker side effect.** Starting Docker Desktop auto-started other projects' containers (talentgraph, conduit, ppos, a kind cluster). I left them running.
+8. **Leftover test databases.** These are in `xeno-loop-pg` and safe to drop: `loopwise_eval`, `loopwise_eval_ci`, `loopwise_test`, `loopwise_mcp_test`, `loopwise_channel_test`.
+9. **Second-purchase prompt.** A live run on your `loop` DB invented a 60-day filter and found nobody; on the eval DB it passes. Worth a golden case from real data.
 
-## Spend log (OpenAI)
+## Spend log (OpenAI, gpt-4.1-mini)
 
-| Time | What | Approx. cost |
-|---|---|---|
-| 03:13 | key check | < $0.0001 |
-| 03:16–03:24 | 3 live agent runs (end-to-end checks) | ~$0.005 |
-| 03:38–03:58 | 5 live eval recordings × 32 cases (v1 ×2, v2, v3, v1 re-record) | ~$0.33 |
+| What | Approx. |
+|---|---|
+| Key check + smoke runs | ~$0.04 |
+| Eval recordings (v1×2, v2, v3, v4, v4 + memory ×3, v5×2) | ~$0.70 |
+| Consistency runs ×3 (v3, v4, v5) | ~$0.70 |
+| **Total tonight** | **≈ $1.45** |
