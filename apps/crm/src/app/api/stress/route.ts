@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { CHANNELS } from "@/lib/display";
+import { checkSignedRequest } from "@/lib/http/signing";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,18 @@ const Body = z.object({ count: z.coerce.number().int().min(1).max(5000).default(
  * the Phase 2 verification harness.
  */
 export async function POST(req: Request) {
-  const body = Body.safeParse(await req.json().catch(() => ({})));
+  // Called by the channel service's /stress (it creates real rows), so it must be signed.
+  const raw = await req.text();
+  const denied = checkSignedRequest(req, raw);
+  if (denied) return denied;
+
+  let json: unknown = {};
+  try {
+    json = raw ? JSON.parse(raw) : {};
+  } catch {
+    return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
+  }
+  const body = Body.safeParse(json);
   if (!body.success) {
     return NextResponse.json({ error: "validation failed" }, { status: 400 });
   }
