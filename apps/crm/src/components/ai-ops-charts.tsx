@@ -22,7 +22,7 @@ export function EvalTrendChart({ data }: { data: { label: string; passRate: numb
         <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
         <YAxis domain={[0, 100]} tick={AXIS} tickLine={false} axisLine={false} unit="%" />
         <Tooltip {...tooltipStyle} formatter={(v, name) => [`${Number(v ?? 0).toFixed(1)}%`, name === "passRate" ? "pass rate" : "ungrounded numbers"]} />
-        <Bar dataKey="passRate" fill="var(--primary)" radius={[6, 6, 0, 0]} maxBarSize={44} />
+        <Bar dataKey="passRate" fill="var(--primary)" radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -40,8 +40,8 @@ export function RunsChart({ data }: { data: { day: string; runs: number; p95: nu
           {...tooltipStyle}
           formatter={(v, name) => (name === "p95" ? [`${(Number(v ?? 0) / 1000).toFixed(1)} s`, "p95 latency"] : [String(v ?? 0), "runs"])}
         />
-        <Bar yAxisId="runs" dataKey="runs" fill="var(--primary)" opacity={0.85} radius={[6, 6, 0, 0]} maxBarSize={28} />
-        <Line yAxisId="ms" dataKey="p95" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 3 }} connectNulls />
+        <Bar yAxisId="runs" dataKey="runs" fill="var(--primary)" opacity={0.85} radius={[6, 6, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+        <Line yAxisId="ms" dataKey="p95" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
       </ComposedChart>
     </ResponsiveContainer>
   );

@@ -94,11 +94,13 @@ export async function loadProdStats(days = 14, userId?: string | null): Promise<
       }[]
     >`
       SELECT count(*) AS runs,
-             percentile_cont(0.5) WITHIN GROUP (ORDER BY "latencyMs") AS p50,
-             percentile_cont(0.95) WITHIN GROUP (ORDER BY "latencyMs") AS p95,
-             avg("costUsd") AS avg_cost,
+             -- latency and cost describe answered runs; a run that never reached the model is
+             -- counted under degraded, not averaged in as a 0 s, $0 request
+             percentile_cont(0.5) WITHIN GROUP (ORDER BY "latencyMs") FILTER (WHERE status IS DISTINCT FROM 'degraded') AS p50,
+             percentile_cont(0.95) WITHIN GROUP (ORDER BY "latencyMs") FILTER (WHERE status IS DISTINCT FROM 'degraded') AS p95,
+             avg("costUsd") FILTER (WHERE status IS DISTINCT FROM 'degraded') AS avg_cost,
              sum("costUsd") AS total_cost,
-             avg(coalesce("inputTokens",0) + coalesce("outputTokens",0)) FILTER (WHERE "inputTokens" IS NOT NULL) AS avg_tokens,
+             avg(coalesce("inputTokens",0) + coalesce("outputTokens",0)) FILTER (WHERE "inputTokens" IS NOT NULL AND status IS DISTINCT FROM 'degraded') AS avg_tokens,
              sum("toolCalls") AS tool_calls,
              sum("toolErrors") AS tool_errors,
              count(*) FILTER (WHERE status = 'degraded') AS degraded,
@@ -110,7 +112,7 @@ export async function loadProdStats(days = 14, userId?: string | null): Promise<
 
     const series = await prisma.$queryRaw<{ day: Date; runs: bigint; p95: number | null; cost: number | null }[]>`
       SELECT date_trunc('day', "createdAt") AS day, count(*) AS runs,
-             percentile_cont(0.95) WITHIN GROUP (ORDER BY "latencyMs") AS p95,
+             percentile_cont(0.95) WITHIN GROUP (ORDER BY "latencyMs") FILTER (WHERE status IS DISTINCT FROM 'degraded') AS p95,
              coalesce(sum("costUsd"), 0) AS cost
       FROM "AgentRun"
       WHERE "createdAt" >= ${since} AND "latencyMs" IS NOT NULL
