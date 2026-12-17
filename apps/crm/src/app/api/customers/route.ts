@@ -4,13 +4,17 @@ import { createCustomer, isDuplicateEmail } from "@/lib/customers/create";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { getDataScope } from "@/lib/scope";
+import { apiRoute } from "@/lib/http/api";
+import { withIdempotency } from "@/lib/http/idempotency";
+
+type RouteCtx = object;
 
 // Add a single customer (Part 2/C). Validates with the shared Zod schema, dedupes on email, creates
 // it OWNED by the signed-in user (Part C). Human-initiated; nothing automated.
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const parsed = parseCustomerRow(((await req.json().catch(() => ({}))) as Record<string, unknown>) ?? {});
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
@@ -33,3 +37,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "could not create customer" }, { status: 500 });
   }
 }
+
+// Idempotency-Key aware: a retried POST with the same key replays the first response instead of acting twice.
+export const POST = apiRoute<RouteCtx>((req) =>
+  withIdempotency(req, `POST ${new URL(req.url).pathname}`, (r) => handlePOST(r))
+);

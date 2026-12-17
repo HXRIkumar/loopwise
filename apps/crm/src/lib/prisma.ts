@@ -15,6 +15,7 @@ function createPrismaClient() {
     omit: {
       customer: { tags: true, branch: true, ownerId: true },
       campaign: { ownerId: true },
+      communication: { dispatchedAt: true },
       agentRun: {
         userId: true,
         status: true,

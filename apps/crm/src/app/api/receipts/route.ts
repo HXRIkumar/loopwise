@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ingestReceipt } from "@/lib/receipts";
 import { checkSignedRequest } from "@/lib/http/signing";
+import { apiRoute } from "@/lib/http/api";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ const ReceiptSchema = z.object({
   final: z.boolean().optional(),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   // Only the channel service may post receipts: verify its HMAC over the raw body first.
   const raw = await req.text();
   const denied = checkSignedRequest(req, raw);
@@ -54,3 +55,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json(result, { status: 200 });
 }
+
+export const POST = apiRoute(handlePOST);

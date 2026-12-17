@@ -1,6 +1,7 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createMcpServer } from "@/mcp/server";
+import { apiRoute } from "@/lib/http/api";
 
 // Remote MCP endpoint (Streamable HTTP, stateless): every POST gets a fresh server + transport, so it
 // runs on serverless hosts with no session store. Replies are plain JSON (enableJsonResponse) since
@@ -24,7 +25,7 @@ function bearerMatches(header: string | null, token: string): boolean {
   return timingSafeEqual(digest(presented), digest(token));
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const token = process.env.MCP_API_TOKEN;
   if (!token) return json(503, { error: "MCP over HTTP is disabled" });
   if (!bearerMatches(req.headers.get("authorization"), token)) {
@@ -45,3 +46,5 @@ export async function POST(req: Request) {
     await server.close();
   }
 }
+
+export const POST = apiRoute(handlePOST);

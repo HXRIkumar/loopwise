@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { CHANNELS } from "@/lib/display";
 import { checkSignedRequest } from "@/lib/http/signing";
+import { apiRoute } from "@/lib/http/api";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ const Body = z.object({ count: z.coerce.number().int().min(1).max(5000).default(
  * the funnel and channel analytics actually move. Used by the dashboard's Stress button and as
  * the Phase 2 verification harness.
  */
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   // Called by the channel service's /stress (it creates real rows), so it must be signed.
   const raw = await req.text();
   const denied = checkSignedRequest(req, raw);
@@ -85,3 +86,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ campaignId: campaign.id, count: sends.length, sends }, { status: 201 });
 }
+
+export const POST = apiRoute(handlePOST);

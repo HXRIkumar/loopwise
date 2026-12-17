@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { fireCampaign } from "@/lib/campaigns";
+import { apiRoute } from "@/lib/http/api";
+import { withIdempotency } from "@/lib/http/idempotency";
+
+type RouteCtx = { params: Promise<{ id: string }> };
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -17,7 +21,7 @@ const REASON: Record<string, { status: number; message: string }> = {
   },
 };
 
-export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const result = await fireCampaign(id);
   if (!result.ok) {
@@ -26,3 +30,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   }
   return NextResponse.json({ ok: true, fired: result.fired, status: "SENDING" });
 }
+
+// Idempotency-Key aware: a retried POST with the same key replays the first response instead of acting twice.
+export const POST = apiRoute<RouteCtx>((req, ctx) =>
+  withIdempotency(req, `POST ${new URL(req.url).pathname}`, (r) => handlePOST(r, ctx))
+);

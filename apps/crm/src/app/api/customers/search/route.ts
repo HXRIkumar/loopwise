@@ -15,6 +15,7 @@ import {
   type SearchableCustomer,
   type SearchFilter,
 } from "@/lib/search/filter";
+import { apiRoute } from "@/lib/http/api";
 
 // Semantic customer search (Item 6): the LLM translates a natural-language query into a STRICT JSON
 // filter (SearchFilterSchema); the matching is the deterministic, unit-tested applySearchFilter over
@@ -64,7 +65,7 @@ function extractJson(text: string): unknown {
   }
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid query" }, { status: 400 });
   const query = parsed.data.query;
@@ -159,3 +160,5 @@ function toRow(
     tags,
   };
 }
+
+export const POST = apiRoute(handlePOST);

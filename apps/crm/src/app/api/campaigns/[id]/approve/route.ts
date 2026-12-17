@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { approveCampaign } from "@/lib/campaigns";
+import { apiRoute } from "@/lib/http/api";
+import { withIdempotency } from "@/lib/http/idempotency";
+
+type RouteCtx = { params: Promise<{ id: string }> };
 
 export const dynamic = "force-dynamic";
 
-export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ok = await approveCampaign(id);
   if (!ok) {
@@ -11,3 +15,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   }
   return NextResponse.json({ ok: true, status: "APPROVED" });
 }
+
+// Idempotency-Key aware: a retried POST with the same key replays the first response instead of acting twice.
+export const POST = apiRoute<RouteCtx>((req, ctx) =>
+  withIdempotency(req, `POST ${new URL(req.url).pathname}`, (r) => handlePOST(r, ctx))
+);

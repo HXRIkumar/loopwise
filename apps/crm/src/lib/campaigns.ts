@@ -54,70 +54,76 @@ export type FireResult =
   | { ok: false; code: "NOT_FOUND" | "NOT_FIREABLE" | "EMPTY_AUDIENCE" | "DISPATCH_FAILED" }
   | { ok: true; fired: number };
 
-const COMM_SELECT = {
-  id: true,
-  customerId: true,
-  channel: true,
-  renderedMessage: true,
-  status: true,
-} as const;
+/** A claim older than this is treated as abandoned (the process died mid-dispatch) and re-claimable. */
+export const DISPATCH_CLAIM_TTL_MS = 10 * 60 * 1000;
+
+type ClaimedComm = { id: string; customerId: string; channel: Channel; renderedMessage: string };
 
 /**
- * Fire a campaign — robust + idempotent / re-runnable.
+ * Fire a campaign — idempotent and safe under concurrency.
  *
- * Fireable when APPROVED (first fire) or SENDING (resume a fire whose dispatch didn't complete —
- * e.g. the channel service was cold-starting). Communications are created ONCE: re-firing reuses
- * the existing rows, and only the still-QUEUED ones are dispatched, so a re-fire can't double-send.
- * The campaign is flipped to SENDING only AFTER the batch is accepted, so a failed dispatch leaves
- * it APPROVED with its rows intact — re-firing simply retries the dispatch (no dead SENDING/409 loop).
+ * Fireable when APPROVED (first fire) or SENDING (resume a dispatch that didn't complete, e.g. the
+ * channel service was cold-starting). Two mechanisms make double-sends impossible:
+ *   1. Rows are created under a row lock on the campaign (SELECT … FOR UPDATE), so two concurrent
+ *      fires can't both see "no communications yet" and both create a full audience.
+ *   2. Dispatch is an atomic CLAIM: UPDATE … SET dispatchedAt = now() … RETURNING hands each QUEUED
+ *      communication to exactly one fire. A failed dispatch releases its claim so a re-fire retries;
+ *      a claim abandoned by a crash expires after DISPATCH_CLAIM_TTL_MS.
+ * The campaign flips to SENDING only after the channel service accepts the batch, so a failed
+ * dispatch leaves it APPROVED and re-fireable (no stuck state).
  */
 export async function fireCampaign(campaignId: string): Promise<FireResult> {
-  const campaign = await prisma.campaign.findUnique({ where: { id: campaignId } });
-  if (!campaign) return { ok: false, code: "NOT_FOUND" };
-  if (campaign.status !== "APPROVED" && campaign.status !== "SENDING") {
-    return { ok: false, code: "NOT_FIREABLE" }; // PROPOSED must be approved; COMPLETED/FAILED are done
-  }
+  const prepared = await prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string; status: string }[]>`
+      SELECT id, status FROM "Campaign" WHERE id = ${campaignId} FOR UPDATE`;
+    if (locked.length === 0) return { ok: false as const, code: "NOT_FOUND" as const };
+    if (locked[0].status !== "APPROVED" && locked[0].status !== "SENDING") {
+      return { ok: false as const, code: "NOT_FIREABLE" as const }; // PROPOSED must be approved; COMPLETED/FAILED are done
+    }
+    const existing = await tx.communication.count({ where: { campaignId } });
+    if (existing > 0) return { ok: true as const };
 
-  // Reuse communications from any prior fire attempt (idempotency — don't recreate / double-send).
-  let comms = await prisma.communication.findMany({
-    where: { campaignId: campaign.id },
-    select: COMM_SELECT,
-  });
-
-  if (comms.length === 0) {
     // First fire: resolve the audience fresh from the stored filter and create the rows once.
+    const campaign = await tx.campaign.findUniqueOrThrow({ where: { id: campaignId } });
     const filter = SegmentFilterSchema.parse(campaign.segmentSnapshotJson);
-    const audience = await prisma.customer.findMany({
+    const audience = await tx.customer.findMany({
       where: buildCustomerWhere(filter),
       select: { id: true, name: true, persona: true },
     });
-    if (audience.length === 0) return { ok: false, code: "EMPTY_AUDIENCE" };
+    if (audience.length === 0) return { ok: false as const, code: "EMPTY_AUDIENCE" as const };
+    await tx.communication.createMany({
+      data: audience.map((cust) => ({
+        campaignId,
+        customerId: cust.id,
+        channel: campaign.channel,
+        renderedMessage: renderMessage(campaign.messageTemplate, {
+          name: cust.name,
+          persona: PERSONA_LABEL[cust.persona],
+          offer: campaign.offer,
+        }),
+      })),
+    });
+    return { ok: true as const };
+  });
+  if (!prepared.ok) return prepared;
 
-    const rows = audience.map((cust) => ({
-      campaignId: campaign.id,
-      customerId: cust.id,
-      channel: campaign.channel,
-      renderedMessage: renderMessage(campaign.messageTemplate, {
-        name: cust.name,
-        persona: PERSONA_LABEL[cust.persona],
-        offer: campaign.offer,
-      }),
-    }));
-    comms = await prisma.communication.createManyAndReturn({ data: rows, select: COMM_SELECT });
-  }
+  // Atomically claim the QUEUED rows nobody is dispatching (or whose claim went stale).
+  const staleBefore = new Date(Date.now() - DISPATCH_CLAIM_TTL_MS);
+  const claimed = await prisma.$queryRaw<ClaimedComm[]>`
+    UPDATE "Communication" SET "dispatchedAt" = now()
+    WHERE "campaignId" = ${campaignId} AND status = 'QUEUED'
+      AND ("dispatchedAt" IS NULL OR "dispatchedAt" < ${staleBefore})
+    RETURNING id, "customerId", channel, "renderedMessage"`;
 
-  // Dispatch ONLY comms the channel hasn't processed yet (still QUEUED) — re-firing a partially
-  // dispatched campaign won't re-send the ones already in flight / delivered.
-  const pending = comms.filter((c) => c.status === "QUEUED");
-
-  if (pending.length > 0) {
-    const custIds = [...new Set(pending.map((c) => c.customerId))];
+  if (claimed.length > 0) {
+    const release = () =>
+      prisma.communication.updateMany({ where: { id: { in: claimed.map((c) => c.id) } }, data: { dispatchedAt: null } });
     const contacts = await prisma.customer.findMany({
-      where: { id: { in: custIds } },
+      where: { id: { in: [...new Set(claimed.map((c) => c.customerId))] } },
       select: { id: true, email: true, phone: true },
     });
     const byId = new Map(contacts.map((c) => [c.id, c]));
-    const sends: ChannelSend[] = pending.map((comm) => {
+    const sends: ChannelSend[] = claimed.map((comm) => {
       const c = byId.get(comm.customerId)!;
       return {
         communicationId: comm.id,
@@ -127,20 +133,24 @@ export async function fireCampaign(campaignId: string): Promise<FireResult> {
       };
     });
 
-    // wake a possibly-cold channel service, then dispatch resiliently. If it can't be reached, the
-    // rows are already persisted and the campaign stays APPROVED → re-fire retries (no stuck state).
+    // wake a possibly-cold channel service, then dispatch resiliently. On failure the claim is
+    // released and the campaign stays APPROVED, so re-firing retries exactly these rows.
     const awake = await wakeChannel();
-    if (!awake) return { ok: false, code: "DISPATCH_FAILED" };
+    if (!awake) {
+      await release();
+      return { ok: false, code: "DISPATCH_FAILED" };
+    }
     try {
       await sendBatchToChannel(sends);
     } catch {
+      await release();
       return { ok: false, code: "DISPATCH_FAILED" };
     }
   }
 
   // Dispatch accepted (or nothing left to send) → mark SENDING so the receipt loop can complete it.
-  await prisma.campaign.update({ where: { id: campaign.id }, data: { status: "SENDING" } });
-  return { ok: true, fired: pending.length };
+  await prisma.campaign.updateMany({ where: { id: campaignId, status: { in: ["APPROVED", "SENDING"] } }, data: { status: "SENDING" } });
+  return { ok: true, fired: claimed.length };
 }
 
 /** PROPOSED → APPROVED (the human-in-the-loop guardrail). */
