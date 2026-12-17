@@ -7,13 +7,20 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "echo 'Run two terminals: npm run dev:crm  and  npm run dev:channel'",
+    "dev": "concurrently -k -n crm,channel -c cyan,magenta \"npm:dev:crm\" \"npm:dev:channel\"",
     "dev:crm": "npm --workspace apps/crm run dev",
     "dev:channel": "npm --workspace apps/channel-service run dev",
     "build": "npm --workspace apps/crm run build && npm --workspace apps/channel-service run build",
     "test": "npm --workspace apps/crm run test --if-present && npm --workspace apps/channel-service run test --if-present",
     "db:migrate": "npm --workspace apps/crm run db:migrate",
-    "db:seed": "npm --workspace apps/crm run db:seed"
+    "db:seed": "npm --workspace apps/crm run db:seed",
+    "up": "node scripts/up.mjs",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "npm --workspace apps/crm run lint",
+    "test:integration": "npm --workspace apps/crm run test:integration && npm --workspace apps/channel-service run test:integration",
+    "eval": "npm --workspace apps/crm run eval",
+    "eval:record": "npm --workspace apps/crm run eval:record",
+    "mcp": "npm --silent --workspace apps/crm run mcp"
   },
   "engines": {
     "node": ">=22.12.0"

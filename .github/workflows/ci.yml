@@ -1,0 +1,133 @@
+# CI for every pull request (and pushes to main):
+#   checks       typecheck, lint, unit tests, production build
+#   integration  integration tests against a real Postgres (fire concurrency, idempotency, MCP, pg-boss queue)
+#   evals        the agent golden set through Promptfoo, gated on pass rate
+#
+# Evals replay recorded model turns (apps/crm/evals/cassettes), so they are free and deterministic
+# on every PR. A manual run with live_evals=true calls the real model (needs the OPENAI_API_KEY
+# repository secret, costs a few cents).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      live_evals:
+        description: "Run evals against the live model (needs OPENAI_API_KEY secret; costs money)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+  PROMPTFOO_DISABLE_TELEMETRY: "1"
+  PROMPTFOO_DISABLE_UPDATE: "1"
+
+jobs:
+  checks:
+    name: Typecheck · lint · unit tests · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # build-time placeholders; no page touches the database while building
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/unused
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/unused
+      AUTH_SECRET: ci-only-not-a-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  integration:
+    name: Integration tests (Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: loopwise_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d loopwise_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/loopwise_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/loopwise_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/loopwise_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Migrate + seed the test database
+        working-directory: apps/crm
+        run: npx prisma migrate deploy && npx prisma db seed
+      - run: npm run test:integration
+
+  evals:
+    name: Agent evals (Promptfoo, golden set)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: loopwise_eval
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d loopwise_eval"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      EVAL_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/loopwise_eval
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/loopwise_eval
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/loopwise_eval
+      EVAL_MIN_PASS_RATE: "0.9"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm/_npx
+          key: npx-promptfoo-0.128.0-${{ runner.os }}
+      - run: npm ci
+      - name: Evals (replay — free, deterministic)
+        if: ${{ !inputs.live_evals }}
+        run: npm run eval
+      - name: Evals (live model)
+        if: ${{ inputs.live_evals }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-4.1-mini
+        run: npm --workspace apps/crm run eval:live
+      - name: Upload eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: apps/crm/evals/reports/
+          if-no-files-found: ignore
