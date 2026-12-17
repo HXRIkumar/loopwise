@@ -6,13 +6,16 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import http from "http";
 import type { AddressInfo } from "net";
+import type { Server } from "http";
 import { randomUUID } from "crypto";
 import { PgBoss } from "pg-boss";
-import { parseConfig } from "./config";
+import { parseConfig, type Config } from "./config";
+import { createApp } from "./app";
 import { PgQueueDriver, PGBOSS_SCHEMA, type ReceiptJob } from "./pg-queue";
-import { verifySignature, SIGNATURE_HEADER } from "./signing";
+import { providerEventId } from "./simulator";
+import { signatureHeader, verifySignature, SIGNATURE_HEADER } from "./signing";
 import { metrics } from "./state";
-import type { BatchJob, SendJob } from "./queue";
+import type { BatchJob, QueueDriver, SendJob } from "./queue";
 
 const DB_URL = process.env.TEST_DATABASE_URL;
 const SECRET = "whsec_integration";
@@ -100,6 +103,36 @@ describe.skipIf(!DB_URL)("pg-boss driver (integration, real Postgres)", () => {
     return q["send-batch"].queued + q["send-batch"].active + q.receipt.queued + q.receipt.active === 0;
   };
 
+  // The real HTTP surface on top of a pg driver — what the CRM actually talks to.
+  const servers: Server[] = [];
+  const serveApp = async (driver: QueueDriver, cfg: Config = config()) => {
+    const server = createApp({ config: cfg, driver }).listen(0, "127.0.0.1");
+    await new Promise((r) => server.once("listening", r));
+    servers.push(server);
+    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  };
+  /** A signed POST, signed fresh per call like the CRM's sendBatchToChannel. */
+  const signedPost = (base: string, path: string, body: string, init: { signature?: string; signal?: AbortSignal } = {}) =>
+    fetch(`${base}${path}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        [SIGNATURE_HEADER]: init.signature ?? signatureHeader(SECRET, { method: "POST", path, body }),
+      },
+      body,
+      signal: init.signal,
+    });
+  /** Exactly one lifecycle per communication: one SENT, one final, one POST per stage, every id = hash(comm, stage). */
+  const expectOneLifecycleEach = (communicationIds: string[]) => {
+    for (const id of communicationIds) {
+      const mine = crm.received.filter((r) => r.receipt.communicationId === id).map((r) => r.receipt);
+      expect(mine.filter((r) => r.type === "SENT"), id).toHaveLength(1);
+      expect(mine.filter((r) => r.final), id).toHaveLength(1);
+      expect(new Set(mine.map((r) => r.type)).size, id).toBe(mine.length);
+      for (const r of mine) expect(r.providerEventId).toBe(providerEventId(id, r.type as Parameters<typeof providerEventId>[1]));
+    }
+  };
+
   beforeAll(async () => {
     // this suite wipes pg-boss jobs, so never let it near a real database
     if (!/test/i.test(new URL(DB_URL!).pathname)) throw new Error("TEST_DATABASE_URL must name a disposable *test* database");
@@ -112,6 +145,10 @@ describe.skipIf(!DB_URL)("pg-boss driver (integration, real Postgres)", () => {
   });
   afterEach(async () => {
     crm.respondWith(() => 200);
+    for (const s of servers.splice(0)) {
+      s.closeAllConnections();
+      s.close();
+    }
     await Promise.all(running.splice(0).map((d) => d.stop()));
   });
   afterAll(() => crm.close());
@@ -211,5 +248,61 @@ describe.skipIf(!DB_URL)("pg-boss driver (integration, real Postgres)", () => {
     await sleep(1000);
 
     expect(postsFor(job.communicationId)).toHaveLength(1);
+  });
+
+  it("(f) duplicate /send/batch — a CRM retry, a replay of the same signed request, a re-fire overlap — yields one lifecycle per communication", async () => {
+    const driver = await start();
+    const base = await serveApp(driver);
+    const prefix = `f-${randomUUID().slice(0, 8)}`;
+    const all = makeSends(prefix, 15);
+    const before = { scheduled: metrics.eventsScheduled, skipped: metrics.duplicateSendsSkipped };
+
+    const first = JSON.stringify({ sends: all.slice(0, 10) });
+    const signature = signatureHeader(SECRET, { method: "POST", path: "/send/batch", body: first });
+    expect((await signedPost(base, "/send/batch", first, { signature })).status).toBe(202);
+    // the identical signed request again, inside the 300 s window (a replay, or a retry that reused it)
+    expect((await signedPost(base, "/send/batch", first, { signature })).status).toBe(202);
+    // a later fire re-sending rows 5-9 (claim expired before acceptance was recorded) with 5 new ones
+    expect((await signedPost(base, "/send/batch", JSON.stringify({ sends: all.slice(5) }))).status).toBe(202);
+
+    await waitFor("a final receipt for every communication", () => finalsFor(prefix).size === all.length);
+    await waitFor("the queues to drain", () => receiptsDrained(driver));
+
+    expectOneLifecycleEach(all.map((s) => s.communicationId));
+    expect(postsFor(prefix).length).toBe(metrics.eventsScheduled - before.scheduled); // only one lifecycle was ever scheduled
+    expect(metrics.duplicateSendsSkipped - before.skipped).toBe(15); // 10 replayed + 5 overlapping
+  });
+
+  it("(g) fault injection: the CRM's call times out AFTER the channel accepted, the CRM retries → one lifecycle per communication", async () => {
+    const driver = await start();
+    // Delay the 202 past the client's timeout, AFTER the batch is durably enqueued (the depth read
+    // comes after enqueue) — the classic lost-ack: the CRM can't tell this from a failed send.
+    let stalls = 1;
+    const stallingAck: QueueDriver = {
+      kind: driver.kind,
+      enqueue: (batches) => driver.enqueue(batches),
+      stats: async () => {
+        if (stalls-- > 0) await sleep(1500);
+        return driver.stats();
+      },
+      deadLetters: () => driver.deadLetters(),
+      ready: () => driver.ready(),
+      stop: () => driver.stop(),
+    };
+    const base = await serveApp(stallingAck);
+    const prefix = `g-${randomUUID().slice(0, 8)}`;
+    const sends = makeSends(prefix, 8);
+    const body = JSON.stringify({ sends });
+    const skippedBefore = metrics.duplicateSendsSkipped;
+
+    await expect(signedPost(base, "/send/batch", body, { signal: AbortSignal.timeout(300) })).rejects.toMatchObject({ name: "TimeoutError" });
+    const retry = await signedPost(base, "/send/batch", body, { signal: AbortSignal.timeout(5000) });
+    expect(retry.status).toBe(202);
+
+    await waitFor("a final receipt for every communication", () => finalsFor(prefix).size === sends.length);
+    await waitFor("the queues to drain", () => receiptsDrained(driver));
+
+    expectOneLifecycleEach(sends.map((s) => s.communicationId));
+    expect(metrics.duplicateSendsSkipped - skippedBefore).toBe(sends.length); // the retry was accepted and fully deduped
   });
 });

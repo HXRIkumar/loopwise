@@ -4,19 +4,21 @@
  *   send-batch   one job per accepted batch. Its recipients run through one process-wide limiter (peak
  *                recipient concurrency <= WORKER_CONCURRENCY) and the batch's receipt jobs are inserted
  *                in the SAME transaction that completes it: a crash mid-batch rolls back and re-runs the
- *                batch, so a recipient's lifecycle is never duplicated or dropped.
+ *                batch, so a recipient's lifecycle is never duplicated or dropped. A communication that
+ *                already has a lifecycle (the CRM retried or replayed /send/batch) is skipped — see
+ *                scheduleLifecycles.
  *   receipt      one job per lifecycle event, deferred by the event's delay (startAfter replaces
  *                setTimeout). pg-boss owns retries with backoff and moves exhausted jobs to receipt-dlq;
  *                a permanent CRM rejection (4xx other than 408/429) is dead-lettered without retrying.
- *                The job id is derived from providerEventId, so the same event is never enqueued twice.
+ *                The job id is derived from providerEventId (itself hash(communicationId, stage)), so
+ *                the same event is never enqueued twice.
  *   receipt-dlq  dead letters, read back by GET /dead-letter.
  */
-import { createHash } from "crypto";
 import { PgBoss, type Db, type Job, type JobResult, type JobWithMetadata, type Queue as QueueOptions } from "pg-boss";
 import type { Channel, Config } from "./config";
-import type { SimEvent } from "./simulator";
+import { stableUuid, type SimEvent } from "./simulator";
 import { attemptReceipt } from "./receipts-client";
-import { createLimiter, prepareRecipient, type BatchJob, type QueueDriver, type QueueStats } from "./queue";
+import { createLimiter, prepareRecipient, type BatchJob, type QueueDriver, type QueueStats, type SendJob } from "./queue";
 import { metrics, countStatus, type DeadLetter } from "./state";
 import { log } from "./logger";
 
@@ -25,6 +27,9 @@ export const QUEUES = { sendBatch: "send-batch", receipt: "receipt", receiptDlq:
 
 export type ReceiptJob = { communicationId: string; channel: Channel; event: SimEvent };
 
+/** One recipient's planned lifecycle, before it is turned into receipt jobs. */
+export type Lifecycle = { send: SendJob; timeline: SimEvent[] };
+
 /**
  * pg-boss job ids are uuids. Deriving the receipt job's id from providerEventId makes a second enqueue
  * of the same event collide on the primary key and be dropped (pg-boss inserts ON CONFLICT DO NOTHING)
@@ -32,9 +37,14 @@ export type ReceiptJob = { communicationId: string; channel: Channel; event: Sim
  * dedupes inside a throttle window.
  */
 export function receiptJobId(providerEventId: string): string {
-  const h = createHash("sha256").update(providerEventId).digest("hex");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+  return stableUuid(providerEventId);
 }
+
+const receiptJob = (to: Pick<SendJob, "communicationId" | "channel">, event: SimEvent) => ({
+  id: receiptJobId(event.providerEventId),
+  startAfter: event.delayMs / 1000,
+  data: { communicationId: to.communicationId, channel: to.channel, event } satisfies ReceiptJob,
+});
 
 // Live counts straight from pg-boss's job table (its cached queue stats refresh only about once a
 // minute). "queued" includes deferred jobs: a receipt waiting out its delay is not delivered yet.
@@ -105,15 +115,10 @@ export class PgQueueDriver implements QueueDriver {
       QUEUES.sendBatch,
       { ...polling, localConcurrency: 2, transactional: true },
       async ([job]: Job<BatchJob>[], tx: Db) => {
-        const timelines = await Promise.all(
-          job.data.sends.map((send) =>
-            limit(async () => {
-              const timeline = await prepareRecipient(send, delays);
-              return timeline.map((event) => ({ communicationId: send.communicationId, channel: send.channel, event }));
-            })
-          )
+        const lifecycles = await Promise.all(
+          job.data.sends.map((send) => limit(async () => ({ send, timeline: await prepareRecipient(send, delays) })))
         );
-        await this.enqueueReceipts(timelines.flat(), tx);
+        await this.scheduleLifecycles(lifecycles, tx);
       }
     );
 
@@ -158,8 +163,39 @@ export class PgQueueDriver implements QueueDriver {
   /** Each lifecycle event becomes its own job, due after the event's delay. `db` joins a caller's transaction. */
   async enqueueReceipts(receipts: ReceiptJob[], db?: Db): Promise<void> {
     if (receipts.length === 0) return;
-    const jobs = receipts.map((r) => ({ id: receiptJobId(r.event.providerEventId), startAfter: r.event.delayMs / 1000, data: r }));
+    const jobs = receipts.map((r) => receiptJob(r, r.event));
     await this.boss.insert(QUEUES.receipt, jobs, db ? { db } : {});
+  }
+
+  /**
+   * Turn planned lifecycles into receipt jobs — at most ONE lifecycle per communication, ever.
+   * Every timeline opens with SENT, and that event's id (so its job id) is derived from the
+   * communicationId alone. Inserting the opening jobs first is therefore the per-communication claim:
+   * pg-boss inserts ON CONFLICT DO NOTHING and returns only the ids it inserted, so a communication
+   * whose opening job already exists (a retried or replayed /send/batch) is skipped whole and two
+   * different random timelines can never interleave. A concurrent duplicate waits on the first
+   * insert's row lock, then conflicts (two overlapping batches claiming in opposite order can
+   * deadlock; Postgres aborts one, pg-boss retries that batch, and the retry skips). Run inside the
+   * batch's transaction, so a crash rolls the claim back with everything else. Relies on pg-boss
+   * retaining the completed opening job (deleteAfterSeconds, 7 days by default); past that, a
+   * duplicate still collapses per stage at the CRM's UNIQUE providerEventId.
+   */
+  async scheduleLifecycles(lifecycles: Lifecycle[], db?: Db): Promise<void> {
+    // one per communication even if a request listed it twice (pg-boss rejects duplicate ids in one insert)
+    const byOpening = new Map(lifecycles.map((l) => [receiptJobId(l.timeline[0].providerEventId), l]));
+    if (byOpening.size === 0) return;
+    const opening = [...byOpening.values()].map((l) => receiptJob(l.send, l.timeline[0]));
+    const claimed = (await this.boss.insert(QUEUES.receipt, opening, { returnId: true, ...(db ? { db } : {}) })) ?? [];
+    const fresh = claimed.map((id) => byOpening.get(id)!);
+    const rest = fresh.flatMap((l) => l.timeline.slice(1).map((event) => receiptJob(l.send, event)));
+    if (rest.length > 0) await this.boss.insert(QUEUES.receipt, rest, db ? { db } : {});
+
+    metrics.eventsScheduled += fresh.reduce((n, l) => n + l.timeline.length, 0);
+    const skipped = lifecycles.length - fresh.length;
+    if (skipped > 0) {
+      metrics.duplicateSendsSkipped += skipped;
+      log.info("duplicate sends skipped: lifecycle already scheduled", { skipped });
+    }
   }
 
   async stats(): Promise<QueueStats> {
