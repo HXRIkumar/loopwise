@@ -14,8 +14,8 @@ function createPrismaClient() {
     // applied; code that needs them opts in with a guarded `select`.
     omit: {
       customer: { tags: true, branch: true, ownerId: true },
-      campaign: { ownerId: true },
-      communication: { dispatchedAt: true },
+      campaign: { ownerId: true, proposalKey: true },
+      communication: { dispatchedAt: true, acceptedAt: true },
       agentRun: {
         userId: true,
         status: true,

@@ -14,6 +14,7 @@ import { getInsights } from "@/lib/analytics";
 import { getCampaignLearnings } from "@/lib/learnings-data";
 import { createCampaign } from "@/lib/campaigns";
 import { PERSONA_LABEL } from "@/lib/display";
+import { checkImpact } from "./grounding";
 
 import { ToolInputError, validate, type Tool } from "./tool-types";
 import { saveMemoryTool, searchMemoryTool } from "./memory-tools";
@@ -204,6 +205,19 @@ const proposeCampaign: Tool = {
       throw new ToolInputError({
         segmentFilters: ["this filter matches 0 customers — widen it, or tell the marketer that no one matches"],
       });
+    }
+    // ...and a stored prediction must follow from the data it cites (same check the verifier runs)
+    if (data.expectedImpact) {
+      const learnings = await getCampaignLearnings();
+      const impact = checkImpact(
+        { finalText: "", toolTrace: [], proposedCampaign: { channel: data.channel, audienceSize: count, expectedImpact: data.expectedImpact } },
+        [{ name: "get_campaign_learnings", args: {}, ok: true, result: learnings }]
+      );
+      if (impact && !impact.ok) {
+        throw new ToolInputError({
+          expectedImpact: [`${impact.reason}. Recompute: conversions ≈ audience × the channel's convertedPct; revenue ≈ conversions × its avgOrderValue`],
+        });
+      }
     }
     // The calling user owns the campaign (passed in explicitly — tools never read cookies).
     // requestId makes this idempotent per run: if an earlier attempt timed out but still committed,

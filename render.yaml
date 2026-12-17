@@ -17,6 +17,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22" # pg-boss 12 requires Node >= 22.12
+      - key: NODE_ENV
+        value: production # makes a missing WEBHOOK_SIGNING_SECRET fail closed at boot
       # PORT is injected by Render automatically and read via process.env.PORT — do NOT set it.
       - key: CRM_RECEIPTS_URL
         sync: false # SET IN DASHBOARD after the CRM is live: https://<your-crm>.vercel.app/api/receipts

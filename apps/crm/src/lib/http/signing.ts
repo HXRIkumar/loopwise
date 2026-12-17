@@ -68,7 +68,7 @@ export function checkSignedRequest(req: Request, rawBody: string, secret = proce
     if (process.env.NODE_ENV === "production") {
       logger.error({ path }, "WEBHOOK_SIGNING_SECRET is not set in production: refusing service requests until it is");
       return Response.json(
-        { error: { code: "signing_not_configured", message: "service request signing is not configured" } },
+        { error: "service request signing is not configured", code: "signing_not_configured" },
         { status: 503 }
       );
     }
@@ -81,5 +81,5 @@ export function checkSignedRequest(req: Request, rawBody: string, secret = proce
   const result = verifySignature(secret, req.headers.get(SIGNATURE_HEADER), { method: req.method, path, body: rawBody });
   if (result.ok) return null;
   logger.warn({ path, reason: result.reason }, "rejected unsigned/invalid service request");
-  return Response.json({ error: { code: "invalid_signature", message: "invalid or missing request signature" } }, { status: 401 });
+  return Response.json({ error: "invalid or missing request signature", code: "invalid_signature" }, { status: 401 });
 }
