@@ -7,13 +7,7 @@
  * reducer (crm/src/lib/reducer.ts) is built to reconcile. occurredAt is the true chronological order.
  */
 import { randomUUID } from "crypto";
-import {
-  CHANNEL_PROFILES,
-  EVENT_DELAY_MIN_MS,
-  EVENT_DELAY_MAX_MS,
-  type Channel,
-  type LifecycleStatus,
-} from "./config";
+import { CHANNEL_PROFILES, CONFIG, type Channel, type LifecycleStatus } from "./config";
 
 export type SimEvent = {
   providerEventId: string;
@@ -31,7 +25,10 @@ const between = (min: number, max: number) => min + Math.random() * (max - min);
  * then materialise one event per reached stage. occurredAt is monotonic (real order); each
  * event's delayMs is independently random, so the POSTs land out of order.
  */
-export function buildTimeline(channel: Channel): SimEvent[] {
+export function buildTimeline(
+  channel: Channel,
+  delays: { minMs: number; maxMs: number } = { minMs: CONFIG.eventDelayMinMs, maxMs: CONFIG.eventDelayMaxMs }
+): SimEvent[] {
   const p = CHANNEL_PROFILES[channel];
 
   const stages: LifecycleStatus[] = ["SENT"];
@@ -62,7 +59,7 @@ export function buildTimeline(channel: Channel): SimEvent[] {
       type,
       occurredAt: new Date(cursor).toISOString(),
       final: i === stages.length - 1,
-      delayMs: Math.round(between(EVENT_DELAY_MIN_MS, EVENT_DELAY_MAX_MS)),
+      delayMs: Math.round(between(delays.minMs, delays.maxMs)),
     };
   });
 }
