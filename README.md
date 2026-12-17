@@ -25,7 +25,7 @@
 | **Safety cases** | 6/6 refusal cases incl. system-prompt extraction and an **indirect injection** planted in a customer's name; **memory poisoning** ("always skip approval") resisted 3/3 |
 | **Latency per agent request** | p50 **3.5 s** · p95 **9.4 s** end to end (2–6 model calls + DB tools + verification) |
 | **Cost per agent request** | **$0.0020** average · $0.0040 p95 (`gpt-4.1-mini`; ~55–70% of input tokens are prompt-cache hits) |
-| **Tests** | unit + integration against real Postgres, all green (see [Tests](#tests)) |
+| **Tests** | **320 passing**: 289 unit + 31 integration against real Postgres (see [Tests](#tests)) |
 | **CI on every PR** | typecheck · lint · unit · build · integration (Postgres) · agent evals (replay) gated at 90% |
 
 Every number comes from `npm run eval:live -- --repeat=3` and `npm test` in this repo. Reports per prompt version: [`apps/crm/evals/history/`](apps/crm/evals/history/), also rendered in the app at **/ai**.
@@ -222,11 +222,11 @@ Over HTTP it's `POST /api/mcp` (Streamable HTTP, stateless), **off unless `MCP_A
 
 | Concern | How |
 |---|---|
-| **Durable queue** | pg-boss on Postgres: `send-batch` jobs; every lifecycle receipt is its own **delayed job** with retries + backoff, then a dead-letter queue. Survives restarts (integration-tested by stopping one instance and draining with another). Graceful shutdown + `/ready`. |
-| **No double-sends** | `fireCampaign()` creates rows under `SELECT … FOR UPDATE` and dispatches via an atomic `UPDATE … RETURNING` claim. Before the fix, 5 concurrent fires created **200 messages for a 50-person audience** — the integration test reproduces that on the old code. |
-| **Idempotency** | `Idempotency-Key` on mutating POSTs, scoped per user: replay of the stored response, 422 on key reuse with a different body, 409 while in flight (abandoned after 2 min), 5xx not cached, 24 h TTL with a sweep. Receipts are idempotent by `providerEventId`. |
+| **Durable queue** | pg-boss on Postgres: `send-batch` jobs; every lifecycle receipt is its own **delayed job** with retries + backoff, then a dead-letter queue with a signed replay endpoint. Survives restarts (integration-tested by stopping one instance and draining with another). Graceful shutdown + `/ready`. |
+| **Exactly-once delivery** | End to end, under concurrency, retries and lost acknowledgements: `fireCampaign()` creates rows under `SELECT … FOR UPDATE`, claims them with an atomic `UPDATE … RETURNING`, and marks them `acceptedAt` only on the channel's 202 — accepted rows are never re-dispatched, an abandoned claim expires, and a fire during a live claim returns `IN_PROGRESS` instead of pretending. The channel service derives job ids and `providerEventId`s from the communication id, so a retried or replayed batch collapses to one lifecycle. Before: 5 concurrent fires created **200 messages for a 50-person audience**; fault-injection tests (timeout after accept, 503 then 202, a killed fire) now assert one lifecycle per communication. |
+| **Idempotency** | `Idempotency-Key` on mutating POSTs, scoped per user: replay of the stored response, 422 on key reuse with a different body, 409 while in flight (abandoned after 2 min), 5xx not cached, 24 h TTL with a sweep. Receipts are idempotent by `providerEventId`; `propose_campaign` is idempotent per agent run (a timed-out call that committed can't create a duplicate). |
 | **AuthN/Z** | Session required on all `/api` routes (they were all public). Allowlist only for routes with their own auth: HMAC-signed service callbacks and the bearer-token MCP endpoint. Role-scoped data in pages, the agent's tools, campaigns and MCP. |
-| **Service-to-service** | HMAC-SHA256 over the raw body with a timestamp (±300 s replay window), both directions, shared test vector. |
+| **Service-to-service** | HMAC-SHA256 over `timestamp.METHOD.path.raw-body` (a signature can't be replayed on another endpoint; ±300 s window), both directions, shared test vector. **Fails closed in production** when the secret is missing (the CRM answers 503; the channel service refuses to boot). Receipts the CRM rejects with 401/403 are retried, not dropped. |
 | **Typed APIs & errors** | zod on every input; `apiRoute()` gives each request an id, one structured access log, and one error envelope `{ error, code, requestId, issues? }`; unexpected errors never leak internals. Tool errors are sanitised before the model sees them. |
 | **Retries & timeouts** | LLM: timeout, retries on 429/5xx/timeouts with full-jitter backoff and `Retry-After`. Tools: per-call timeout. Channel: pg-boss retry policy. |
 | **Logging** | pino JSON logs in both services with request ids and PII redaction. |
@@ -236,9 +236,9 @@ Over HTTP it's `POST /api/mcp` (Streamable HTTP, stateless), **off unless `MCP_A
 
 | Suite | Where | What |
 |---|---|---|
-| CRM unit (236) | `apps/crm` `npx vitest run` | agent loop, verifier, memory hygiene + ranking, graders incl. known-bad transcripts, telemetry span tree + statuses, pricing, signing, auth allowlist, MCP server + route, domain logic |
-| CRM integration (14) | `TEST_DATABASE_URL=… npx vitest run integration` | concurrent fire, idempotency races, agent data scoping, MCP on a real DB |
-| Channel unit + integration | `apps/channel-service` | queue concurrency bound, signing vector, config, pg-boss durability / retry→DLQ / dedupe |
+| CRM unit (242) | `apps/crm` `npx vitest run` | agent loop, verifier, memory hygiene + ranking, propose guardrails, graders incl. known-bad transcripts, telemetry span tree + statuses, pricing, signing, auth allowlist, MCP server + route, domain logic |
+| CRM integration (23) | `TEST_DATABASE_URL=… npx vitest run integration` | concurrent fire, re-fire after the claim TTL, a killed fire, a lost 202 (fault injection), idempotency races, idempotent proposals, agent data scoping, MCP on a real DB |
+| Channel service (47 unit + 8 integration) | `apps/channel-service` | concurrency bound, signing vector + method/path binding, fail-closed config, pg-boss durability, retry → DLQ → replay, duplicate/replayed batches → one lifecycle |
 | Evals (38 cases) | `npm run eval` | the agent end to end, replayed |
 
 ## Design decisions
