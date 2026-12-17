@@ -20,8 +20,8 @@ const Body = z.object({
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() }))
     .max(40)
     .optional(),
-  // running summary of older turns, returned by the previous response (context compaction)
-  summary: z.string().max(4000).optional().nullable(),
+  // sealed conversation state from the previous response (summary + earlier tool evidence)
+  state: z.string().max(16_000).optional().nullable(),
 });
 
 async function handlePOST(req: Request) {
@@ -76,7 +76,8 @@ async function handlePOST(req: Request) {
           metrics: result.metrics ?? null,
           verification: result.verification ?? null,
           memories: result.memories ?? [],
-          summary: result.summary ?? null,
+          state: result.state ?? null,
+          foldedTurns: result.foldedTurns ?? 0,
         });
       } catch (e) {
         // runAgent already degrades gracefully; this only catches truly unexpected stream errors

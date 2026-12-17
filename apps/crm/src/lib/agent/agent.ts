@@ -4,11 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { errorKindOf, getProvider, type LLMErrorKind, type LLMProvider } from "@/lib/llm";
 import { logger } from "@/lib/logger";
 import { TOOLS, type ToolContext } from "./tools";
-import { runAgentLoop, emptyMetrics, type AgentResult, type RunMetrics } from "./loop";
+import { runAgentLoop, emptyMetrics, addUsage, type AgentResult, type RunMetrics } from "./loop";
 import { applyTraceEvent, type AgentEvent, type AgentTrace } from "./trace";
 import { withTrace } from "./trace-bus";
 import { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompts";
 import { buildAgentContext, type HistoryTurn } from "./context";
+import { EMPTY_STATE, mergeEvidence, openState, sealState } from "./conversation-state";
+import { toolEvidence } from "./grounding";
 import type { RecalledMemory } from "@/lib/memory/memory";
 
 export { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompts";
@@ -99,8 +101,10 @@ export type RunAgentResponse = AgentResult & {
   requestId: string;
   /** long-term memories recalled into this run's context */
   memories?: Pick<RecalledMemory, "kind" | "content" | "source">[];
-  /** running summary of older turns (the client sends it back next time) */
-  summary?: string | null;
+  /** sealed conversation state (summary + earlier evidence); the client sends it back next time */
+  state?: string | null;
+  /** how many of the history turns sent are now in the summary (the client stops sending them) */
+  foldedTurns?: number;
 };
 
 /**
@@ -112,7 +116,7 @@ export type RunAgentResponse = AgentResult & {
  * recording/replaying provider instead of the live one.
  */
 export async function runAgent(
-  input: { prompt: string; history?: HistoryTurn[]; summary?: string | null },
+  input: { prompt: string; history?: HistoryTurn[]; state?: string | null },
   opts?: { emit?: (e: AgentEvent) => void; ctx?: Partial<ToolContext>; provider?: LLMProvider }
 ): Promise<RunAgentResponse> {
   const ctx: ToolContext = {
@@ -124,8 +128,13 @@ export async function runAgent(
   const log = logger.child({ requestId: ctx.requestId, userId: ctx.userId });
   let providerName = "unknown";
   let memories: RecalledMemory[] = [];
-  let summary: string | null = input.summary ?? null;
   let trace: AgentTrace = [];
+  // a token that's tampered, malformed or someone else's opens to nothing: start the context fresh
+  const prior = openState(input.state, ctx.userId);
+  if (input.state && !prior) log.warn("conversation state rejected; starting fresh");
+  const state = prior ?? { ...EMPTY_STATE, userId: ctx.userId };
+  let summary = state.summary;
+  let foldedTurns = 0;
   const emit = (e: AgentEvent) => {
     trace = applyTraceEvent(trace, e);
     opts?.emit?.(e);
@@ -135,10 +144,13 @@ export async function runAgent(
     const result = await withTrace(emit, async () => {
       const provider = opts?.provider ?? getProvider();
       providerName = provider.name;
-      const context = await buildAgentContext({ prompt: input.prompt, history: input.history, summary: input.summary, ctx, provider });
+      const t0 = performance.now();
+      const context = await buildAgentContext({ prompt: input.prompt, history: input.history, state, ctx, provider });
+      const contextMs = Math.round(performance.now() - t0);
       memories = context.memories;
       summary = context.summary;
-      return runAgentLoop({
+      foldedTurns = context.foldedTurns;
+      const run = await runAgentLoop({
         provider,
         tools: TOOLS,
         system: context.system,
@@ -147,6 +159,12 @@ export async function runAgent(
         groundingContext: context.groundingContext,
         ctx,
       });
+      // what it took to build the context (recall, and a compaction call if one ran) is part of the run
+      if (run.metrics) {
+        run.metrics.latencyMs += contextMs;
+        if (context.compaction) addUsage(run.metrics, context.compaction);
+      }
+      return run;
     });
     const status: RunStatus = result.hitTurnLimit && !result.proposedCampaign ? "turn_limit" : "ok";
     const runId = await persistAgentRun(input.prompt, result, trace, status, ctx);
@@ -165,7 +183,8 @@ export async function runAgent(
       runId,
       requestId: ctx.requestId!,
       memories: memories.map((m) => ({ kind: m.kind, content: m.content, source: m.source })),
-      summary,
+      state: sealState({ v: 1, userId: ctx.userId, summary, evidence: mergeEvidence(state.evidence, toolEvidence(result.toolTrace)) }),
+      foldedTurns,
     };
   } catch (e) {
     const kind = errorKindOf(e);
@@ -180,8 +199,8 @@ export async function runAgent(
       metrics: emptyMetrics(),
     };
     const runId = await persistAgentRun(input.prompt, degraded, trace, "degraded", ctx);
-    // the raw provider error stays in the logs; the client gets a stable, non-leaky code
-    // the raw provider error stays in the logs; the client gets a stable, non-leaky code
-    return { ...degraded, error: `model_${kind}`, runId, requestId: ctx.requestId! };
+    // the raw provider error stays in the logs; the client gets a stable, non-leaky code. The
+    // conversation state is handed back unchanged, so a retry loses nothing.
+    return { ...degraded, error: `model_${kind}`, runId, requestId: ctx.requestId!, state: input.state ?? null, foldedTurns: 0 };
   }
 }

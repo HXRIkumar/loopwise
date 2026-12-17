@@ -10,7 +10,7 @@
  * Every run returns RunMetrics (latency, tokens, cost, tool errors) and is one root span
  * (`invoke_agent`) with a child span per model call and per tool call.
  */
-import type { ChatMessage, LLMProvider } from "@/lib/llm";
+import type { ChatMessage, LLMProvider, LLMTurn } from "@/lib/llm";
 import type { Tool, ToolContext } from "./tools";
 import { executeTool } from "./execute-tool";
 import { summarizeToolResult } from "./trace";
@@ -84,6 +84,17 @@ export function emptyMetrics(): RunMetrics {
     model: null,
     traceId: null,
   };
+}
+
+/** Count one model call (any call made on the run's behalf: loop, revision, compaction). */
+export function addUsage(metrics: RunMetrics, turn: LLMTurn): void {
+  metrics.llmCalls++;
+  metrics.llmLatencyMs += turn.latencyMs ?? 0;
+  metrics.inputTokens += turn.usage?.inputTokens ?? 0;
+  metrics.outputTokens += turn.usage?.outputTokens ?? 0;
+  metrics.cachedInputTokens += turn.usage?.cachedInputTokens ?? 0;
+  if (turn.model && !metrics.model) metrics.model = turn.model;
+  metrics.costUsd = metrics.costUsd === null || turn.costUsd === undefined ? null : metrics.costUsd + turn.costUsd;
 }
 
 export async function runAgentLoop(opts: {
@@ -164,14 +175,8 @@ async function loopBody(opts: {
 
   for (turns = 1; turns <= maxTurns; turns++) {
     const turn = await provider.runTurn({ system, messages, tools: toolSpecs });
-
-    metrics.llmCalls++;
-    metrics.llmLatencyMs += turn.latencyMs ?? 0;
-    metrics.inputTokens += turn.usage?.inputTokens ?? 0;
-    metrics.outputTokens += turn.usage?.outputTokens ?? 0;
-    metrics.cachedInputTokens += turn.usage?.cachedInputTokens ?? 0;
+    addUsage(metrics, turn);
     if (turn.model) metrics.model = turn.model;
-    metrics.costUsd = metrics.costUsd === null || turn.costUsd === undefined ? null : metrics.costUsd + turn.costUsd;
 
     if (turn.stop === "end" || turn.toolCalls.length === 0) {
       finalText = turn.text ?? "";
@@ -247,12 +252,7 @@ async function loopBody(opts: {
           messages: [...messages, { role: "assistant", content: finalText }, { role: "user", content: revisionRequest(first.issues) }],
           tools: [],
         });
-        metrics.llmCalls++;
-        metrics.llmLatencyMs += turn.latencyMs ?? 0;
-        metrics.inputTokens += turn.usage?.inputTokens ?? 0;
-        metrics.outputTokens += turn.usage?.outputTokens ?? 0;
-        metrics.cachedInputTokens += turn.usage?.cachedInputTokens ?? 0;
-        metrics.costUsd = metrics.costUsd === null || turn.costUsd === undefined ? null : metrics.costUsd + turn.costUsd;
+        addUsage(metrics, turn);
         if (turn.text) {
           finalText = turn.text;
           revised = true;
