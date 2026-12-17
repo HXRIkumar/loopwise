@@ -23,7 +23,8 @@
     "eval:view": "npx -y promptfoo@0.128.0 view",
     "mcp": "dotenv -e .env.local -e .env -- tsx src/mcp/stdio.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test:integration": ": \"${TEST_DATABASE_URL:?set TEST_DATABASE_URL to a disposable, migrated + seeded Postgres database}\" && vitest run integration"
+    "test:integration": ": \"${TEST_DATABASE_URL:?set TEST_DATABASE_URL to a disposable, migrated + seeded Postgres database}\" && vitest run integration",
+    "eval:promote": "tsx evals/promote.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
