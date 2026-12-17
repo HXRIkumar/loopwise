@@ -28,7 +28,7 @@ export function assertDisposable(url: string): void {
 }
 
 /** Point this process (Prisma, tools) at the eval DB. Must run before anything imports lib/prisma. */
-export function useEvalDatabase(): string {
+export function selectEvalDatabase(): string {
   const url = evalDatabaseUrl();
   assertDisposable(url);
   process.env.DATABASE_URL = url;
@@ -65,7 +65,7 @@ function ensureDatabase(url: string): void {
  * then layer the deterministic campaign history and the prompt-injection fixture.
  */
 export async function resetEvalDatabase(): Promise<void> {
-  const url = useEvalDatabase();
+  const url = selectEvalDatabase();
   const env = { ...process.env, DATABASE_URL: url, DIRECT_URL: url };
   ensureDatabase(url);
   execFileSync(prismaBin(), ["migrate", "deploy"], { cwd: CRM_ROOT, env, stdio: "pipe" });

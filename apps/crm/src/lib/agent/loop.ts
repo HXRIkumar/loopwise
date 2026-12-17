@@ -91,7 +91,7 @@ export async function runAgentLoop(opts: {
   ctx?: ToolContext;
   maxTurns?: number;
 }): Promise<AgentResult> {
-  const { provider, tools, system } = opts;
+  const { provider } = opts;
   const ctx: ToolContext = opts.ctx ?? { userId: null };
   const lastUser = [...opts.messages].reverse().find((m) => m.role === "user");
 
