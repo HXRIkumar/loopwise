@@ -180,7 +180,13 @@ export function ChatPanel({ initialPrompt }: { initialPrompt?: string }) {
       });
 
       if (!res.ok || !res.body) {
-        const msg = res.status === 401 ? "Your session expired — sign in again to keep working with Loop." : "I couldn't process that request.";
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        const msg =
+          res.status === 401
+            ? "Your session expired — sign in again to keep working with Loop."
+            : res.status === 429 && body?.error
+              ? body.error
+              : "I couldn't process that request.";
         patchLast((p) => ({ ...p, content: msg, error: true, streaming: false }));
         return;
       }
@@ -356,6 +362,7 @@ export function ChatPanel({ initialPrompt }: { initialPrompt?: string }) {
                 send(input);
               }
             }}
+            aria-label="Message Loop"
             placeholder="Ask Loop to find an opportunity, or tell it something to remember…"
             disabled={loading}
             className="max-h-40 min-h-[36px] flex-1 resize-none bg-transparent px-1 py-2 text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60"
