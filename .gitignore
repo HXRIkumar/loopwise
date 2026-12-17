@@ -49,3 +49,6 @@ next-env.d.ts
 PROJECT-DEEP-DIVE.md
 VIDEO-SCRIPT.md
 SUBMISSION-STRATEGY.md
+
+# ---- Parallel git worktrees (local only) ----
+.worktrees/
