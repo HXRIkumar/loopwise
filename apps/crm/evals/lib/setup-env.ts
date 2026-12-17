@@ -4,7 +4,7 @@
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { useEvalDatabase } from "../db";
+import { selectEvalDatabase } from "../db";
 
 const repoRoot = path.resolve(__dirname, "../../../..");
 // .env.local wins over .env (loadEnvFile never overrides variables that are already set)
@@ -18,4 +18,4 @@ process.env.LOG_LEVEL ??= "warn";
 process.env.LLM_TEMPERATURE ??= "0";
 process.env.LLM_SEED ??= "7";
 
-export const EVAL_DATABASE_URL = useEvalDatabase();
+export const EVAL_DATABASE_URL = selectEvalDatabase();
