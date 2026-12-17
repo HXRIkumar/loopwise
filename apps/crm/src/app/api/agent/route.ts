@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { runAgent } from "@/lib/agent/agent";
 import { getSession } from "@/lib/session";
 import type { AgentEvent } from "@/lib/agent/trace";
+import { apiRoute } from "@/lib/http/api";
 
 // Streams the Agent Activity Trace as Server-Sent Events: step + reasoning + retry events arrive
 // LIVE as the loop runs, then a terminal `final` event carries the reply + proposal card data.
@@ -20,7 +21,7 @@ const Body = z.object({
     .optional(),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return new Response(JSON.stringify({ error: "validation failed" }), {
@@ -75,3 +76,5 @@ export async function POST(req: Request) {
     },
   });
 }
+
+export const POST = apiRoute(handlePOST);

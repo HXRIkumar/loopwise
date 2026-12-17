@@ -103,6 +103,8 @@ model Customer {
 
   @@index([persona])
   @@index([preferredChannel])
+  @@index([lastOrderDate]) // recency filters (dormant / active within N days)
+  @@index([ltv]) // LTV filters + the top-by-LTV audience sample
   @@index([branch])
   @@index([ownerId])
 }
@@ -124,6 +126,7 @@ model Order {
   @@index([customerId])
   @@index([attributedCommunicationId])
   @@index([createdAt])
+  @@index([customerId, createdAt]) // a customer's order history, newest first
 }
 
 model Segment {
@@ -154,6 +157,7 @@ model Campaign {
 
   @@index([status])
   @@index([ownerId])
+  @@index([createdAt]) // campaign lists, newest first
 }
 
 model Communication {
@@ -164,6 +168,9 @@ model Communication {
   channel         Channel
   status          CommStatus @default(QUEUED) // derived by the reducer from events
   settledAt       DateTime? // set when the provider sends the lifecycle's final event
+  // Set when fire() atomically claims this row for dispatch, so concurrent or repeated fires hand
+  // each communication to the channel service exactly once (a stale claim can be re-claimed).
+  dispatchedAt    DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -175,6 +182,7 @@ model Communication {
   @@index([campaignId])
   @@index([customerId])
   @@index([status])
+  @@index([campaignId, status]) // funnel counts + "pending to dispatch" per campaign
 }
 
 // Append-only event log. Source of truth for idempotency (providerEventId UNIQUE) and
@@ -219,5 +227,20 @@ model AgentRun {
   traceId      String? // OpenTelemetry trace id → deep link into Langfuse / any OTLP backend
 
   @@index([campaignId])
+  @@index([createdAt])
+}
+
+// Stored responses for Idempotency-Key requests (lib/http/idempotency.ts). The composite primary
+// key is the lock: concurrent requests with the same key race on INSERT and exactly one runs.
+model IdempotencyKey {
+  scope        String // "<METHOD> <path>" the key was used on
+  key          String
+  requestHash  String // sha256 of method + scope + body: same key with a different body is rejected
+  status       Int? // null while the first request is still running
+  responseBody String?
+  createdAt    DateTime  @default(now())
+  completedAt  DateTime?
+
+  @@id([scope, key])
   @@index([createdAt])
 }

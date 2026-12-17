@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { SegmentFilterSchema, previewSegment } from "@/lib/segment";
+import { apiRoute } from "@/lib/http/api";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const parsed = SegmentFilterSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid filter", issues: parsed.error.flatten() }, { status: 400 });
@@ -11,3 +12,5 @@ export async function POST(req: Request) {
   const preview = await previewSegment(parsed.data);
   return NextResponse.json(preview);
 }
+
+export const POST = apiRoute(handlePOST);
