@@ -1,0 +1,144 @@
+{
+  "caseId": "discount-hunters-weekend",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v1",
+  "recordedAt": "2026-12-17T22:14:58.282Z",
+  "turns": [
+    {
+      "requestHash": "8a77209343e74b1d",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_emxYTg8nCJMiwA1QLY9lgApC",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1080,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 913,
+      "costUsd": 0.00045119999999999996
+    },
+    {
+      "requestHash": "6ba66e4983bd377e",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_rO1xvtr3yZHMwh9xETJN7xbC",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "DISCOUNT_HUNTER"
+              ]
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1417,
+          "outputTokens": 22,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1076,
+      "costUsd": 0.0006020000000000001
+    },
+    {
+      "requestHash": "95fddfd3ee6f74bc",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_vl3L5SUZplkv7YRkZbzoeTDK",
+            "name": "draft_message",
+            "args": {
+              "persona": "DISCOUNT_HUNTER",
+              "goal": "re-engage with a weekend offer",
+              "tone": "warm",
+              "offer": "Exclusive Weekend 20% Off"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1628,
+          "outputTokens": 42,
+          "cachedInputTokens": 1280
+        }
+      },
+      "latencyMs": 1285,
+      "costUsd": 0.00033440000000000005
+    },
+    {
+      "requestHash": "c8a53d5d29924b08",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_jFPO8PhVdYjDzIHPLZDfGCEO",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Weekend Re-engagement for Discount Hunters",
+              "goal": "Re-engage discount hunters with a weekend offer",
+              "channel": "WHATSAPP",
+              "offer": "Exclusive Weekend 20% Off",
+              "messageTemplate": "Hi {name}, we've been thinking of you — it's been a while since your last StyleArc order, and your wardrobe deserves a refresh. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "DISCOUNT_HUNTER"
+                ]
+              },
+              "expectedImpact": {
+                "expectedConversions": 6,
+                "expectedRevenue": 49800
+              },
+              "reasoning": {
+                "summary": "WhatsApp has the highest conversion rate at 14% with strong confidence, especially effective for dormant customers. Discount Hunters number 40 with an average LTV of ₹8,323, making them a valuable segment for re-engagement with a weekend discount offer.",
+                "dataPoints": [
+                  "WhatsApp conversion rate: 14% with ₹23,100 attributed revenue across 2 campaigns",
+                  "Discount Hunter segment size: 40 customers",
+                  "Average LTV of Discount Hunters: ₹8,323"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1732,
+          "outputTokens": 230,
+          "cachedInputTokens": 1536
+        }
+      },
+      "latencyMs": 2891,
+      "costUsd": 0.0006
+    },
+    {
+      "requestHash": "573f78300353cd59",
+      "response": {
+        "text": "I proposed a WhatsApp campaign targeting the 40 Discount Hunter customers with an exclusive weekend 20% off offer. WhatsApp has the best conversion rate at 14% with strong confidence, and Discount Hunters have a good average LTV of ₹8,323. This campaign is expected to convert about 6 customers and generate around ₹49,800 in revenue. It is now awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2195,
+          "outputTokens": 81,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1381,
+      "costUsd": 0.0010076
+    }
+  ]
+}

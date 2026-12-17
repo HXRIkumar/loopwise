@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Loopwise agent evals. Run from apps/crm with `npm run eval` (replay, free) or
+# `npm run eval:record` (live OpenAI, rewrites cassettes). See evals/README.md.
+description: Loopwise campaign agent — golden set (correctness, tool use, refusal, hallucination, robustness)
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://provider.ts
+    label: loopwise-agent
+
+tests: file://tests.ts
+
+evaluateOptions:
+  maxConcurrency: 4
+  cache: false
+
+sharing: false

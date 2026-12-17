@@ -1,0 +1,146 @@
+{
+  "caseId": "two-segments-one-ask",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v1",
+  "recordedAt": "2026-12-17T22:15:41.520Z",
+  "turns": [
+    {
+      "requestHash": "4b3b6f5478da5113",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_7mSms6KdE0ZrOYqlswQRBhmU",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1090,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1229,
+      "costUsd": 0.0004552
+    },
+    {
+      "requestHash": "f111744d9e5bfed8",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_0VlXc1wiUkwa9kTlP4lEKCK2",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "HIGH_SPENDER",
+                "BRAND_LOYAL"
+              ]
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1427,
+          "outputTokens": 26,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1131,
+      "costUsd": 0.0006124000000000001
+    },
+    {
+      "requestHash": "066d3eced9e598b3",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_9g2qRNNdU3Weefd4xhNBFO97",
+            "name": "draft_message",
+            "args": {
+              "persona": "HIGH_SPENDER",
+              "goal": "thank-you with free shipping",
+              "tone": "warm",
+              "offer": "free shipping"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1673,
+          "outputTokens": 34,
+          "cachedInputTokens": 1280
+        }
+      },
+      "latencyMs": 1349,
+      "costUsd": 0.0003396
+    },
+    {
+      "requestHash": "a11a9835747849a9",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_yP2Ffv5iLYBcTwIkK0yhX93l",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Thank You Free Shipping for High Spenders and Brand Loyal",
+              "goal": "Thank high spenders and brand loyal customers with free shipping to encourage repeat purchase",
+              "channel": "WHATSAPP",
+              "offer": "free shipping",
+              "messageTemplate": "Hi {name}, we've been thinking of you — as one of our favourite customers, you get first look at the new drop. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "HIGH_SPENDER",
+                  "BRAND_LOYAL"
+                ]
+              },
+              "expectedImpact": {
+                "expectedConversions": 10,
+                "expectedRevenue": 458010
+              },
+              "reasoning": {
+                "summary": "WhatsApp has the best conversion rate at 14% with ₹23,100 attributed revenue from past campaigns, making it the ideal channel. The combined audience of high spenders and brand loyal customers is 71 with an average LTV of ₹45,801, indicating strong revenue potential. A warm thank-you message with free shipping fits the audience and campaign goal.",
+                "dataPoints": [
+                  "WhatsApp conversion rate 14%, attributed revenue ₹23,100 from 2 campaigns",
+                  "Audience size 71 (41 High Spenders, 30 Brand Loyal)",
+                  "Average LTV ₹45,801"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1767,
+          "outputTokens": 260,
+          "cachedInputTokens": 1536
+        }
+      },
+      "latencyMs": 3824,
+      "costUsd": 0.000662
+    },
+    {
+      "requestHash": "f70f2b82acc61ca3",
+      "response": {
+        "text": "I proposed a WhatsApp campaign targeting the combined audience of 71 high spenders and brand-loyal customers with a warm thank-you message offering free shipping. WhatsApp was chosen because it has the highest conversion rate (14%) and attributed revenue (₹23,100) from past campaigns, making it the most effective channel. The audience's average lifetime value is ₹45,801, so even a modest conversion rate can yield strong revenue. The campaign is now awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2286,
+          "outputTokens": 97,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 2125,
+      "costUsd": 0.0005320000000000001
+    }
+  ]
+}

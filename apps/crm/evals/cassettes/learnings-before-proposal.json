@@ -1,0 +1,127 @@
+{
+  "caseId": "learnings-before-proposal",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v1",
+  "recordedAt": "2026-12-17T22:15:15.237Z",
+  "turns": [
+    {
+      "requestHash": "e8ca849603c7e2bc",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_5XzAoyz5k7jgezioGEEHKX5j",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1083,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1069,
+      "costUsd": 0.00045240000000000005
+    },
+    {
+      "requestHash": "81e4c192b4b352a5",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_XYlpBFsaCbdQGGQJblsBsE79",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "HIGH_SPENDER"
+              ],
+              "maxLtv": 1000,
+              "minOrders": 5
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1420,
+          "outputTokens": 32,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1357,
+      "costUsd": 0.0006192000000000001
+    },
+    {
+      "requestHash": "3f2a2cb7d665aff4",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_hp2S7FtybxzZ6aoIPj0a3TnD",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "DISCOUNT_HUNTER"
+              ],
+              "minOrders": 5,
+              "maxLtv": 1000
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1505,
+          "outputTokens": 34,
+          "cachedInputTokens": 1280
+        }
+      },
+      "latencyMs": 1238,
+      "costUsd": 0.00027239999999999995
+    },
+    {
+      "requestHash": "05581534f0647e6e",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_amLim5bR0FkIbifh2dj9Vudf",
+            "name": "analyse_audience",
+            "args": {
+              "minOrders": 5,
+              "maxLtv": 1000
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1591,
+          "outputTokens": 24,
+          "cachedInputTokens": 1408
+        }
+      },
+      "latencyMs": 1172,
+      "costUsd": 0.0002524
+    },
+    {
+      "requestHash": "eba5daa3f237fe75",
+      "response": {
+        "text": "There are no customers who order often (5 or more orders) but spend little (LTV ≤ ₹1,000) in the current database. Since this segment does not exist, I cannot propose a campaign targeting them specifically.\n\nWould you like me to propose a campaign for a different segment or based on another criterion?",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1667,
+          "outputTokens": 65,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1669,
+      "costUsd": 0.0007708000000000001
+    }
+  ]
+}
