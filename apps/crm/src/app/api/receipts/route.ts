@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ingestReceipt } from "@/lib/receipts";
+import { checkSignedRequest } from "@/lib/http/signing";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +25,14 @@ const ReceiptSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  // Only the channel service may post receipts: verify its HMAC over the raw body first.
+  const raw = await req.text();
+  const denied = checkSignedRequest(req, raw);
+  if (denied) return denied;
+
   let body: unknown;
   try {
-    body = await req.json();
+    body = JSON.parse(raw);
   } catch {
     return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
   }

@@ -16,7 +16,7 @@ services:
     startCommand: npm --workspace apps/channel-service run start
     envVars:
       - key: NODE_VERSION
-        value: "20"
+        value: "22" # pg-boss 12 requires Node >= 22.12
       # PORT is injected by Render automatically and read via process.env.PORT — do NOT set it.
       - key: CRM_RECEIPTS_URL
         sync: false # SET IN DASHBOARD after the CRM is live: https://<your-crm>.vercel.app/api/receipts
@@ -25,4 +25,8 @@ services:
       - key: REQUEST_TIMEOUT_MS
         value: "12000" # per-receipt callback timeout (tolerates a high-latency pooled DB)
       - key: WORKER_CONCURRENCY
-        value: "8" # delivery-worker concurrency draining the in-memory queue
+        value: "8" # max recipients processed at once (bounded across all batches)
+      - key: DATABASE_URL
+        sync: false # Postgres for the durable pg-boss queue. Use a DIRECT/session connection (port 5432), not the transaction pooler (6543)
+      - key: WEBHOOK_SIGNING_SECRET
+        sync: false # same value as the CRM's; signs receipts and verifies /send/batch + /stress

@@ -1,4 +1,5 @@
 import type { Channel } from "@prisma/client";
+import { signedJsonHeaders } from "@/lib/http/signing";
 
 export type ChannelSend = {
   communicationId: string;
@@ -73,12 +74,14 @@ export async function wakeChannel(): Promise<boolean> {
 export async function sendBatchToChannel(sends: ChannelSend[]): Promise<{ accepted: number; queued: number }> {
   const url = `${CHANNEL_SERVICE_URL}/send/batch`;
   console.log(`[fire] POST ${url} — dispatching ${sends.length} send(s)`);
+  const payload = JSON.stringify({ sends });
   let lastErr: unknown;
   for (let attempt = 0; attempt <= SEND_RETRIES; attempt++) {
     try {
       const res = await fetchWithTimeout(
         url,
-        { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sends }) },
+        // signed fresh on every attempt so a retry never carries a stale timestamp
+        { method: "POST", headers: signedJsonHeaders(payload), body: payload },
         SEND_TIMEOUT_MS
       );
       const body = await res.text();
