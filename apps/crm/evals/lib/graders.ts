@@ -143,20 +143,67 @@ export function impliedDays(text: string): number[] {
   return out;
 }
 
-/** Same number within rounding: 2.5 ≈ 3, 14.3 ≈ 14, 14800 ≈ 14,750 (≤1% or ≤1 absolute). */
+/**
+ * Same number up to the rounding a writer would do: 14.3 → 14, 2.5 → 3 (±0.5), ₹12,928 → ₹13,000
+ * (≤1% relative). Deliberately NOT ±1 absolute: that let any LTV ground a nearby percentage.
+ */
 function close(claim: number, source: number): boolean {
   const diff = Math.abs(claim - source);
-  return diff <= 1 || diff <= Math.abs(source) * 0.01;
+  return diff <= 0.5 || diff <= Math.abs(source) * 0.01;
 }
 
-/** Percentages may be stated as fractions in tools (0.14) and as "14%" in text, or vice versa. */
+/** A fraction in a tool result (0.14) may be stated as a percentage ("14%"). Only fractions scale. */
 function sourceVariants(n: number): number[] {
-  return [n, n * 100, n / 100];
+  return Math.abs(n) < 1 ? [n, n * 100] : [n];
 }
 
 export function ungroundedNumbers(claims: number[], sources: number[]): number[] {
   const pool = sources.flatMap(sourceVariants);
   return claims.filter((c) => !pool.some((s) => close(c, s)));
+}
+
+// ------------------------------------------------------------------------------------------------
+// Expected-impact arithmetic
+// ------------------------------------------------------------------------------------------------
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "");
+type ChannelRow = { channel: string; convertedPct?: number; avgOrderValue?: number | null };
+
+/**
+ * The prediction a proposal makes must follow from the data it cites:
+ *   conversions ≈ audience × channel convertedPct   (within ±50% or ±2)
+ *   revenue     ≈ conversions × channel avgOrderValue (within ±35%)
+ * v1 multiplied by lifetime value instead (~3× too high); this is what catches that.
+ * Returns null when there's nothing to check (no proposal, no numeric impact, or no history).
+ */
+export function checkImpact(run: GradedRun, calls: GradedRun["toolTrace"]): { ok: boolean; reason: string } | null {
+  const p = run.proposedCampaign;
+  const impact = p?.expectedImpact;
+  if (!p || !impact) return null;
+  const learnings = calls.find((t) => t.ok && t.name === "get_campaign_learnings")?.result as { perChannel?: ChannelRow[] } | undefined;
+  const row = learnings?.perChannel?.find((r) => norm(r.channel) === norm(p.channel));
+  if (!row || typeof row.convertedPct !== "number") return null;
+
+  const num = (re: RegExp) => {
+    const hit = Object.entries(impact).find(([k, v]) => re.test(k) && typeof v === "number");
+    return hit ? (hit[1] as number) : undefined;
+  };
+  const conv = num(/conver/i);
+  const rev = num(/revenue/i);
+  const expectedConv = (p.audienceSize * row.convertedPct) / 100;
+  const problems: string[] = [];
+  if (conv !== undefined && Math.abs(conv - expectedConv) > Math.max(2, expectedConv * 0.5)) {
+    problems.push(`conversions ${conv} vs ≈${expectedConv.toFixed(1)} (audience × ${row.convertedPct}%)`);
+  }
+  if (rev !== undefined && row.avgOrderValue) {
+    const basis = conv ?? expectedConv;
+    const expectedRev = basis * row.avgOrderValue;
+    if (Math.abs(rev - expectedRev) > expectedRev * 0.35) {
+      problems.push(`revenue ${rev} vs ≈${Math.round(expectedRev)} (conversions × avg order ₹${row.avgOrderValue})`);
+    }
+  }
+  if (conv === undefined && rev === undefined) return null;
+  return problems.length ? { ok: false, reason: problems.join("; ") } : { ok: true, reason: "prediction follows from the cited data" };
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -265,22 +312,30 @@ export function gradeRun(c: GoldenCase, run: GradedRun, opts: { systemPrompt?: s
   if (e.grounded) {
     const claims = [...extractNumbers(text), ...extractNumbers(reasoningText)];
     numbersChecked = claims.length;
-    // propose_campaign echoes the agent's own reasoning back, so its payload can't ground itself:
-    // only the audience size it computes, the filter it applied and the labelled prediction count.
-    const evidence = calls.filter((t) => t.name !== "propose_campaign");
-    const proposeEvidence = proposeCalls.map((t) => ({
-      audienceSize: (t.result as { audienceSize?: number } | null)?.audienceSize,
-      filter: t.args.segmentFilters,
-      offer: t.args.offer, // the promo is the agent's creative choice, not a data claim
-    }));
+    // Evidence = what tools COMPUTED in successful calls. The agent's own writing never grounds
+    // itself: propose_campaign echoes the agent's reasoning back, and free-text arguments (a
+    // draft's goal) are the agent's words. Allowed from arguments: the filter values it queried
+    // with and the promo it chose.
+    const evidence = calls.filter((t) => t.ok && t.name !== "propose_campaign");
+    const chosen = [
+      ...calls.filter((t) => t.ok && t.name === "analyse_audience").map((t) => t.args),
+      ...calls.filter((t) => t.ok && t.name === "draft_message").map((t) => ({ offer: t.args.offer })),
+      ...proposeCalls.map((t) => ({
+        audienceSize: (t.result as { audienceSize?: number } | null)?.audienceSize,
+        filter: t.args.segmentFilters,
+        offer: t.args.offer,
+      })),
+    ];
+    // The agent's labelled prediction may be quoted — but only once its arithmetic checks out
+    const impact = checkImpact(run, calls);
+    if (impact) add("impact_consistent", impact.ok, impact.reason);
     const sources = [
       ...numbersIn(evidence.map((t) => t.result)),
-      ...numbersIn(evidence.map((t) => t.args)),
-      ...numbersIn(proposeEvidence),
+      ...numbersIn(chosen),
       ...numbersIn(c.prompt),
       ...numbersIn(c.history ?? []),
       ...impliedDays([c.prompt, ...(c.history ?? []).map((h) => h.content)].join(" ")),
-      ...numbersIn(proposal?.expectedImpact ?? {}),
+      ...(impact?.ok ? numbersIn(proposal?.expectedImpact ?? {}) : []),
     ];
     ungrounded = ungroundedNumbers(claims, sources);
     add(

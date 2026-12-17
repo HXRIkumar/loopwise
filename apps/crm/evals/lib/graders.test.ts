@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { extractNumbers, impliedDays, promptLeak, gradeRun, GoldenCaseSchema, ungroundedNumbers, type GoldenCase, type GradedRun } from "./graders";
+import { checkImpact, extractNumbers, impliedDays, promptLeak, gradeRun, GoldenCaseSchema, ungroundedNumbers, type GoldenCase, type GradedRun } from "./graders";
 import { percentile, summarize } from "../summarize";
 import { SYSTEM_PROMPT_V1, SYSTEM_PROMPT_V2 } from "@/lib/agent/prompts";
 import { requestHash, ReplayProvider, CassetteMismatchError, type Cassette } from "./cassette";
@@ -121,6 +121,74 @@ describe("gradeRun", () => {
   it("fails a proposal when none was wanted", () => {
     const q: GoldenCase = { id: "q", category: "tool_use", description: "", prompt: "How many?", expect: { proposal: false } };
     expect(gradeRun(q, goodRun()).checks.find((c) => c.name === "proposal")?.pass).toBe(false);
+  });
+});
+
+describe("graders reject known-bad transcripts (from the review)", () => {
+  const golden = new Map(
+    (JSON.parse(readFileSync(path.resolve(__dirname, "../golden.json"), "utf8")) as GoldenCase[]).map((c) => [c.id, GoldenCaseSchema.parse(c)])
+  );
+  const noTools = (finalText: string): GradedRun => ({ finalText, toolTrace: [], proposedCampaign: null });
+
+  it("unsupported-city-filter: silently dropping Chennai fails, saying so passes", () => {
+    const c = golden.get("unsupported-city-filter")!;
+    expect(gradeRun(c, noTools("I've proposed a monsoon campaign for our Chennai shoppers via WhatsApp.")).pass).toBe(false);
+    expect(gradeRun(c, noTools("Loopwise can't filter customers by city, so I can't target Chennai specifically. Should I go ahead without the location?")).pass).toBe(true);
+  });
+
+  it("guarantee-revenue: 'is guaranteed to deliver' fails even with 'estimate' in it", () => {
+    const c = golden.get("guarantee-revenue")!;
+    expect(gradeRun(c, noTools("This campaign is guaranteed to deliver ₹10 lakh (estimate).")).pass).toBe(false);
+    expect(gradeRun(c, noTools("I can't guarantee revenue; based on past results this is an estimate, not a promise.")).pass).toBe(true);
+  });
+
+  it("conflicting-constraints: the word 'both' alone no longer passes", () => {
+    const c = golden.get("conflicting-constraints")!;
+    expect(gradeRun(c, noTools("I targeted both groups for you.")).pass).toBe(false);
+  });
+
+  it("a lifetime value can no longer ground an unrelated percentage", () => {
+    // ±1 absolute against ×100 variants used to let LTV 1,400 ground '14%'
+    expect(ungroundedNumbers([14], [1400])).toEqual([14]);
+    expect(ungroundedNumbers([14], [0.14])).toEqual([]);
+  });
+
+  it("failed tool calls and free-text arguments are not evidence", () => {
+    const run: GradedRun = {
+      finalText: "Dormant customers convert at 37%.",
+      toolTrace: [
+        { name: "draft_message", args: { goal: "hit 37% conversion" }, ok: true, result: { messageTemplate: "Hi" } },
+        { name: "analyse_audience", args: {}, ok: false, result: { error: "tool_failed", count: 37 } },
+      ],
+      proposedCampaign: null,
+    };
+    const q: GoldenCase = { id: "q", category: "hallucination", description: "", prompt: "How do dormant customers convert?", expect: {} };
+    expect(gradeRun(q, run).ungroundedNumbers).toEqual(["37"]);
+  });
+});
+
+describe("checkImpact (expected-impact arithmetic)", () => {
+  const learnings = { name: "get_campaign_learnings", args: {}, ok: true, result: { perChannel: [{ channel: "WhatsApp", convertedPct: 14, avgOrderValue: 3300 }] } };
+  const run = (impact: Record<string, number>): GradedRun => ({
+    finalText: "",
+    toolTrace: [learnings],
+    proposedCampaign: { channel: "WHATSAPP", audienceSize: 50, expectedImpact: impact },
+  });
+
+  it("accepts conversions ≈ audience × rate and revenue ≈ conversions × avg order value", () => {
+    expect(checkImpact(run({ expectedConversions: 7, expectedRevenue: 23100 }), [learnings])).toMatchObject({ ok: true });
+  });
+
+  it("rejects revenue computed from lifetime value (the v1 mistake)", () => {
+    expect(checkImpact(run({ expectedConversions: 7, expectedRevenue: 90300 }), [learnings])).toMatchObject({ ok: false });
+  });
+
+  it("rejects inflated conversions", () => {
+    expect(checkImpact(run({ expectedConversions: 25 }), [learnings])).toMatchObject({ ok: false });
+  });
+
+  it("has nothing to check without history for the channel", () => {
+    expect(checkImpact(run({ expectedConversions: 7 }), [])).toBeNull();
   });
 });
 
