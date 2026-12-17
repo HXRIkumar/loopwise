@@ -6,6 +6,7 @@ import { EVAL_HISTORY, LATEST_EVAL, loadMemoryStats, loadProdStats } from "@/lib
 import { getSession } from "@/lib/session";
 import { getDataScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
+import { providerCircuit } from "@/lib/llm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "AI Ops · Loopwise" };
@@ -55,6 +56,7 @@ export default async function AiOpsPage() {
   // admins see the whole team's runs; everyone else sees their own
   const { stats, series, recent } = await loadProdStats(14, scope.isAdmin ? undefined : (session?.userId ?? null));
   const memory = await loadMemoryStats();
+  const circuit = providerCircuit();
   const latest = LATEST_EVAL;
   const consistent = [...EVAL_HISTORY].reverse().find((r) => r.consistency);
   const trend = EVAL_HISTORY.filter((r) => !r.consistency).map((r) => ({
@@ -66,6 +68,17 @@ export default async function AiOpsPage() {
   return (
     <div className="space-y-6 p-4 md:p-6">
       <PageHeader title="AI Ops" description="How the agent performs: offline evals on a golden set, and every real run in production." />
+
+      {circuit?.open && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+          <Activity className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            <span className="font-medium">Model calls paused ({circuit.kind?.replace("_", " ")})</span> until{" "}
+            {new Date(circuit.until!).toLocaleTimeString()}. The circuit breaker is failing requests fast instead of retrying ones that
+            can&apos;t succeed; the agent tells marketers why, and everything else keeps working.
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi

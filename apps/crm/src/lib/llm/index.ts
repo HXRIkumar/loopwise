@@ -3,12 +3,17 @@ import { GeminiProvider } from "./gemini";
 import { AnthropicProvider } from "./anthropic";
 import { OpenAIProvider } from "./openai";
 import { withTelemetry } from "./telemetry";
+import { withCircuitBreaker, type BreakerProvider, type CircuitState } from "./circuit";
 
 export type { LLMProvider, ChatMessage, ToolCall, ToolSpec, LLMTurn, TokenUsage, RunTurnInput } from "./types";
 export { costUsd, priceFor } from "./pricing";
 export { withTelemetry } from "./telemetry";
+export { LLMError, errorKindOf, type LLMErrorKind } from "./errors";
+export { withCircuitBreaker, type CircuitState } from "./circuit";
 
-let cached: LLMProvider | null = null;
+// One provider + breaker per PROCESS, not per module copy: Next.js bundles each route separately,
+// and a circuit opened by /api/agent must also stop /api/assistant (and be visible on /ai).
+const g = globalThis as unknown as { __loopwiseLLM?: { provider: LLMProvider; breaker: BreakerProvider } };
 
 /** Build the raw (untraced) adapter for LLM_PROVIDER. Exposed for evals that wrap it themselves. */
 export function createProvider(provider = (process.env.LLM_PROVIDER ?? "openai").toLowerCase()): LLMProvider {
@@ -40,8 +45,9 @@ export function createProvider(provider = (process.env.LLM_PROVIDER ?? "openai")
 }
 
 /**
- * The app-wide provider: the adapter for LLM_PROVIDER (default openai), wrapped in the telemetry
- * decorator so every model call is traced with latency, tokens and cost. The agent loop only sees
+ * The app-wide provider: the adapter for LLM_PROVIDER (default openai), behind a circuit breaker
+ * (fail fast when the account is out of quota) and the telemetry decorator (every call traced with
+ * latency, tokens and cost). The agent loop only sees
  * the neutral interface, so swapping providers is a one-env-var change.
  *
  * - openai    → real OpenAI API. The live provider (gpt-4.1-mini).
@@ -50,6 +56,15 @@ export function createProvider(provider = (process.env.LLM_PROVIDER ?? "openai")
  * - anthropic → typed stub that throws.
  */
 export function getProvider(): LLMProvider {
-  if (!cached) cached = withTelemetry(createProvider());
-  return cached;
+  if (!g.__loopwiseLLM) {
+    // telemetry outside the breaker, so fast-failed calls still show up as (error) spans
+    const breaker = withCircuitBreaker(createProvider());
+    g.__loopwiseLLM = { breaker, provider: withTelemetry(breaker) };
+  }
+  return g.__loopwiseLLM.provider;
+}
+
+/** The live provider's circuit state (null before the first model call has built it). */
+export function providerCircuit(): CircuitState | null {
+  return g.__loopwiseLLM?.breaker.circuit() ?? null;
 }
