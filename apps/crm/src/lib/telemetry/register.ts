@@ -15,15 +15,7 @@ import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from "@opentelemetry/semantic
 import { LangfuseSpanProcessor } from "@langfuse/otel";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { logger } from "@/lib/logger";
-
-const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-const PHONE = /(?:\+?\d[\d\s-]{8,}\d)/g;
-
-/** Redact emails and phone numbers from anything sent to Langfuse (only matters when content capture is on). */
-export function maskPII(data: unknown): unknown {
-  if (typeof data === "string") return data.replace(EMAIL, "[email]").replace(PHONE, "[phone]");
-  return data;
-}
+import { maskPII } from "./tracing";
 
 let registered: string[] | null = null;
 
@@ -33,7 +25,7 @@ export function registerTelemetry(): string[] {
   const sinks: string[] = [];
 
   if (process.env.LANGFUSE_PUBLIC_KEY && process.env.LANGFUSE_SECRET_KEY) {
-    processors.push(new LangfuseSpanProcessor({ mask: ({ data }) => maskPII(data) }));
+    processors.push(new LangfuseSpanProcessor({ mask: ({ data }) => (typeof data === "string" ? maskPII(data) : data) }));
     sinks.push("langfuse");
   }
   if (process.env.OTEL_EXPORTER_OTLP_ENDPOINT || process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT) {

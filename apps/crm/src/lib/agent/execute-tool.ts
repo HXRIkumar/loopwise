@@ -8,9 +8,8 @@
  *   - anything else    → a generic "internal error, don't guess" message. The real error (which can
  *                        contain SQL, hostnames or stack frames) goes to the logs and the span only.
  */
-import { SpanStatusCode } from "@opentelemetry/api";
 import { logger } from "@/lib/logger";
-import { captureContent, cleanAttrs, inSpan, toAttr } from "@/lib/telemetry/tracing";
+import { captureContent, cleanAttrs, inSpan, markSpanError, toAttr } from "@/lib/telemetry/tracing";
 import { ToolInputError, type Tool, type ToolContext } from "./tools";
 
 export const TOOL_TIMEOUT_MS = Number(process.env.TOOL_TIMEOUT_MS ?? 15_000);
@@ -60,7 +59,7 @@ export async function executeTool(
     const elapsed = () => Math.round(performance.now() - startedAt);
     const fail = (errorKind: ToolErrorKind, result: unknown, detail: string): ToolExecution => {
       span.setAttributes({ "loopwise.tool.error_kind": errorKind });
-      span.setStatus({ code: SpanStatusCode.ERROR, message: detail.slice(0, 500) });
+      markSpanError(span, detail);
       return { ok: false, result, ms: elapsed(), errorKind };
     };
 

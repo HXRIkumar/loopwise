@@ -1,6 +1,7 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createMcpServer } from "@/mcp/server";
+import { resolveMcpContext } from "@/mcp/context";
 import { apiRoute } from "@/lib/http/api";
 
 // Remote MCP endpoint (Streamable HTTP, stateless): every POST gets a fresh server + transport, so it
@@ -32,7 +33,8 @@ async function handlePOST(req: Request) {
     return json(401, { error: "unauthorized" }, { "www-authenticate": 'Bearer realm="loopwise-mcp"' });
   }
 
-  const ctx = { userId: process.env.MCP_USER_ID || null, requestId: req.headers.get("x-request-id") ?? randomUUID() };
+  // MCP_USER_ID's role scopes the data, exactly as a session does in the app
+  const ctx = await resolveMcpContext(req.headers.get("x-request-id") ?? randomUUID());
   const server = createMcpServer({ ctx });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless
