@@ -34,10 +34,16 @@ function releaseSlot(): void {
   waiters.shift()?.();
 }
 
-/** 4xx (except 408/429) won't change on retry — don't waste attempts. */
+/**
+ * Most 4xx won't change on retry — don't waste attempts. The exceptions: 408/429 (load), and 401/403,
+ * which mean the CRM rejected our signature — a secret rotated on one side first, or clock skew.
+ * That is an operator fix away, not a bad receipt, so back off and retry; if it outlasts the retries,
+ * the receipt waits in the dead-letter queue for POST /dead-letter/replay.
+ */
 export function isRetryable(status: number): boolean {
   if (status >= 500) return true;
   if (status === 408 || status === 429) return true;
+  if (status === 401 || status === 403) return true;
   return false;
 }
 
@@ -47,7 +53,7 @@ export type AttemptResult =
   | { outcome: "ok" }
   | { outcome: "retryable" | "permanent"; error: string; status?: number };
 
-/** One POST to the CRM, classified: ok, retryable (5xx/408/429/network/timeout) or permanent (other 4xx). */
+/** One POST to the CRM, classified: ok, retryable (5xx/401/403/408/429/network/timeout) or permanent (other 4xx). */
 export async function attemptReceipt(
   target: ReceiptTarget,
   communicationId: string,
@@ -66,7 +72,7 @@ export async function attemptReceipt(
   try {
     const res = await fetch(target.crmReceiptsUrl, {
       method: "POST",
-      headers: jsonHeaders(body, target.webhookSigningSecret),
+      headers: jsonHeaders(target.crmReceiptsUrl, body, target.webhookSigningSecret),
       body,
       signal: controller.signal,
     });

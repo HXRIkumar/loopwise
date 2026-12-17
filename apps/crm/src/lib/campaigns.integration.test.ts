@@ -13,11 +13,16 @@ const TEST_DB = process.env.TEST_DATABASE_URL;
 
 const sent: string[] = [];
 let failNextDispatch = false;
+let hangNextDispatch = false; // the process "dies" mid-dispatch: the call never returns, nothing is released
 vi.mock("@/lib/channel", () => ({
   wakeChannel: async () => true,
   sendBatchToChannel: async (sends: { communicationId: string }[]) => {
     // yield so concurrent fires genuinely interleave
     await new Promise((r) => setTimeout(r, 20));
+    if (hangNextDispatch) {
+      hangNextDispatch = false;
+      return new Promise<never>(() => {});
+    }
     if (failNextDispatch) {
       failNextDispatch = false;
       throw new Error("channel down");
@@ -54,7 +59,14 @@ describe.skipIf(!TEST_DB)("fireCampaign + idempotency on a real database", () =>
   beforeEach(() => {
     sent.length = 0;
     failNextDispatch = false;
+    hangNextDispatch = false;
   });
+
+  /** Age every claim on the campaign past DISPATCH_CLAIM_TTL_MS, as if that much time had passed. */
+  const ageClaims = (campaignId: string) =>
+    prisma.$executeRaw`UPDATE "Communication" SET "dispatchedAt" = now() - interval '11 minutes'
+      WHERE "campaignId" = ${campaignId} AND "dispatchedAt" IS NOT NULL`;
+  const statusOf = async (id: string) => (await prisma.campaign.findUniqueOrThrow({ where: { id } })).status;
 
   async function approvedCampaign() {
     const c = await campaigns.createCampaign({
@@ -79,9 +91,64 @@ describe.skipIf(!TEST_DB)("fireCampaign + idempotency on a real database", () =>
     expect(comms).toBe(audience); // rows created once, not 5×
     expect(sent).toHaveLength(audience); // each handed to the channel once
     expect(new Set(sent).size).toBe(audience);
-    expect(results.every((r) => r.ok)).toBe(true);
+    // the fire that won dispatched everything; the others either found it mid-dispatch (IN_PROGRESS)
+    // or found every row already accepted (ok, fired 0) — none claims a send it didn't make
+    for (const r of results) expect(r.ok || r.code === "IN_PROGRESS").toBe(true);
     expect(results.reduce((n, r) => n + (r.ok ? r.fired : 0), 0)).toBe(audience);
-    expect((await prisma.campaign.findUniqueOrThrow({ where: { id: c.id } })).status).toBe("SENDING");
+    expect(await statusOf(c.id)).toBe("SENDING");
+  });
+
+  it("(a) a re-fire after the claim TTL does NOT resend rows the channel service already accepted", async () => {
+    const c = await approvedCampaign();
+    const first = await campaigns.fireCampaign(c.id);
+    expect(first.ok).toBe(true);
+    const comms = await prisma.communication.count({ where: { campaignId: c.id } });
+    expect(sent).toHaveLength(comms);
+    expect(await prisma.communication.count({ where: { campaignId: c.id, acceptedAt: null } })).toBe(0);
+
+    // 10+ minutes later, no receipt has arrived yet (rows still QUEUED) and someone fires again
+    await ageClaims(c.id);
+    expect(await campaigns.fireCampaign(c.id)).toEqual({ ok: true, fired: 0 });
+    expect(sent).toHaveLength(comms); // nothing went out twice
+    expect(await statusOf(c.id)).toBe("SENDING");
+  });
+
+  it("(b) a fire DURING a live claim returns IN_PROGRESS without touching the status; after the TTL a later fire sends the killed fire's rows once", async () => {
+    const c = await approvedCampaign();
+    hangNextDispatch = true;
+    void campaigns.fireCampaign(c.id); // claims every row, then "dies" inside the channel call
+    await vi.waitFor(async () => {
+      expect(await prisma.communication.count({ where: { campaignId: c.id, acceptedAt: null, NOT: { dispatchedAt: null } } })).toBeGreaterThan(0);
+    });
+    const comms = await prisma.communication.count({ where: { campaignId: c.id } });
+
+    // while that claim is live: no false success, no status flip (the UI keeps showing Fire)
+    expect(await campaigns.fireCampaign(c.id)).toEqual({ ok: false, code: "IN_PROGRESS" });
+    expect(await statusOf(c.id)).toBe("APPROVED");
+    expect(sent).toHaveLength(0);
+
+    // the claim was never accepted, so once it expires a later fire picks the rows up — exactly once
+    await ageClaims(c.id);
+    expect(await campaigns.fireCampaign(c.id)).toEqual({ ok: true, fired: comms });
+    expect(sent).toHaveLength(comms);
+    expect(new Set(sent).size).toBe(comms);
+    expect(await statusOf(c.id)).toBe("SENDING");
+    expect(await campaigns.fireCampaign(c.id)).toEqual({ ok: true, fired: 0 });
+    expect(sent).toHaveLength(comms);
+  });
+
+  it("(b') a SENDING campaign holding stale, never-accepted claims is resumed by a fire", async () => {
+    const c = await approvedCampaign();
+    expect((await campaigns.fireCampaign(c.id)).ok).toBe(true);
+    const comms = await prisma.communication.findMany({ where: { campaignId: c.id }, select: { id: true } });
+    // a resume fire died mid-dispatch on part of the audience: those rows are claimed but not accepted
+    const orphaned = comms.slice(0, 2).map((r) => r.id);
+    await prisma.$executeRaw`UPDATE "Communication" SET "acceptedAt" = NULL, "dispatchedAt" = now() - interval '11 minutes'
+      WHERE id = ANY(${orphaned})`;
+    sent.length = 0;
+
+    expect(await campaigns.fireCampaign(c.id)).toEqual({ ok: true, fired: 2 });
+    expect(sent.sort()).toEqual([...orphaned].sort());
   });
 
   it("a failed dispatch releases its claim, stays re-fireable, and the retry sends the same rows once", async () => {

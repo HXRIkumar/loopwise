@@ -48,12 +48,12 @@ const between = (min: number, max: number) => min + Math.random() * (max - min);
 /**
  * Take ONE recipient up to its lifecycle plan: model a small accept latency and build its timeline.
  * Exactly one timeline per recipient, so the number of Communication/CommunicationEvent rows is
- * identical to before. Shared by both drivers — they differ only in how each event is scheduled.
+ * identical to before. Shared by both drivers — they differ only in how each event is scheduled (and
+ * each driver counts metrics.eventsScheduled once the lifecycle is actually scheduled).
  */
 export async function prepareRecipient(job: SendJob, delays?: { minMs: number; maxMs: number }): Promise<SimEvent[]> {
   await sleep(between(5, 25)); // simulated channel-accept latency
-  const timeline = buildTimeline(job.channel, delays);
-  metrics.eventsScheduled += timeline.length;
+  const timeline = buildTimeline(job.communicationId, job.channel, delays);
 
   log.info("message sent → lifecycle scheduled", {
     communicationId: job.communicationId,
@@ -69,6 +69,7 @@ export async function prepareRecipient(job: SendJob, delays?: { minMs: number; m
  */
 export async function processRecipient(job: SendJob): Promise<void> {
   const timeline = await prepareRecipient(job);
+  metrics.eventsScheduled += timeline.length;
   for (const ev of timeline) {
     setTimeout(() => {
       void deliverReceipt(job.communicationId, job.channel, ev);
@@ -152,11 +153,17 @@ export class DeliveryWorker {
 /** What the HTTP layer needs from a queue backend — `memory` (DeliveryWorker) or `pg` (pg-boss). */
 export interface QueueDriver {
   readonly kind: "memory" | "pg";
-  /** Accept batches (one queue job each). Resolves once they are queued — durably, for pg. */
+  /**
+   * Accept batches (one queue job each). Resolves once they are queued — durably, for pg. Idempotent
+   * per communication: a communicationId that already has a lifecycle (a retried or replayed send)
+   * gets no second one.
+   */
   enqueue(batches: BatchJob[]): Promise<void>;
   /** Recipients/batches accepted but not yet started, plus per-queue sizes where the backend has them. */
   stats(): Promise<QueueStats>;
   deadLetters(): Promise<{ count: number; items: DeadLetter[] }>;
+  /** Put every dead-lettered receipt back on the delivery path (e.g. after fixing a secret mismatch). */
+  replayDeadLetters(): Promise<{ replayed: number }>;
   /** Readiness: backend reachable and workers running. */
   ready(): Promise<boolean>;
   /** Graceful stop: in-flight work finishes first. */
@@ -170,18 +177,33 @@ export type QueueStats = {
   queues?: Record<string, { queued: number; active: number }>;
 };
 
+/** How many accepted communicationIds the memory driver remembers for dedupe (oldest forgotten first). */
+const MEMORY_DEDUPE_LIMIT = 100_000;
+
 /** The original in-process queue: fast and dependency-free, but a restart loses queued work and timers. */
 export class MemoryQueueDriver implements QueueDriver {
   readonly kind = "memory" as const;
   private queue = new Queue<BatchJob>();
   private worker: DeliveryWorker;
+  // communicationIds already given a lifecycle (insertion-ordered, so the oldest is evicted first).
+  // Per process, like everything else in this driver.
+  private seen = new Set<string>();
 
-  constructor(concurrency: number) {
-    this.worker = new DeliveryWorker(this.queue, concurrency);
+  constructor(concurrency: number, run?: (job: SendJob) => Promise<void>) {
+    this.worker = new DeliveryWorker(this.queue, concurrency, run);
   }
 
   async enqueue(batches: BatchJob[]): Promise<void> {
-    for (const batch of batches) this.queue.enqueue(batch);
+    for (const batch of batches) {
+      const sends = batch.sends.filter((s) => {
+        if (this.seen.has(s.communicationId)) return false;
+        this.seen.add(s.communicationId);
+        if (this.seen.size > MEMORY_DEDUPE_LIMIT) this.seen.delete(this.seen.values().next().value!);
+        return true;
+      });
+      metrics.duplicateSendsSkipped += batch.sends.length - sends.length;
+      if (sends.length > 0) this.queue.enqueue({ ...batch, sends });
+    }
     this.worker.notify();
   }
 
@@ -191,6 +213,13 @@ export class MemoryQueueDriver implements QueueDriver {
 
   async deadLetters() {
     return { count: deadLetter.length, items: deadLetter };
+  }
+
+  async replayDeadLetters() {
+    const items = deadLetter.splice(0);
+    // same path as a first delivery: retried with backoff, dead-lettered again if it still fails
+    for (const d of items) void deliverReceipt(d.communicationId, d.channel, d.event);
+    return { replayed: items.length };
   }
 
   async ready() {
