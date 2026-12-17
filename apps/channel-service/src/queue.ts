@@ -1,6 +1,6 @@
-import { buildTimeline } from "./simulator";
+import { buildTimeline, type SimEvent } from "./simulator";
 import { deliverReceipt } from "./receipts-client";
-import { metrics } from "./state";
+import { metrics, deadLetter, type DeadLetter } from "./state";
 import { log } from "./logger";
 import type { Channel } from "./config";
 
@@ -46,28 +46,56 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 
 /**
- * Process ONE recipient: model a small accept latency, build its lifecycle timeline, and schedule
- * each event as an independent timer that POSTs a receipt back to the CRM. Extracted verbatim from
- * the worker's old per-job body so a batch can REUSE it per recipient — `buildTimeline` (simulator.ts)
- * and `deliverReceipt` (receipts-client.ts) are called unchanged. Exactly one timeline per recipient,
- * so the number of Communication/CommunicationEvent rows is identical to before.
+ * Take ONE recipient up to its lifecycle plan: model a small accept latency and build its timeline.
+ * Exactly one timeline per recipient, so the number of Communication/CommunicationEvent rows is
+ * identical to before. Shared by both drivers — they differ only in how each event is scheduled.
  */
-export async function processRecipient(job: SendJob): Promise<void> {
+export async function prepareRecipient(job: SendJob, delays?: { minMs: number; maxMs: number }): Promise<SimEvent[]> {
   await sleep(between(5, 25)); // simulated channel-accept latency
-  const timeline = buildTimeline(job.channel);
+  const timeline = buildTimeline(job.channel, delays);
   metrics.eventsScheduled += timeline.length;
-
-  for (const ev of timeline) {
-    setTimeout(() => {
-      void deliverReceipt(job.communicationId, job.channel, ev);
-    }, ev.delayMs);
-  }
 
   log.info("message sent → lifecycle scheduled", {
     communicationId: job.communicationId,
     channel: job.channel,
     events: timeline.map((e) => e.type).join(">"),
   });
+  return timeline;
+}
+
+/**
+ * In-memory driver's per-recipient task: each event becomes an independent timer that POSTs a
+ * receipt back to the CRM (lost on restart — the reason the pg driver exists).
+ */
+export async function processRecipient(job: SendJob): Promise<void> {
+  const timeline = await prepareRecipient(job);
+  for (const ev of timeline) {
+    setTimeout(() => {
+      void deliverReceipt(job.communicationId, job.channel, ev);
+    }, ev.delayMs);
+  }
+}
+
+/**
+ * Process-wide bound on in-flight tasks for the pg driver: every send-batch handler runs its
+ * recipients through ONE limiter, so peak recipient concurrency stays <= the limit however many
+ * batches pg-boss hands this process at once (the guarantee DeliveryWorker gives in memory). A
+ * finishing task hands its slot straight to the next waiter, so a newcomer can never squeeze past.
+ */
+export function createLimiter(concurrency: number) {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  return async function limit<T>(task: () => Promise<T>): Promise<T> {
+    if (active < concurrency) active++;
+    else await new Promise<void>((resolve) => waiting.push(resolve));
+    try {
+      return await task();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else active--;
+    }
+  };
 }
 
 /**
@@ -118,5 +146,59 @@ export class DeliveryWorker {
         this.pump();
       });
     }
+  }
+}
+
+/** What the HTTP layer needs from a queue backend — `memory` (DeliveryWorker) or `pg` (pg-boss). */
+export interface QueueDriver {
+  readonly kind: "memory" | "pg";
+  /** Accept batches (one queue job each). Resolves once they are queued — durably, for pg. */
+  enqueue(batches: BatchJob[]): Promise<void>;
+  /** Recipients/batches accepted but not yet started, plus per-queue sizes where the backend has them. */
+  stats(): Promise<QueueStats>;
+  deadLetters(): Promise<{ count: number; items: DeadLetter[] }>;
+  /** Readiness: backend reachable and workers running. */
+  ready(): Promise<boolean>;
+  /** Graceful stop: in-flight work finishes first. */
+  stop(): Promise<void>;
+}
+
+export type QueueStats = {
+  queued: number; // recipients accepted, not yet started
+  queuedBatches: number;
+  deadLetterSize: number;
+  queues?: Record<string, { queued: number; active: number }>;
+};
+
+/** The original in-process queue: fast and dependency-free, but a restart loses queued work and timers. */
+export class MemoryQueueDriver implements QueueDriver {
+  readonly kind = "memory" as const;
+  private queue = new Queue<BatchJob>();
+  private worker: DeliveryWorker;
+
+  constructor(concurrency: number) {
+    this.worker = new DeliveryWorker(this.queue, concurrency);
+  }
+
+  async enqueue(batches: BatchJob[]): Promise<void> {
+    for (const batch of batches) this.queue.enqueue(batch);
+    this.worker.notify();
+  }
+
+  async stats(): Promise<QueueStats> {
+    return { queued: this.worker.pendingRecipients(), queuedBatches: this.queue.size, deadLetterSize: deadLetter.length };
+  }
+
+  async deadLetters() {
+    return { count: deadLetter.length, items: deadLetter };
+  }
+
+  async ready() {
+    return true;
+  }
+
+  async stop() {
+    const dropped = this.worker.pendingRecipients();
+    if (dropped > 0) log.warn("memory queue stopped with work still queued — it is lost", { recipients: dropped });
   }
 }

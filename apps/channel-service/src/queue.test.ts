@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Queue, DeliveryWorker, type BatchJob, type SendJob } from "./queue";
+import { Queue, DeliveryWorker, createLimiter, type BatchJob, type SendJob } from "./queue";
 
 // Yield one macrotask — long enough for a recipient to "hold" its slot so concurrency is observable.
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -122,5 +122,41 @@ describe("DeliveryWorker invariants: count parity + no batchId leak", () => {
       // a SendJob is exactly these four fields — nothing else (no batch context) flows downstream
       expect(Object.keys(job).sort()).toEqual(["channel", "communicationId", "message", "recipient"]);
     }
+  });
+});
+
+/**
+ * The pg driver runs every send-batch handler's recipients through ONE shared limiter, so the same
+ * gate must hold when several batches are in hand at once: peak in-flight <= limit, each task once.
+ */
+describe("createLimiter: shared recipient bound for concurrent batches (pg driver)", () => {
+  it("keeps peak concurrency <= limit across concurrent callers and runs every task exactly once", async () => {
+    const LIMIT = 8;
+    const limit = createLimiter(LIMIT);
+    let live = 0;
+    let peak = 0;
+    const seen: string[] = [];
+    const task = (id: string) => async () => {
+      live++;
+      peak = Math.max(peak, live);
+      await tick();
+      seen.push(id);
+      live--;
+      return id;
+    };
+    // 5 "batches" of 40 recipients each, all handed in at once
+    const batches = chunk(makeSends(200), 40);
+    const results = await Promise.all(batches.map((b) => Promise.all(b.map((s) => limit(task(s.communicationId))))));
+
+    expect(peak).toBeLessThanOrEqual(LIMIT);
+    expect(peak).toBe(LIMIT); // and it actually uses the headroom
+    expect(results.flat()).toEqual(makeSends(200).map((s) => s.communicationId));
+    expect(new Set(seen).size).toBe(200);
+  });
+
+  it("releases the slot when a task throws", async () => {
+    const limit = createLimiter(1);
+    await expect(limit(async () => { throw new Error("boom"); })).rejects.toThrow("boom");
+    await expect(limit(async () => "ok")).resolves.toBe("ok");
   });
 });
