@@ -5,7 +5,7 @@
  * DATABASE_URL is set, else in-memory), serves the HTTP surface from app.ts, and shuts down
  * gracefully on SIGTERM/SIGINT: refuse new work, let in-flight jobs finish, then close the server.
  */
-import "dotenv/config";
+import "./env"; // .env.local before .env, like the CRM
 import type { Server } from "http";
 import { CONFIG } from "./config";
 import { createApp } from "./app";
