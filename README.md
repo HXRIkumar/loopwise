@@ -30,6 +30,14 @@
 
 Every number comes from `npm run eval:live -- --repeat=3` and `npm test` in this repo. Reports per prompt version: [`apps/crm/evals/history/`](apps/crm/evals/history/), also rendered in the app at **/ai**.
 
+## See it
+
+| The agent at work | AI Ops |
+|---|---|
+| ![Loop proposing a campaign: live trace with memory recall and verification, a proposal card with re-derived estimates, and a footer with latency, tokens and cost](docs/screenshots/agent-proposal.jpg) | ![AI Ops: eval quality across prompt versions, per-category results, guardrails, and production latency and cost](docs/screenshots/ai-ops.png) |
+| **Dashboard** — real delivery activity and the campaign loop | **Campaign** — lifecycle and a delivery timeline built from 911 channel events |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Campaign detail](docs/screenshots/campaign.png) |
+
 ## The problem
 
 Marketers at a D2C brand spend their day on four questions: **who** to talk to, **what** to say, **which channel**, and **did it actually make money?** Most tools answer one or two and leave the loop open, so the next campaign is as much of a guess as the last.
