@@ -9,7 +9,7 @@
  */
 import { z } from "zod";
 import type { ToolSpec } from "@/lib/llm";
-import { SegmentFilterSchema, previewSegment, describeFilter } from "@/lib/segment";
+import { SegmentFilterSchema, applyOwnerScope, previewSegment, describeFilter } from "@/lib/segment";
 import { getInsights } from "@/lib/analytics";
 import { getCampaignLearnings } from "@/lib/learnings-data";
 import { createCampaign } from "@/lib/campaigns";
@@ -18,6 +18,8 @@ import { PERSONA_LABEL } from "@/lib/display";
 /** Who is calling a tool. `userId` owns anything the tool creates (null = unowned/admin-visible). */
 export type ToolContext = {
   userId: string | null;
+  /** Data scope: when set (an EMPLOYEE), audience tools only see customers this user owns. */
+  restrictToOwnerId?: string | null;
   /** Correlates tool logs with the request / agent run that triggered them. */
   requestId?: string;
 };
@@ -75,8 +77,8 @@ const analyseAudience: Tool = {
       },
     },
   },
-  run: async (args) => {
-    const filter = validate(SegmentFilterSchema, args);
+  run: async (args, ctx) => {
+    const filter = applyOwnerScope(validate(SegmentFilterSchema, args), ctx.restrictToOwnerId);
     const p = await previewSegment(filter);
     return {
       description: describeFilter(filter),
@@ -223,7 +225,8 @@ const proposeCampaign: Tool = {
     },
   },
   run: async (args, ctx) => {
-    const data = validate(ProposeSchema, args);
+    const parsed = validate(ProposeSchema, args);
+    const data = { ...parsed, segmentFilters: applyOwnerScope(parsed.segmentFilters, ctx.restrictToOwnerId) };
     // Guardrail in code, not just in the prompt: an empty campaign is never a valid proposal.
     const { count } = await previewSegment(data.segmentFilters);
     if (count === 0) {
