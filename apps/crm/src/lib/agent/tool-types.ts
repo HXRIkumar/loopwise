@@ -14,6 +14,8 @@ export type ToolContext = {
   requestId?: string;
   /** Brand-wide ("team") memory is governance: only admins may write it. */
   canWriteTeamMemory?: boolean;
+  /** The marketer's message this run answers (set by the loop; absent for direct MCP calls). */
+  userText?: string;
 };
 
 export type Tool = {

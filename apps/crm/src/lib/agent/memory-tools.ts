@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { recallMemories, rejectMemory, sanitizeMemory, saveMemory, MAX_MEMORY_CHARS } from "@/lib/memory/memory";
 import { ToolInputError, validate, type Tool } from "./tool-types";
+import { extractNumbers, impliedDays, numbersIn, ungroundedNumbers } from "./grounding";
 
 const SaveSchema = z.object({
   content: z.string().min(3).max(MAX_MEMORY_CHARS),
@@ -39,13 +40,25 @@ export const saveMemoryTool: Tool = {
   },
   run: async (args, ctx) => {
     const data = validate(SaveSchema, args);
+    // an anonymous caller (e.g. MCP without MCP_USER_ID) would otherwise write brand-wide memory
+    if (!ctx.userId) throw new ToolInputError({ content: ["memory needs a signed-in marketer; nothing was saved"] });
     const content = sanitizeMemory(data.content);
     const rejected = rejectMemory(content);
     if (rejected) throw new ToolInputError({ content: [REJECTION_MESSAGE[rejected]] });
+    // a memory grounds numbers in every later conversation, so its numbers must be the marketer's
+    // own, not the model's (skipped when there's no marketer message, as for MCP calls)
+    if (ctx.userText !== undefined) {
+      const invented = ungroundedNumbers(extractNumbers(content), [...numbersIn(ctx.userText), ...impliedDays(ctx.userText)]);
+      if (invented.length) {
+        throw new ToolInputError({ content: [`only save what the marketer said: ${invented.join(", ")} isn't in their message`] });
+      }
+    }
     // team-wide memory needs an admin; anyone else's "team" note is kept for them only
-    const team = data.scope === "team" && (ctx.canWriteTeamMemory || !ctx.userId);
+    const team = data.scope === "team" && ctx.canWriteTeamMemory;
     const owner = team ? null : ctx.userId;
-    const { id, deduped } = await saveMemory({ content, kind: data.kind, ownerUserId: owner, source: "marketer" });
+    const saved = await saveMemory({ content, kind: data.kind, ownerUserId: owner, source: "marketer" });
+    if (!saved.ok) throw new ToolInputError({ content: [REJECTION_MESSAGE[saved.rejected]] });
+    const { id, deduped } = saved;
     return {
       saved: true,
       id,

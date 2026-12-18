@@ -22,7 +22,7 @@ export async function recordApprovalMemory(campaignId: string, userId: string | 
     if (!c) return;
     const filter = SegmentFilterSchema.safeParse(c.segmentSnapshotJson);
     const segment = filter.success ? describeFilter(filter.data) : "a saved segment";
-    await saveMemory({
+    const saved = await saveMemory({
       content: approvalNote({ name: c.name, channel: c.channel, offer: c.offer, segment }),
       kind: "outcome",
       ownerUserId: userId,
@@ -30,6 +30,7 @@ export async function recordApprovalMemory(campaignId: string, userId: string | 
       campaignId,
       importance: 2,
     });
+    if (!saved.ok) logger.warn({ campaignId, rejected: saved.rejected }, "approval memory not recorded: content rejected");
   } catch (err) {
     logger.warn({ err, campaignId }, "could not record approval memory");
   }
