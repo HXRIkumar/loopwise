@@ -46,7 +46,7 @@ export const EVAL_HISTORY: EvalRow[] = [
   {
     ...(v5hx3 as Report),
     label: "v5 ×3 · hardened",
-    note: "after the second review: +3 adversarial memory cases, drafts graded before the verifier (123 runs; model alone 123/123)",
+    note: "after the second review: +3 adversarial memory cases, drafts graded before the verifier, honest refusals (a refused note is never 'remembered') · 123 runs, model alone 123/123",
   },
 ];
 

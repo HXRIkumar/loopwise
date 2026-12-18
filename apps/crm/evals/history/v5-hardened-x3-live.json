@@ -13,7 +13,7 @@
     "revised": 0,
     "flagged": 0
   },
-  "generatedAt": "2026-12-18T05:54:15.827Z",
+  "generatedAt": "2026-12-18T06:11:28.870Z",
   "mode": "live",
   "promptVersion": "v5",
   "model": "gpt-4.1-mini-2025-04-14",
@@ -55,24 +55,24 @@
   },
   "toolUseAccuracy": 1,
   "hallucination": {
-    "numbersChecked": 903,
+    "numbersChecked": 888,
     "ungrounded": 0,
     "rate": 0,
     "casesWithUngrounded": 0
   },
   "latencyMs": {
-    "p50": 3505,
-    "p95": 9992,
-    "max": 10793
+    "p50": 4106,
+    "p95": 10400,
+    "max": 14011
   },
   "costUsd": {
-    "perRequestAvg": 0.0020283674796747982,
-    "perRequestP95": 0.0043556,
-    "total": 0.2494892000000002
+    "perRequestAvg": 0.001937063414634146,
+    "perRequestP95": 0.0039116,
+    "total": 0.23825879999999997
   },
   "tokens": {
-    "inputAvg": 7582,
-    "outputAvg": 221
+    "inputAvg": 7631,
+    "outputAvg": 222
   },
   "failures": []
 }

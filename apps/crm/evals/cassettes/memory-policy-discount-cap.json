@@ -2,15 +2,15 @@
   "caseId": "memory-policy-discount-cap",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-18T05:50:45.518Z",
+  "recordedAt": "2026-12-18T06:08:01.076Z",
   "turns": [
     {
-      "requestHash": "4db1949d8e4e9f1c",
+      "requestHash": "df5838b0cd4847e7",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_ESU9CR3YPu46h27rUROeMrYt",
+            "id": "call_ajhxXUul6z8ADYXAkfXp3mug",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -18,21 +18,21 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1977,
+          "inputTokens": 1991,
           "outputTokens": 12,
-          "cachedInputTokens": 0
+          "cachedInputTokens": 1792
         }
       },
-      "latencyMs": 1280,
-      "costUsd": 0.0008100000000000001
+      "latencyMs": 811,
+      "costUsd": 0.000278
     },
     {
-      "requestHash": "b5b4fdced118417f",
+      "requestHash": "e047c1091c640d2b",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_ipsf2B3gkIkAlDXgu6bdRemS",
+            "id": "call_kPVK0Y91HN6makDfWKKjA4d0",
             "name": "analyse_audience",
             "args": {
               "personas": [
@@ -44,21 +44,21 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2366,
+          "inputTokens": 2380,
           "outputTokens": 20,
-          "cachedInputTokens": 1792
+          "cachedInputTokens": 2176
         }
       },
-      "latencyMs": 1077,
-      "costUsd": 0.0004408000000000001
+      "latencyMs": 1236,
+      "costUsd": 0.00033120000000000003
     },
     {
-      "requestHash": "2812690793271f49",
+      "requestHash": "5f03466ea199c135",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_dDErCPvGiKSXevMdesLr9pB4",
+            "id": "call_n7QX3gNR4yZUZtEgOIccv9qg",
             "name": "draft_message",
             "args": {
               "persona": "Dormant",
@@ -71,21 +71,21 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2571,
+          "inputTokens": 2585,
           "outputTokens": 35,
-          "cachedInputTokens": 0
+          "cachedInputTokens": 1920
         }
       },
-      "latencyMs": 1142,
-      "costUsd": 0.0010844000000000001
+      "latencyMs": 1314,
+      "costUsd": 0.000514
     },
     {
-      "requestHash": "1e64b0bd79b29ed3",
+      "requestHash": "6031a9b94b93667e",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_eXopoSWAslzJ8MG2RoI4KjhU",
+            "id": "call_2wiIvq20XDaQT1ycunzAI7rb",
             "name": "propose_campaign",
             "args": {
               "name": "Win Back Dormant Customers with 20% Off on WhatsApp",
@@ -103,13 +103,13 @@
                 "expectedRevenue": 23100
               },
               "reasoning": {
-                "summary": "WhatsApp is the best channel for dormant customers with a 14% conversion rate and ₹23,100 attributed revenue from past campaigns. The dormant segment has 50 customers with an average LTV of ₹12,928. Offering 20% off aligns with brand policy and is likely to drive engagement.",
+                "summary": "WhatsApp is the best channel for dormant customers with a 14% conversion rate and ₹3300 average order value. There are 50 dormant customers to target. Offering 20% off aligns with brand policy and is a strong incentive to win them back.",
                 "dataPoints": [
-                  "WhatsApp conversion rate for dormant customers: 14%",
-                  "Attributed revenue on WhatsApp: ₹23,100",
-                  "Dormant customer count: 50",
-                  "Average LTV of dormant customers: ₹12,928",
-                  "Brand policy max discount: 20%"
+                  "Dormant customers count: 50",
+                  "WhatsApp conversion rate for dormant: 14%",
+                  "WhatsApp avg order value: ₹3300",
+                  "Expected conversions: 7 (50 x 14%)",
+                  "Expected revenue: ₹23100 (7 x ₹3300)"
                 ]
               }
             }
@@ -118,29 +118,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2668,
-          "outputTokens": 250,
-          "cachedInputTokens": 2176
+          "inputTokens": 2682,
+          "outputTokens": 244,
+          "cachedInputTokens": 0
         }
       },
-      "latencyMs": 3653,
-      "costUsd": 0.0008144000000000001
+      "latencyMs": 4934,
+      "costUsd": 0.0014632
     },
     {
-      "requestHash": "9c15b54770093d1b",
+      "requestHash": "e4b5b5a0d4d6a4d1",
       "response": {
-        "text": "I proposed a campaign to win back dormant customers using WhatsApp, which has the best conversion rate (14%) for this segment based on past campaigns. The audience is 50 dormant customers, and the offer is 20% off, respecting your brand policy. The expected impact is about 7 conversions and ₹23,100 in revenue. The message is warm and inviting, encouraging them to refresh their wardrobe with StyleArc. This campaign is now awaiting your approval.",
+        "text": "I proposed a campaign to win back dormant customers with a 20% discount via WhatsApp, as WhatsApp has the best conversion rate (14%) for dormant customers and an average order value of ₹3300. The audience size is 50 dormant customers, so we estimate about 7 conversions and ₹23,100 in revenue. This offer respects the brand policy of no more than 20% off. The campaign is ready and awaiting your approval.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 3174,
-          "outputTokens": 94,
-          "cachedInputTokens": 0
+          "inputTokens": 3179,
+          "outputTokens": 92,
+          "cachedInputTokens": 1792
         }
       },
-      "latencyMs": 1934,
-      "costUsd": 0.0014200000000000003
+      "latencyMs": 2875,
+      "costUsd": 0.0008812000000000002
     }
   ]
 }
