@@ -12,3 +12,4 @@ Short records of the decisions that shape Loopwise, in the order they were made.
 | [0006](0006-exactly-once-dispatch.md) | Exactly-once dispatch with a lock, a claim and an acceptance mark | accepted |
 | [0007](0007-guardrails-in-code.md) | Guardrails live in tools and APIs, not only in the prompt | accepted |
 | [0008](0008-provider-failures-and-circuit-breaker.md) | Typed provider failures and a circuit breaker | accepted |
+| [0009](0009-sealed-conversation-state.md) | Conversation state the client carries but can't write | accepted |
