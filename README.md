@@ -277,7 +277,7 @@ Full records with alternatives and consequences: [`docs/adr/`](docs/adr/README.m
 3. **Online evals.** Sample production runs into a Langfuse dataset, score them with the same graders nightly, alert on drift in tool-error rate, p95 and cost.
 4. **Red-team in CI.** `promptfoo redteam` for OWASP LLM Top-10 probes on a nightly schedule.
 5. **Semantic memory** (pgvector), editing a memory in place, and provenance links to the conversation that created each one.
-6. **Cheaper turns.** Trim tool-result payloads (the audience sample is the largest) and route the final narration turn to a smaller model.
+6. **Cheaper turns, aimed by measurement.** Tool results are small (100–300 tokens each). Every model call carries ~1k tokens of instructions plus ~1.4k of tool definitions, which make up most of the ~7.6k input tokens per request; prompt caching already serves 43–55% of input at a discount. The next lever is a smaller tool set per intent (a question doesn't need `propose_campaign` or `draft_message`) and dropping the superseded `get_past_performance` from the agent's registry, each judged by a `--repeat=3` live run.
 7. **MCP auth**: per-user OAuth instead of one bearer token.
 
 <details>
