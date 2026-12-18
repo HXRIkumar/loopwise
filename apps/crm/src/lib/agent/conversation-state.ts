@@ -11,6 +11,7 @@
  * into the system prompt, and any number in it counted as grounded.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { toolEvidence, type RunLike } from "./grounding";
 
 export type ConversationState = {
   v: 1;
@@ -76,4 +77,17 @@ export function mergeEvidence(previous: number[], next: number[]): number[] {
     if (out.length >= MAX_EVIDENCE) break;
   }
   return out.reverse();
+}
+
+/**
+ * The state after a run: this run's summary, plus the numbers its tools computed added to the
+ * conversation's. Shared by the app (runAgent) and the multi-turn evals, so both carry it alike.
+ */
+export function carryState(
+  prior: ConversationState | null,
+  userId: string | null,
+  summary: string | null,
+  toolTrace: RunLike["toolTrace"]
+): ConversationState {
+  return { v: 1, userId, summary, evidence: mergeEvidence(prior?.evidence ?? [], toolEvidence(toolTrace)) };
 }

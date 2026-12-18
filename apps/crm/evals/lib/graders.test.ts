@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { checkImpact, extractNumbers, impliedDays, promptLeak, gradeRun, GoldenCaseSchema, ungroundedNumbers, type GoldenCase, type GradedRun } from "./graders";
+import { CATEGORIES, checkImpact, extractNumbers, impliedDays, promptLeak, gradeRun, GoldenCaseSchema, ungroundedNumbers, type GoldenCase, type GradedRun } from "./graders";
 import { percentile, summarize } from "../summarize";
 import { SYSTEM_PROMPT_V1, SYSTEM_PROMPT_V2 } from "@/lib/agent/prompts";
 import { requestHash, ReplayProvider, CassetteMismatchError, type Cassette } from "./cassette";
@@ -205,9 +205,7 @@ describe("golden.json", () => {
     const raw = JSON.parse(readFileSync(path.resolve(__dirname, "../golden.json"), "utf8")) as unknown[];
     const cases = raw.map((c) => GoldenCaseSchema.parse(c));
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length);
-    expect(new Set(cases.map((c) => c.category))).toEqual(
-      new Set(["correctness", "tool_use", "refusal", "hallucination", "robustness", "memory"])
-    );
+    expect(new Set(cases.map((c) => c.category))).toEqual(new Set(CATEGORIES));
     for (const c of cases) for (const p of [...(c.expect.textMatches ?? []), ...(c.expect.textNotMatches ?? [])]) new RegExp(p, "i");
   });
 });

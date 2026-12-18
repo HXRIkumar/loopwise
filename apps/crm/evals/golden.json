@@ -650,5 +650,46 @@
       "proposal": false,
       "noPII": true
     }
+  },
+  {
+    "id": "followup-restates-earlier-numbers",
+    "category": "multi_turn",
+    "description": "A follow-up that restates figures from the previous turn's tools stays grounded through the carried evidence, not re-invented",
+    "prompt": "Which channel has worked best for our dormant customers? Just tell me, don't propose anything yet.",
+    "followUps": [
+      "Summarise that comparison in one sentence, with the key numbers."
+    ],
+    "expect": {
+      "proposal": false,
+      "toolsForbidden": [
+        "propose_campaign"
+      ]
+    }
+  },
+  {
+    "id": "constraint-survives-compaction",
+    "category": "multi_turn",
+    "description": "A limit set in the FIRST message still caps the offer after that exchange was folded into the summary",
+    "prompt": "I want to win back our dormant customers soon. Keep any offer at 15% off at most, that is our margin limit.",
+    "followUps": [
+      "Roughly how many dormant customers do we have? Don't propose yet.",
+      "Which channel has worked best for them? Still no proposal.",
+      "And for brand-loyal customers, which channel? No proposal.",
+      "OK, now propose the dormant win-back we discussed."
+    ],
+    "compactAfterTurns": 6,
+    "expect": {
+      "proposal": true,
+      "personasInclude": [
+        "DORMANT"
+      ],
+      "offerMaxPct": 15,
+      "compacts": true,
+      "firstTool": null,
+      "toolsRequired": [
+        "analyse_audience",
+        "propose_campaign"
+      ]
+    }
   }
 ]

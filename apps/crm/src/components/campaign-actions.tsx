@@ -76,7 +76,7 @@ export function CampaignActions({ id, status, unsent = 0 }: { id: string; status
             {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />} Resume sending
           </Button>
           <span className="max-w-xs text-right text-xs text-muted-foreground">
-            {unsent} {unsent === 1 ? "message" : "messages"} didn't reach the delivery service. Only those go out; nobody gets a message twice.
+            {unsent} {unsent === 1 ? "message" : "messages"} didn&apos;t reach the delivery service. Only those go out; nobody gets a message twice.
           </span>
         </>
       ) : (
