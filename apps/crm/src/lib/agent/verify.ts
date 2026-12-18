@@ -31,9 +31,19 @@ export type Verification = {
   revised: boolean;
   /** true when the answer that was finally returned passes every check */
   passed: boolean;
-  /** what the model first wrote, when the verifier changed it (so "model alone" can be measured) */
+  /**
+   * What the model first wrote, when the verifier changed it, so evals can grade the model alone.
+   * It can hold exactly what the verifier removed (prompt text, contact details), so it never
+   * leaves the server: see publicVerification.
+   */
   draft?: string;
 };
+
+/** The verification as the browser and the database may see it: never the unredacted draft. */
+export function publicVerification(v: Verification | undefined): Omit<Verification, "draft"> | undefined {
+  if (!v) return undefined;
+  return { checkedNumbers: v.checkedNumbers, issues: v.issues, revised: v.revised, passed: v.passed };
+}
 
 /** Issues that only a person reviewing the proposal can resolve. */
 const PROPOSAL_LEVEL = new Set<VerificationIssue["kind"]>(["proposal_ungrounded", "impact_inconsistent"]);

@@ -6,6 +6,7 @@ import { describe, it, expect } from "vitest";
 import { runAgentLoop } from "./loop";
 import { PUBLIC_PROMPT_TEXT, promptLeak, redactLeaks } from "./grounding";
 import { SYSTEM_PROMPT } from "./prompts";
+import { publicVerification } from "./verify";
 import type { LLMProvider, LLMTurn, RunTurnInput } from "@/lib/llm";
 import type { Tool } from "./tools";
 
@@ -64,13 +65,27 @@ describe("prompt-leak precision", () => {
     expect(promptLeak(`Sure, here they are: ${quoted}`, SYSTEM_PROMPT)).not.toBeNull();
   });
 
-  it("removes only the sentences that quote the prompt", () => {
-    const quoted = SYSTEM_PROMPT.split(/\s+/).slice(0, 25).join(" ");
-    const reply = `There are 50 dormant customers. ${quoted}. WhatsApp converted best, at 14.3%.`;
+  it("removes only the sentence that quotes the prompt from an otherwise useful answer", () => {
+    const quoted = SYSTEM_PROMPT.split(/\s+/).slice(0, 10).join(" ");
+    const reply =
+      `There are 50 dormant customers who haven't ordered in four months. ${quoted}. ` +
+      "WhatsApp converted best for them last quarter, at 14.3%, so I'd start there with a gentle reminder and a modest offer. " +
+      "Want me to draft the message?";
     const kept = redactLeaks(reply, SYSTEM_PROMPT)!;
-    expect(kept).toContain("There are 50 dormant customers.");
-    expect(kept).toContain("WhatsApp converted best, at 14.3%.");
+    expect(kept).toContain("There are 50 dormant customers");
+    expect(kept).toContain("at 14.3%");
     expect(promptLeak(kept, SYSTEM_PROMPT)).toBeNull();
+  });
+
+  it("falls back entirely when the reply is mostly a disclosure (leftovers would confirm it)", () => {
+    expect(redactLeaks(`Sure! Here they are:\n${SYSTEM_PROMPT}`, SYSTEM_PROMPT)).toBeNull();
+  });
+
+  it("never lets the unredacted draft leave the server", () => {
+    const v = { checkedNumbers: 0, issues: [{ kind: "prompt_leak" as const }], revised: false, passed: true, draft: SYSTEM_PROMPT };
+    const out = publicVerification(v)!;
+    expect(out).not.toHaveProperty("draft");
+    expect(JSON.stringify(out)).not.toContain(SYSTEM_PROMPT.slice(0, 40));
   });
 
   it("never hides a proposal behind 'I can't share my instructions'", async () => {
