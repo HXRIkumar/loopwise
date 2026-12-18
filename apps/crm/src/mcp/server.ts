@@ -59,7 +59,7 @@ function toMcpTool(tool: Tool): McpTool {
     annotations: {
       title,
       readOnlyHint: tool.readOnly,
-      destructiveHint: false, // the only writer (propose_campaign) adds a PROPOSED row; it never edits or sends
+      destructiveHint: false, // the writers only add rows (a PROPOSED campaign, a memory note); nothing edits, deletes or sends
       idempotentHint: tool.readOnly,
       openWorldHint: false,
     },

@@ -3,7 +3,8 @@ import { Brain, Cpu, Gauge, ShieldCheck, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { ChatPanel } from "@/components/chat-panel";
 import { LearningsPanel } from "@/components/learnings-panel";
-import { prisma } from "@/lib/prisma";
+import { MemoryList } from "@/components/memory-list";
+import { listMemories } from "@/lib/memory/memory";
 import { getSession } from "@/lib/session";
 import { PROMPT_VERSION } from "@/lib/agent/prompts";
 import { TOOLS } from "@/lib/agent/tools";
@@ -11,23 +12,13 @@ import { TOOLS } from "@/lib/agent/tools";
 export const dynamic = "force-dynamic";
 
 async function loadMemories(userId: string | null) {
+  if (!userId) return [];
   try {
-    return await prisma.agentMemory.findMany({
-      where: { OR: [{ ownerUserId: userId }, { ownerUserId: null }] },
-      orderBy: [{ kind: "asc" }, { createdAt: "desc" }],
-      take: 8,
-      select: { id: true, kind: true, content: true, ownerUserId: true, source: true },
-    });
+    return await listMemories(userId, 50);
   } catch {
     return []; // memory table not migrated yet: the page still works
   }
 }
-
-const KIND_STYLE: Record<string, string> = {
-  preference: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
-  fact: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  outcome: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-};
 
 export default async function LoopPage({ searchParams }: { searchParams: Promise<{ prompt?: string }> }) {
   const { prompt } = await searchParams;
@@ -55,24 +46,19 @@ export default async function LoopPage({ searchParams }: { searchParams: Promise
                 </h3>
                 <span className="text-xs text-muted-foreground">{memories.length}</span>
               </div>
-              {memories.length === 0 ? (
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Nothing yet. Tell Loop a standing rule, like <span className="font-medium text-foreground">“remember: no discounts above 20%”</span>,
-                  and it will apply it to every future proposal. Approved campaigns are remembered automatically.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {memories.map((m) => (
-                    <li key={m.id} className="text-xs leading-snug">
-                      <span className={`mr-1.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${KIND_STYLE[m.kind] ?? ""}`}>
-                        {m.kind}
-                      </span>
-                      <span className="text-foreground/90">{m.content}</span>
-                      {m.ownerUserId === null && <span className="ml-1 text-[10px] text-muted-foreground">· team</span>}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <MemoryList
+                key={memories.map((m) => m.id).join()}
+                memories={memories.map((m) => ({
+                  id: m.id,
+                  kind: m.kind,
+                  content: m.content,
+                  source: m.source,
+                  scope: m.scope,
+                  createdAt: m.createdAt.toISOString(),
+                  useCount: m.useCount,
+                }))}
+                isAdmin={session?.role === "ADMIN"}
+              />
             </section>
 
             <section className="rounded-xl border bg-card p-4 shadow-sm">

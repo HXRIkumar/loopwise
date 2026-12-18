@@ -127,7 +127,7 @@ export async function runAgentLoop(opts: {
   });
 
   return inSpan(`invoke_agent ${AGENT_NAME}`, rootAttrs, async (span) => {
-    const result = await loopBody({ ...opts, ctx });
+    const result = await loopBody({ ...opts, ctx: { ...ctx, userText: lastUser?.content ?? undefined } });
     const m = result.metrics!;
     m.traceId = currentTraceId();
     span.setAttributes(

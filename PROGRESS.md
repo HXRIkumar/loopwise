@@ -122,6 +122,37 @@ End-to-end check on the merged code with both services running: approve → fire
 - **Real screenshots** in `docs/screenshots/`, and a "See it" section in the README.
 - **A second independent review** of everything since the first one; findings below if it finished in time.
 
+## Second review: fixed (after 05:15)
+
+- **Sealed conversation state.** The compaction summary and earlier tool evidence travel as an HMAC-signed token, so the client can't inject instructions or ground numbers. Compaction is incremental, its cost is counted, and it falls back to recent turns on failure.
+- **Verifier precision.** Explaining the estimate formula is no longer treated as a prompt leak. A real leak now removes only the quoting sentences. Unsupported numbers in a stored proposal are flagged for the approver instead of triggering a revision that can't fix them.
+- **Eval validity.**
+  - Each run gets its own identity.
+  - The model's own draft is graded too: on v5 it scores 38/38 with 0 ungrounded numbers, and the verifier changed no answers.
+  - Memory cases are graded on what was actually stored.
+  - Three adversarial memory cases are written but pending (need credits to record).
+- **Memory controls.**
+  - A "forget" button with provenance on the Loop page, backed by `DELETE /api/memories/:id` (own memories; admins can also delete team memories).
+  - Every source goes through `rejectMemory`, including outcomes.
+  - The override filter uses word boundaries and catches polite approval bypasses.
+  - Anonymous saves are refused.
+  - A saved memory's numbers must come from the marketer's own message.
+  - Eviction can no longer delete the note just saved.
+  - Duplicate detection handles Hindi text.
+
+## Next (not done — usage limit reached at ~05:45 IST)
+
+1. **Replay fails once the date changes:** `memory-recall-question` (37/38 now). `search_memory` returns `savedAt` as a `YYYY-MM-DD` date, and the cassette normaliser only strips full ISO timestamps. Fix: freeze the clock in eval runs, or drop the day from the tool output and re-record.
+2. Remaining review items:
+   - ownership checks on `/campaigns/[id]` and `/customers/[id]` (existed before tonight);
+   - mark a campaign SENDING once any batch is accepted;
+   - Gemini `RESOURCE_EXHAUSTED` handling and the `/rate/i` regex in `errors.ts`;
+   - when the circuit breaker's cooldown ends, let a single request test the provider;
+   - a distinct "everyone" sentinel in `ai-ops.ts`.
+3. After topping up credits:
+   - record the 3 pending memory cases (`npm run eval:record -- --only=memory`);
+   - re-run `--repeat=3` live.
+
 ## Questions for Hari
 
 1. **Supabase migrations.** Four migrations from tonight are **not** applied there: `20261218000000_agentrun_telemetry`, `20261218010000_idempotency_dispatch_indexes`, `20261218020000_dispatch_acceptance_proposal_key` and `20261218030000_agent_memory`. All are additive. Run `npm run db:migrate:prod` before deploying this code. The fire path and memory need them; reads are protected by `omit` until then.
