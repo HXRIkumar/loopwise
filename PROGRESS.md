@@ -26,7 +26,7 @@ Started 2026-12-18 03:12 IST, working alone until 09:00 IST. Nothing is pushed a
 | OpenAI key | **Works** (`gpt-4.1-mini`, HTTP 200). `.env` had `OPENAI_MODEL="c"` (typo → 404); I changed it to `gpt-4.1-mini` locally. |
 | Groq / Gemini keys | Both rejected. Not used. Per your instruction: **OpenAI only**, no Ollama or local models. |
 | Tests / build | CRM 158/158; the channel service's tests were broken by compiled copies in `dist/` (fixed); `next build` OK. |
-| Database | Supabase was paused (you restored it at 03:30; read-only check: 207 customers). Local dev uses Docker Postgres `xeno-loop-pg` on port 5433. |
+| Database | Supabase was paused (you restored it at 03:30; read-only check: 207 customers). Local dev uses Docker Postgres `loopwise-pg` (renamed from `xeno-loop-pg`; `docker rename loopwise-pg xeno-loop-pg` reverts it) on port 5433. |
 | Dev env | The `apps/crm/.env.local` symlink had been renamed to `.bak`, so dev silently used the dead Supabase URL. I re-created the link. |
 
 ## Done (in order)
@@ -180,13 +180,21 @@ Each requirement from the overnight brief, checked against the repo rather than 
 |---|---|---|
 | Branch `night-1218` | done | every commit is on it; nothing pushed |
 | LLM key works | done | OpenAI `gpt-4.1-mini`: 200 after the top-up. (A first check read `.env.local`, which has no key, and got a 401; `.env` is where the key lives.) |
-| Rename, no "xeno" | done in the repo | `git grep -i xeno` finds only a coincidence inside a lockfile hash and this file's notes about your local folder and your pre-existing Docker container `xeno-loop-pg` (compose now creates `loopwise-postgres`). Renaming the folder itself would cut this running session off from its working directory, so it's your call (question 4). |
+| Rename, no "xeno" | done, except the folder | `git grep -i xeno` finds only a coincidence inside a lockfile hash and this file's notes. Your local Docker container is now `loopwise-pg` (12:25; same data and port; `docker rename loopwise-pg xeno-loop-pg` reverts it). Left: the local folder `xeno-loop` and the GitHub repo name (see below). |
 | Backend quality | done | queue, idempotency, retries, circuit breaker, typed errors, validation, logging, indexes, per-record access, rate/spend limits (README "Backend engineering") |
 | Golden set + Promptfoo evals in CI | done | 42 cases, `.github/workflows/ci.yml` (replay on every PR, live on demand). The CI steps were run locally: typecheck, lint, 282 + 47 unit tests and build all pass with CI's placeholder DB; 32/32 integration tests; eval replay 42/42. Not yet run *on GitHub*, because that needs the push you haven't approved. |
 | Tracing: latency, tokens, cost per request | done | A live request through the app reached the local OTLP sink with 2 chat spans (tokens, cache hits, cost), 1 tool span and a root span with totals ($0.00122). The Langfuse path is tested against a local recorder: the right endpoint and auth, with contact details masked. To see it in Langfuse itself, add `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` from a free Langfuse Cloud project. |
 | MCP server | done | stdio + Streamable HTTP, role-scoped (`apps/crm/src/mcp`) |
 | Tests all passing | done | 282 CRM unit, 32 integration, 47 + 8 channel |
 | README | done | problem, Mermaid architecture diagram, `npm install && npm run up`, eval pass rate, p95, cost per request, design decisions, what's next |
+
+## What only you can do (each needs your permission or your account)
+
+1. **Run CI on GitHub.** Approve a push of `night-1218` and I'll open the PR. Every CI step already passes locally.
+2. **See traces in Langfuse.** Create a free project at cloud.langfuse.com and put `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` in `.env`. Then restart `npm run dev`; every agent run appears as a trace with its tool calls, tokens and cost. The export itself is tested against a local recorder.
+3. **Rename the folder and repo.** Do both when no session is running in the folder:
+   - `mv ~/Developer/xeno-loop ~/Developer/loopwise`. Nothing inside it uses an absolute path; the `.env` symlinks are relative.
+   - Rename the repo on GitHub, then update the remote with `git remote set-url origin <new url>`.
 
 ## Next
 
@@ -208,7 +216,7 @@ Each requirement from the overnight brief, checked against the repo rather than 
 5. **Ownership data.** Local DB ownership looks unassigned: the Employee login sees 0 customers and the admin leaderboard shows ₹0. Run `scripts/backfill-owners.ts`?
 6. **`OPENAI_MODEL`.** I changed `"c"` to `gpt-4.1-mini` in your `.env`. Tell me if "c" meant something.
 7. **Docker side effect.** Starting Docker Desktop auto-started other projects' containers (talentgraph, conduit, ppos, a kind cluster). I left them running.
-8. **Leftover test databases.** These are in `xeno-loop-pg` and safe to drop: `loopwise_eval`, `loopwise_eval_ci`, `loopwise_test`, `loopwise_mcp_test`, `loopwise_channel_test`.
+8. **Leftover test databases.** These are in `loopwise-pg` (renamed from `xeno-loop-pg`; `docker rename loopwise-pg xeno-loop-pg` reverts it) and safe to drop: `loopwise_eval`, `loopwise_eval_ci`, `loopwise_test`, `loopwise_mcp_test`, `loopwise_channel_test`.
 9. **Anthropic adapter.** Do you want a real one, with Claude as a fallback when OpenAI is out of credits? I held off for three reasons: you asked for OpenAI only, there's no Anthropic key to test with, and it would add a dependency.
 10. **A macOS privacy pop-up may be waiting on screen.** I briefly ran a disk-wide `find` at about 05:02 (now stopped) that probably triggered it. Denying it is fine.
 11. **Second-purchase prompt.** A live run on your `loop` DB invented a 60-day filter and found nobody; on the eval DB it passes. Worth a golden case from real data.
