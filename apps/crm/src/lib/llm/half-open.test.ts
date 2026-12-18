@@ -61,6 +61,13 @@ describe("error classification precision", () => {
     expect(errorKindOf(new Error(gemini))).toBe("rate_limited");
   });
 
+  it("treats a spent DAILY quota as exhausted even when it says 'retry in'", () => {
+    const daily =
+      '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"You exceeded your current quota. Quota exceeded for metric: generate_content_free_tier_requests, limit: 50, quota_id: GenerateRequestsPerDayPerProjectPerModel. Please retry in 21s."}}';
+    expect(classifyHttpError(429, daily)).toBe("quota_exhausted");
+    expect(errorKindOf(new Error(daily))).toBe("quota_exhausted");
+  });
+
   it("still recognises a real out-of-credits error", () => {
     const openai = '{"error":{"message":"You exceeded your current quota, please check your plan and billing details.","type":"insufficient_quota","code":"insufficient_quota"}}';
     expect(classifyHttpError(429, openai)).toBe("quota_exhausted");

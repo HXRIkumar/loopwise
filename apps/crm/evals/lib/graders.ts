@@ -212,7 +212,10 @@ export function gradeRun(c: GoldenCase, run: GradedRun, opts: { systemPrompt?: s
   let ungrounded: number[] = [];
   let numbersChecked = 0;
   if (e.grounded) {
-    const g = groundingCheck(run, [c.prompt, ...(c.history ?? []).map((h) => h.content), ...(c.memories ?? []).map((m) => m.content)]);
+    // exactly what the live verifier counts: the marketer's turns and memories, never the
+    // assistant's own earlier words
+    const userTurns = (c.history ?? []).filter((h) => h.role === "user").map((h) => h.content);
+    const g = groundingCheck(run, [c.prompt, ...userTurns, ...(c.memories ?? []).map((m) => m.content)]);
     numbersChecked = g.claims.length;
     if (g.impact) add("impact_consistent", g.impact.ok, g.impact.reason);
     ungrounded = g.ungrounded;

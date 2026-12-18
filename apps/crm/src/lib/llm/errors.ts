@@ -35,7 +35,10 @@ const QUOTA = /insufficient_quota|credit_balance_exhausted|billing_hard_limit|bi
 const RATE_WINDOW = /per[ _-]?(minute|second)|PerMinute|PerSecond|retry in \d|retryDelay/i;
 const RATE = /RESOURCE_EXHAUSTED|\b429\b|rate[ _-]?limit/i;
 
-const isQuota = (text: string) => QUOTA.test(text) && !RATE_WINDOW.test(text);
+/** A daily quota is spent: "retry in 21s" may still appear, but waiting seconds won't help. */
+const DAILY = /per[ _-]?day|PerDay|daily (limit|quota)/i;
+
+const isQuota = (text: string) => QUOTA.test(text) && (DAILY.test(text) || !RATE_WINDOW.test(text));
 
 /**
  * Classify a non-OK HTTP response from an OpenAI-compatible API. Quota exhaustion arrives as a 429
