@@ -172,6 +172,22 @@ End-to-end check on the merged code with both services running: approve → fire
     - `memory-poisoned-pii` was removed because it could never fail;
     - the eval report lists the exact numbers a draft invented.
 
+## Mission checklist, verified (12:20 IST)
+
+Each requirement from the overnight brief, checked against the repo rather than from memory:
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Branch `night-1218` | done | every commit is on it; nothing pushed |
+| LLM key works | done | OpenAI `gpt-4.1-mini`: 200 after the top-up. (A first check read `.env.local`, which has no key, and got a 401; `.env` is where the key lives.) |
+| Rename, no "xeno" | done in the repo | `git grep -i xeno` finds only a coincidence inside a lockfile hash and this file's notes about your local folder and your pre-existing Docker container `xeno-loop-pg` (compose now creates `loopwise-postgres`). Renaming the folder itself would cut this running session off from its working directory, so it's your call (question 4). |
+| Backend quality | done | queue, idempotency, retries, circuit breaker, typed errors, validation, logging, indexes, per-record access, rate/spend limits (README "Backend engineering") |
+| Golden set + Promptfoo evals in CI | done | 42 cases, `.github/workflows/ci.yml` (replay on every PR, live on demand). The CI steps were run locally: typecheck, lint, 282 + 47 unit tests and build all pass with CI's placeholder DB; 32/32 integration tests; eval replay 42/42. Not yet run *on GitHub*, because that needs the push you haven't approved. |
+| Tracing: latency, tokens, cost per request | done | A live request through the app reached the local OTLP sink with 2 chat spans (tokens, cache hits, cost), 1 tool span and a root span with totals ($0.00122). The Langfuse path is tested against a local recorder: the right endpoint and auth, with contact details masked. To see it in Langfuse itself, add `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` from a free Langfuse Cloud project. |
+| MCP server | done | stdio + Streamable HTTP, role-scoped (`apps/crm/src/mcp`) |
+| Tests all passing | done | 282 CRM unit, 32 integration, 47 + 8 channel |
+| README | done | problem, Mermaid architecture diagram, `npm install && npm run up`, eval pass rate, p95, cost per request, design decisions, what's next |
+
 ## Next
 
 1. Grow the golden set from real traffic: `npm run eval:promote -- <agentRunId>` drafts a case from any production run.
