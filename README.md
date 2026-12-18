@@ -14,6 +14,8 @@
 ![Promptfoo](https://img.shields.io/badge/Promptfoo-evals_in_CI-FF6B35?style=flat-square)
 ![pg-boss](https://img.shields.io/badge/pg--boss-durable_queue-2D3748?style=flat-square)
 
+**Live:** [CRM on Vercel](https://xeno-loop-mvukh2pyd-haris-projects-7bf5b021.vercel.app/login) · [channel service on Render](https://xeno-channel-service-xlxt.onrender.com/) (free tier: the first request can take ~50 s to wake it)
+
 </div>
 
 ## At a glance
