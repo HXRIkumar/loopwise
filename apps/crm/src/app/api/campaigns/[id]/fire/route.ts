@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { DISPATCH_CLAIM_TTL_MS, fireCampaign } from "@/lib/campaigns";
 import { apiRoute } from "@/lib/http/api";
+import { requireAccess } from "@/lib/scope-guard";
 import { withIdempotency } from "@/lib/http/idempotency";
 
 type RouteCtx = { params: Promise<{ id: string }> };
@@ -30,6 +31,7 @@ const REASON: Record<string, { status: number; message: string }> = {
 
 async function handlePOST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await requireAccess("campaign", id);
   const result = await fireCampaign(id);
   if (!result.ok) {
     const r = REASON[result.code];

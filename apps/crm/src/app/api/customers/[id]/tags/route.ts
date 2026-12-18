@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { DERIVED_TAG_SLUGS } from "@/lib/tags/pipeline";
 import { apiRoute } from "@/lib/http/api";
+import { requireAccess } from "@/lib/scope-guard";
 
 // Manual tag add/remove. Derived tags are auto-computed (rejected here). Writes need the additive
 // Customer.tags migration; until it's applied a write hits Prisma P2022 → a clear 409 (not a 500).
@@ -31,6 +32,7 @@ async function mutate(id: string, tag: string, op: "add" | "remove") {
 
 async function handlePOST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await requireAccess("customer", id);
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid tag" }, { status: 400 });
   const tag = parsed.data.tag.toLowerCase();
@@ -51,6 +53,7 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ id: stri
 
 async function handleDELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await requireAccess("customer", id);
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid tag" }, { status: 400 });
   try {

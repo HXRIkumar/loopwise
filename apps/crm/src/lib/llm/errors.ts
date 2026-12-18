@@ -26,14 +26,24 @@ export class LLMError extends Error {
   }
 }
 
+/** The account is out of credits: waiting won't help. (Not a bare "billing": that's too broad.) */
+const QUOTA = /insufficient_quota|credit_balance_exhausted|billing_hard_limit|billing_not_active|exceeded your current quota/i;
+/**
+ * …unless the message names a time window. Gemini reports per-minute limits as RESOURCE_EXHAUSTED
+ * with "quota exceeded" wording; those clear by themselves.
+ */
+const RATE_WINDOW = /per[ _-]?(minute|second)|PerMinute|PerSecond|retry in \d|retryDelay/i;
+const RATE = /RESOURCE_EXHAUSTED|\b429\b|rate[ _-]?limit/i;
+
+const isQuota = (text: string) => QUOTA.test(text) && !RATE_WINDOW.test(text);
+
 /**
  * Classify a non-OK HTTP response from an OpenAI-compatible API. Quota exhaustion arrives as a 429
  * too, so the status alone is not enough: the error code says whether waiting will ever help.
  */
 export function classifyHttpError(status: number, body: string): LLMErrorKind {
-  const quota = /insufficient_quota|credit_balance_exhausted|billing|exceeded your current quota/i.test(body);
-  if (quota) return "quota_exhausted";
   if (status === 401 || status === 403 || /invalid_api_key|incorrect api key/i.test(body)) return "auth";
+  if (isQuota(body)) return "quota_exhausted";
   if (status === 429) return "rate_limited";
   if (status >= 500) return "unavailable";
   return "bad_request";
@@ -42,7 +52,7 @@ export function classifyHttpError(status: number, body: string): LLMErrorKind {
 export function errorKindOf(e: unknown): LLMErrorKind {
   if (e instanceof LLMError) return e.kind;
   const m = e instanceof Error ? e.message : String(e);
-  if (/insufficient_quota|credit_balance_exhausted|RESOURCE_EXHAUSTED|quota/i.test(m)) return "quota_exhausted";
-  if (/429|rate/i.test(m)) return "rate_limited";
+  if (isQuota(m)) return "quota_exhausted";
+  if (RATE.test(m)) return "rate_limited";
   return "unavailable";
 }

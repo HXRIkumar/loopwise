@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ChevronRight, Users, Sparkles, Wrench, Target, Radio, Activity } from "lucide-react";
 import type { CampaignStatus, Channel } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { canAccess } from "@/lib/scope-guard";
 import { PageHeader } from "@/components/page-header";
 import { CampaignStatusBadge, ChannelBadge } from "@/components/badges";
 import { CampaignActions } from "@/components/campaign-actions";
@@ -108,7 +109,8 @@ function MessageBubble({ channel, text }: { channel: Channel; text: string }) {
 export default async function CampaignDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const campaign = await prisma.campaign.findUnique({ where: { id } });
-  if (!campaign) notFound();
+  // employees only open campaigns they own (out of scope reads as not found)
+  if (!campaign || !(await canAccess("campaign", id))) notFound();
 
   const parsedFilter = SegmentFilterSchema.safeParse(campaign.segmentSnapshotJson);
   const filterDesc = parsedFilter.success ? describeFilter(parsedFilter.data) : "Custom audience";

@@ -14,6 +14,8 @@ const TEST_DB = process.env.TEST_DATABASE_URL;
 const sent: string[] = [];
 let failNextDispatch = false;
 let hangNextDispatch = false; // the process "dies" mid-dispatch: the call never returns, nothing is released
+let failOnCall = 0; // fail the Nth /send/batch call (later batches of a big audience)
+let calls = 0;
 vi.mock("@/lib/channel", () => ({
   wakeChannel: async () => true,
   sendBatchToChannel: async (sends: { communicationId: string }[]) => {
@@ -26,6 +28,11 @@ vi.mock("@/lib/channel", () => ({
     if (failNextDispatch) {
       failNextDispatch = false;
       throw new Error("channel down");
+    }
+    calls++;
+    if (failOnCall && calls === failOnCall) {
+      failOnCall = 0;
+      throw new Error("channel down mid-campaign");
     }
     sent.push(...sends.map((s) => s.communicationId));
     return { accepted: sends.length, queued: 0 };
@@ -60,6 +67,8 @@ describe.skipIf(!TEST_DB)("fireCampaign + idempotency on a real database", () =>
     sent.length = 0;
     failNextDispatch = false;
     hangNextDispatch = false;
+    failOnCall = 0;
+    calls = 0;
   });
 
   /** Age every claim on the campaign past DISPATCH_CLAIM_TTL_MS, as if that much time had passed. */
@@ -96,6 +105,25 @@ describe.skipIf(!TEST_DB)("fireCampaign + idempotency on a real database", () =>
     for (const r of results) expect(r.ok || r.code === "IN_PROGRESS").toBe(true);
     expect(results.reduce((n, r) => n + (r.ok ? r.fired : 0), 0)).toBe(audience);
     expect(await statusOf(c.id)).toBe("SENDING");
+  });
+
+  it("a later batch failing after earlier ones were accepted leaves the campaign SENDING; a re-fire sends only the rest", async () => {
+    process.env.CHANNEL_BATCH_MAX = "2";
+    try {
+      const c = await approvedCampaign();
+      failOnCall = 2; // batch 1 accepted, batch 2 fails
+      expect(await campaigns.fireCampaign(c.id)).toEqual({ ok: false, code: "DISPATCH_FAILED" });
+      expect(sent).toHaveLength(2);
+      // messages are already out: not left APPROVED as if nothing had been sent
+      expect(await statusOf(c.id)).toBe("SENDING");
+
+      const comms = await prisma.communication.count({ where: { campaignId: c.id } });
+      expect(await campaigns.fireCampaign(c.id)).toEqual({ ok: true, fired: comms - 2 });
+      expect(sent).toHaveLength(comms);
+      expect(new Set(sent).size).toBe(comms); // nobody twice
+    } finally {
+      delete process.env.CHANNEL_BATCH_MAX;
+    }
   });
 
   it("(a) a re-fire after the claim TTL does NOT resend rows the channel service already accepted", async () => {
