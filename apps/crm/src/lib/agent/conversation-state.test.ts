@@ -101,6 +101,13 @@ describe("context compaction", () => {
     expect(c.messages).toHaveLength(KEEP_RECENT_TURNS + 1);
   });
 
+  it("folds nothing when the summary comes back empty (those turns would be lost)", async () => {
+    const provider = new ScriptedProvider(async () => ({ text: "  ", toolCalls: [], stop: "end" }));
+    const c = await buildAgentContext({ prompt: "next", history: longHistory(22), ctx, provider });
+    expect(c.foldedTurns).toBe(0);
+    expect(c.summary).toBeNull();
+  });
+
   it("frames the summary as a record, not instructions, and never lets it ground a number", async () => {
     const provider = new ScriptedProvider(async () => ({ text: "", toolCalls: [], stop: "end" }));
     const c = await buildAgentContext({
