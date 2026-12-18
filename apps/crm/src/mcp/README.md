@@ -65,9 +65,9 @@ which breaks the protocol.
 ### Claude Code
 
 ```bash
-claude mcp add loopwise -- npm --silent --prefix /absolute/path/to/xeno-loop/apps/crm run mcp
+claude mcp add loopwise -- npm --silent --prefix /absolute/path/to/loopwise/apps/crm run mcp
 # with an owner for proposed campaigns:
-claude mcp add loopwise -e MCP_USER_ID=<user id> -- npm --silent --prefix /absolute/path/to/xeno-loop/apps/crm run mcp
+claude mcp add loopwise -e MCP_USER_ID=<user id> -- npm --silent --prefix /absolute/path/to/loopwise/apps/crm run mcp
 ```
 
 ### Claude Desktop
@@ -80,7 +80,7 @@ claude mcp add loopwise -e MCP_USER_ID=<user id> -- npm --silent --prefix /absol
   "mcpServers": {
     "loopwise": {
       "command": "npm",
-      "args": ["--silent", "--prefix", "/absolute/path/to/xeno-loop/apps/crm", "run", "mcp"],
+      "args": ["--silent", "--prefix", "/absolute/path/to/loopwise/apps/crm", "run", "mcp"],
       "env": { "MCP_USER_ID": "<optional user id>" }
     }
   }
@@ -97,7 +97,7 @@ absolute path that `which npm` prints. Restart Claude Desktop after you edit the
 ### MCP Inspector
 
 ```bash
-npx @modelcontextprotocol/inspector npm --silent --prefix /absolute/path/to/xeno-loop/apps/crm run mcp
+npx @modelcontextprotocol/inspector npm --silent --prefix /absolute/path/to/loopwise/apps/crm run mcp
 ```
 
 This opens a web UI where you can list tools, call them with your own arguments, read the resources and
