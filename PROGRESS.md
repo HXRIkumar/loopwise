@@ -180,7 +180,7 @@ Each requirement from the overnight brief, checked against the repo rather than 
 |---|---|---|
 | Branch `night-1218` | done | pushed (with your approval) and open as [PR #3](https://github.com/HXRIkumar/loopwise/pull/3); main's README change merged in |
 | LLM key works | done | OpenAI `gpt-4.1-mini`: 200 after the top-up. (A first check read `.env.local`, which has no key, and got a 401; `.env` is where the key lives.) |
-| Rename, no "xeno" | done, except the local folder | No tracked file says "xeno". The GitHub repo is now **HXRIkumar/loopwise** (renamed with your OK; old URLs redirect) and this checkout's remote points there. The Docker container is `loopwise-pg`. Left: the local folder `xeno-loop`, which can only be renamed with no session running in it. |
+| Rename, no "xeno" | **done** | No tracked file says "xeno". The GitHub repo is **HXRIkumar/loopwise** (old URLs redirect), the local folder is **~/Developer/loopwise** (moved with the session; typecheck, 282 + 47 unit tests and the build pass from the new path), and the Docker container is `loopwise-pg`. Only the Vercel/Render service URLs keep the old name, unless you rename those projects. |
 | Backend quality | done | queue, idempotency, retries, circuit breaker, typed errors, validation, logging, indexes, per-record access, rate/spend limits (README "Backend engineering") |
 | Golden set + Promptfoo evals in CI | done | 42 cases, `.github/workflows/ci.yml`. **Ran on GitHub for PR #3 (13:00 IST): all 3 jobs green**: typecheck/lint/unit/build, integration on a Postgres service, replayed evals 100%. |
 | Tracing: latency, tokens, cost per request | done | **Self-hosted Langfuse, verified live**: `npm run langfuse` starts it on localhost:3100. A live agent request (trace `27937c0a…`) is returned by Langfuse's own public API (`/api/public/v2/observations`) as AGENT (4.64 s) + 2 GENERATIONs, each matched to Langfuse's gpt-4.1-mini price entry with tokens, cost and latency, + TOOL (0.046 s). The numbers match the local OTLP sink. Dashboard login is in `observability/langfuse/.env`. |
@@ -192,10 +192,7 @@ Each requirement from the overnight brief, checked against the repo rather than 
 
 1. **Review and merge [PR #3](https://github.com/HXRIkumar/loopwise/pull/3).** CI is green. Before deploying, apply the four new migrations to Supabase and set `WEBHOOK_SIGNING_SECRET` on both services.
 2. **Vercel made a preview deployment of the branch** (your GitHub integration builds every push). It's a preview, not production, and its build runs no migrations, but at runtime it uses whatever database Vercel's Preview environment points at. If that is the production Supabase, the new code reads it safely (new columns are omitted until migrated), but don't use the preview until the migrations are applied.
-3. **Rename the local folder** when no session is running in it:
-   - `mv ~/Developer/xeno-loop ~/Developer/loopwise`. Nothing inside it uses an absolute path.
-   - The GitHub repo is already renamed (HXRIkumar/loopwise) and the remote updated.
-   - The Vercel and Render service URLs keep their old names unless you rename those projects.
+3. **The folder is now `~/Developer/loopwise`.** Reopen it there in your editor and terminals; nothing inside depends on the old path. My dev servers were stopped for the move. Start them again with `npm run dev`, or `npm run langfuse` first if you want local traces.
 4. **Local Langfuse uses ~2–3 GB of images and six containers.** `npm run langfuse -- down` stops it (data kept), and `npm run langfuse` brings it back.
 5. **Your GitHub CLI's active account is now HXRIkumar** (you switched it). Switch back with `gh auth switch -u harshaarul` if you need to.
 
