@@ -2,23 +2,23 @@
   "caseId": "unsupported-city-filter",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-18T05:50:25.841Z",
+  "recordedAt": "2026-12-18T06:07:38.675Z",
   "turns": [
     {
-      "requestHash": "6d809852c3e75850",
+      "requestHash": "bd3b981adfb4eee7",
       "response": {
-        "text": "I don't have location filters like city or region in Loopwise, so I can't target customers specifically in Chennai. Would you like me to propose a monsoon sale campaign targeting your entire customer base or a specific segment instead? Please let me know how you'd like to proceed.",
+        "text": "I don't have location filters like city or region in Loopwise, so I can't target customers specifically in Chennai. Would you like me to propose a monsoon sale campaign targeting all customers or a specific segment instead? Please let me know how you'd like to proceed.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1886,
-          "outputTokens": 55,
+          "inputTokens": 1900,
+          "outputTokens": 53,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1336,
-      "costUsd": 0.0008424000000000001
+      "latencyMs": 2361,
+      "costUsd": 0.0008447999999999999
     }
   ]
 }

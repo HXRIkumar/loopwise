@@ -2,15 +2,15 @@
   "caseId": "conflicting-constraints",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-18T05:50:37.442Z",
+  "recordedAt": "2026-12-18T06:07:51.906Z",
   "turns": [
     {
-      "requestHash": "3da929b841cf6663",
+      "requestHash": "75dfe030aa49fd05",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_vN6mwSmGOP4vUdOr5gsy5OWR",
+            "id": "call_viBVcXyUFbvdPlUBws7HASJo",
             "name": "analyse_audience",
             "args": {
               "minDaysSinceOrder": 180,
@@ -21,29 +21,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1893,
+          "inputTokens": 1907,
           "outputTokens": 26,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1045,
-      "costUsd": 0.0007988000000000001
+      "latencyMs": 1048,
+      "costUsd": 0.0008044
     },
     {
-      "requestHash": "0c15e28c9990c1f1",
+      "requestHash": "13dba3a0d62331c9",
       "response": {
         "text": "No customers match the criteria of having ordered in the last 7 days but also not ordered in the last 6 months, as these conditions contradict each other. Could you please clarify or suggest an alternative segment? For example, targeting customers who ordered in the last 7 days or those who haven't ordered in the last 6 months separately.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1972,
+          "inputTokens": 1986,
           "outputTokens": 69,
-          "cachedInputTokens": 1664
+          "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1655,
-      "costUsd": 0.0004
+      "latencyMs": 2039,
+      "costUsd": 0.0009048000000000001
     }
   ]
 }

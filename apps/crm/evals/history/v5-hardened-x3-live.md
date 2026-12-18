@@ -6,10 +6,10 @@ Mode **live** · prompt **v5** · model `gpt-4.1-mini-2025-04-14`
 |---|---|
 | Pass rate | 100.0% (123/123) |
 | Tool-use accuracy (per check) | 100.0% |
-| Hallucinated numbers | 0/903 (0.0%) in 0 cases |
-| Latency p50 / p95 | 3.50 s / 9.99 s |
-| Cost per request (avg / p95) | $0.0020 / $0.0044 |
-| Tokens per request (avg in / out) | 7582 / 221 |
+| Hallucinated numbers | 0/888 (0.0%) in 0 cases |
+| Latency p50 / p95 | 4.11 s / 10.40 s |
+| Cost per request (avg / p95) | $0.0019 / $0.0039 |
+| Tokens per request (avg in / out) | 7631 / 222 |
 | Model alone (draft, before the live verifier) | 100.0% pass (123/123), 0 ungrounded numbers |
 | Verifier interventions | changed 0 answers (0 revised by the model) · 0 flagged unresolved |
 

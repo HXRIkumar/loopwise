@@ -2,15 +2,15 @@
   "caseId": "question-best-channel",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-18T05:50:18.024Z",
+  "recordedAt": "2026-12-18T06:07:29.602Z",
   "turns": [
     {
-      "requestHash": "2d0fc651b74d050c",
+      "requestHash": "538b56058918d545",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_JpbB7MH51dEV7YpnNgYYceRp",
+            "id": "call_Qi5rmUbRlA3XR1EpcgjkaDXf",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -18,29 +18,29 @@
         "stop": "tool_use",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1885,
+          "inputTokens": 1899,
           "outputTokens": 12,
-          "cachedInputTokens": 0
+          "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 920,
-      "costUsd": 0.0007732
+      "latencyMs": 1072,
+      "costUsd": 0.00027959999999999997
     },
     {
-      "requestHash": "00e4d39c361d9254",
+      "requestHash": "a2db1aae816980da",
       "response": {
-        "text": "WhatsApp has worked best for us so far, with a 14% conversion rate and ₹23,100 attributed revenue across 2 campaigns. Dormant customers convert best on WhatsApp as well, also at 14%. Other channels like RCS, SMS, and Email have lower conversion rates around 3-7% and less attributed revenue, with Email being the lowest. Let me know if you'd like me to propose a campaign using WhatsApp or any other channel.",
+        "text": "WhatsApp has worked best for us so far, with a 14% conversion rate and ₹23,100 attributed revenue across 2 campaigns. Dormant customers convert best on WhatsApp as well. Other channels like RCS, SMS, and Email have lower conversion rates around 3-7% and less attributed revenue, with some low confidence in those numbers. Let me know if you'd like me to propose a campaign using WhatsApp or another channel.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2274,
-          "outputTokens": 96,
-          "cachedInputTokens": 1664
+          "inputTokens": 2288,
+          "outputTokens": 92,
+          "cachedInputTokens": 0
         }
       },
-      "latencyMs": 2214,
-      "costUsd": 0.000564
+      "latencyMs": 2553,
+      "costUsd": 0.0010624
     }
   ]
 }
