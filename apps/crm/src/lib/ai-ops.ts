@@ -13,6 +13,7 @@ import v4x3 from "../../evals/history/v4-x3-live.json";
 import v4strict from "../../evals/history/v4-strict-graders.json";
 import v5 from "../../evals/history/v5.json";
 import v5x3 from "../../evals/history/v5-x3-live.json";
+import v5hx3 from "../../evals/history/v5-hardened-x3-live.json";
 
 type Report = {
   mode: string;
@@ -26,6 +27,8 @@ type Report = {
   latencyMs: { p50: number; p95: number };
   costUsd: { perRequestAvg: number; perRequestP95: number };
   consistency?: { repeats: number; passAllRuns: number; passAnyRun: number };
+  /** the same graders on the model's drafts, before the live verifier (reports since the second review) */
+  modelAlone?: { passed: number; passRate: number; ungrounded: number; changedByVerifier: number };
 };
 
 export type EvalRow = Report & { label: string; note: string };
@@ -40,6 +43,11 @@ export const EVAL_HISTORY: EvalRow[] = [
   { ...(v4strict as Report), label: "v4 · strict", note: "re-graded with tightened graders (review findings)" },
   { ...(v5 as Report), label: "v5", note: "+ long-term memory, live verifier, 6 memory cases" },
   { ...(v5x3 as Report), label: "v5 ×3", note: "3 live runs per case (114 runs)" },
+  {
+    ...(v5hx3 as Report),
+    label: "v5 ×3 · hardened",
+    note: "after the second review: +3 adversarial memory cases, drafts graded before the verifier (123 runs; model alone 123/123)",
+  },
 ];
 
 export const LATEST_EVAL: EvalRow = EVAL_HISTORY[EVAL_HISTORY.length - 1];
