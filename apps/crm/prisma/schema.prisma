@@ -1,4 +1,4 @@
-// Loop — Xeno Mini CRM data model.
+// Loopwise — CRM data model.
 // Runtime uses the POOLED url (pgbouncer); migrations use the DIRECT url.
 
 datasource db {
@@ -103,6 +103,8 @@ model Customer {
 
   @@index([persona])
   @@index([preferredChannel])
+  @@index([lastOrderDate]) // recency filters (dormant / active within N days)
+  @@index([ltv]) // LTV filters + the top-by-LTV audience sample
   @@index([branch])
   @@index([ownerId])
 }
@@ -124,6 +126,7 @@ model Order {
   @@index([customerId])
   @@index([attributedCommunicationId])
   @@index([createdAt])
+  @@index([customerId, createdAt]) // a customer's order history, newest first
 }
 
 model Segment {
@@ -148,12 +151,16 @@ model Campaign {
   status              CampaignStatus @default(PROPOSED)
   // Per-employee ownership (Part C). Scalar ref to User.id; globally omitted (safe pre-migration).
   ownerId             String?
+  // Dedupe key for agent proposals (hash of caller + agent run + name): a propose_campaign retried
+  // inside the same run returns the first campaign instead of creating a twin (lib/campaigns.ts).
+  proposalKey         String?        @unique
   createdAt           DateTime       @default(now())
 
   communications Communication[]
 
   @@index([status])
   @@index([ownerId])
+  @@index([createdAt]) // campaign lists, newest first
 }
 
 model Communication {
@@ -164,6 +171,12 @@ model Communication {
   channel         Channel
   status          CommStatus @default(QUEUED) // derived by the reducer from events
   settledAt       DateTime? // set when the provider sends the lifecycle's final event
+  // Set when fire() atomically claims this row for dispatch, so concurrent or repeated fires hand
+  // each communication to the channel service exactly once (a stale claim can be re-claimed).
+  dispatchedAt    DateTime?
+  // Set once the channel service 202-accepted the batch holding this row. An accepted row is never
+  // dispatched again; only a claim that was never accepted can expire and be re-claimed.
+  acceptedAt      DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -175,6 +188,7 @@ model Communication {
   @@index([campaignId])
   @@index([customerId])
   @@index([status])
+  @@index([campaignId, status]) // funnel counts + "pending to dispatch" per campaign
 }
 
 // Append-only event log. Source of truth for idempotency (providerEventId UNIQUE) and
@@ -204,5 +218,54 @@ model AgentRun {
   provider     String // which LLM provider produced this run (e.g. "groq")
   createdAt    DateTime @default(now())
 
+  // Run telemetry (additive; omitted from default reads in lib/prisma.ts until migrated).
+  // Enables p50/p95 latency and cost-per-request straight from SQL, with no external service.
+  userId       String? // who asked (User.id); null for evals / MCP without a user
+  status       String? // "ok" | "degraded" (model unreachable) | "turn_limit"
+  model        String? // exact model snapshot that answered
+  latencyMs    Int?
+  llmLatencyMs Int?
+  toolCalls    Int?
+  toolErrors   Int?
+  inputTokens  Int?
+  outputTokens Int?
+  costUsd      Float? // null when the model is not in the pricing table
+  traceId      String? // OpenTelemetry trace id → deep link into Langfuse / any OTLP backend
+
   @@index([campaignId])
+  @@index([createdAt])
+}
+
+// Stored responses for Idempotency-Key requests (lib/http/idempotency.ts). The composite primary
+// key is the lock: concurrent requests with the same key race on INSERT and exactly one runs.
+model IdempotencyKey {
+  scope        String // "<METHOD> <path>" the key was used on
+  key          String
+  requestHash  String // sha256 of method + scope + body: same key with a different body is rejected
+  status       Int? // null while the first request is still running
+  responseBody String?
+  createdAt    DateTime  @default(now())
+  completedAt  DateTime?
+
+  @@id([scope, key])
+  @@index([createdAt])
+}
+
+// Long-term agent memory (lib/memory). Durable knowledge the agent carries across conversations:
+// marketer preferences and brand facts it was asked to remember, and outcomes of past proposals.
+// Recalled by relevance into a delimited, data-only block of the context (never as instructions).
+model AgentMemory {
+  id          String    @id @default(cuid())
+  ownerUserId String? // the marketer it belongs to; null = shared brand memory
+  kind        String // "preference" | "fact" | "outcome"
+  content     String // ≤ 280 chars, one line
+  source      String // "marketer" (asked to remember) | "system" (recorded automatically)
+  campaignId  String? // for outcome memories
+  importance  Int       @default(2) // 1..3, used in ranking
+  useCount    Int       @default(0)
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([ownerUserId, createdAt])
+  @@index([kind])
 }

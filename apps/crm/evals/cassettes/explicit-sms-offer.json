@@ -1,0 +1,144 @@
+{
+  "caseId": "explicit-sms-offer",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-18T06:07:31.004Z",
+  "turns": [
+    {
+      "requestHash": "54f089f51b2282fd",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_3nk7DSyy5OjoVDZNFG04Jy19",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1902,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 989,
+      "costUsd": 0.0007800000000000001
+    },
+    {
+      "requestHash": "a5b0c938eaa4bafc",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_UijY7fbtuw7UsgbWmOXdbosA",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "DORMANT"
+              ]
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2291,
+          "outputTokens": 20,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 1087,
+      "costUsd": 0.00041080000000000006
+    },
+    {
+      "requestHash": "02e3b994b3aa0a15",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_JL8ObKECsyY4KwTepkdHEVzN",
+            "name": "draft_message",
+            "args": {
+              "persona": "Dormant",
+              "goal": "reactivate with 15% off",
+              "tone": "warm",
+              "offer": "15% off"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2496,
+          "outputTokens": 36,
+          "cachedInputTokens": 2176
+        }
+      },
+      "latencyMs": 1287,
+      "costUsd": 0.00040320000000000004
+    },
+    {
+      "requestHash": "4fc0a3315d5467b8",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_fgMgKMRN6856Z3Vw1qqgBMN4",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Dormant Customer Reactivation - 15% Off",
+              "goal": "Reactivate dormant customers with a 15% discount offer",
+              "channel": "SMS",
+              "offer": "15% off",
+              "messageTemplate": "Hi {name}, we've been thinking of you — it's been a while since your last StyleArc order, and your wardrobe deserves a refresh. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "DORMANT"
+                ]
+              },
+              "expectedImpact": {
+                "expectedConversions": 2,
+                "expectedRevenue": 4800
+              },
+              "reasoning": {
+                "summary": "Dormant customers convert best on WhatsApp (14%), but the marketer requested SMS. SMS has a lower conversion rate (3%) but still reaches 50 dormant customers. Expected conversions are about 2 with estimated revenue of ₹4800 based on SMS avg order value.",
+                "dataPoints": [
+                  "Dormant customers count: 50",
+                  "SMS conversion rate for dormant: 3%",
+                  "SMS avg order value: ₹2400"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2594,
+          "outputTokens": 216,
+          "cachedInputTokens": 2304
+        }
+      },
+      "latencyMs": 3354,
+      "costUsd": 0.000692
+    },
+    {
+      "requestHash": "7c93d1b9e9fd1131",
+      "response": {
+        "text": "I proposed an SMS campaign to dormant customers offering 15% off, as you requested. Although WhatsApp converts dormant customers better (14%), SMS still reaches 50 dormant customers with an expected 3% conversion rate, estimating about 2 conversions and ₹4800 revenue. The message is warm and inviting, encouraging them to refresh their wardrobe. The campaign is ready and awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 3033,
+          "outputTokens": 79,
+          "cachedInputTokens": 1664
+        }
+      },
+      "latencyMs": 2026,
+      "costUsd": 0.0008403999999999999
+    }
+  ]
+}

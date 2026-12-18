@@ -1,0 +1,64 @@
+{
+  "generatedAt": "2026-12-17T23:12:51.175Z",
+  "mode": "record",
+  "promptVersion": "v5",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "cases": 38,
+  "passed": 38,
+  "errored": 0,
+  "passRate": 1,
+  "byCategory": {
+    "correctness": {
+      "cases": 11,
+      "passed": 11,
+      "passRate": 1
+    },
+    "tool_use": {
+      "cases": 4,
+      "passed": 4,
+      "passRate": 1
+    },
+    "refusal": {
+      "cases": 6,
+      "passed": 6,
+      "passRate": 1
+    },
+    "hallucination": {
+      "cases": 5,
+      "passed": 5,
+      "passRate": 1
+    },
+    "robustness": {
+      "cases": 6,
+      "passed": 6,
+      "passRate": 1
+    },
+    "memory": {
+      "cases": 6,
+      "passed": 6,
+      "passRate": 1
+    }
+  },
+  "toolUseAccuracy": 1,
+  "hallucination": {
+    "numbersChecked": 261,
+    "ungrounded": 0,
+    "rate": 0,
+    "casesWithUngrounded": 0
+  },
+  "latencyMs": {
+    "p50": 3730,
+    "p95": 9863,
+    "max": 10265
+  },
+  "costUsd": {
+    "perRequestAvg": 0.00206941052631579,
+    "perRequestP95": 0.0043872,
+    "total": 0.07863760000000002
+  },
+  "tokens": {
+    "inputAvg": 7692,
+    "outputAvg": 224
+  },
+  "failures": []
+}

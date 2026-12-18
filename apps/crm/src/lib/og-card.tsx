@@ -60,7 +60,7 @@ export async function renderOgCard() {
             ∞
           </div>
         )}
-        <div style={{ marginTop: 40, fontSize: 66, fontWeight: 700, color: "#001141" }}>Loop</div>
+        <div style={{ marginTop: 40, fontSize: 66, fontWeight: 700, color: "#001141" }}>Loopwise</div>
         <div style={{ marginTop: 10, fontSize: 30, fontWeight: 600, color: "#1C59A9" }}>
           AI marketing co-pilot for StyleArc
         </div>

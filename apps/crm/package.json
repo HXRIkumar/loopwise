@@ -1,5 +1,5 @@
 {
-  "name": "crm",
+  "name": "@loopwise/crm",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -16,13 +16,29 @@
     "db:seed": "dotenv -e .env.local -e .env -- prisma db seed",
     "db:studio": "dotenv -e .env.local -e .env -- prisma studio",
     "db:migrate:prod": "dotenv -e .env -- prisma migrate deploy",
-    "db:seed:prod": "dotenv -e .env -- prisma db seed"
+    "db:seed:prod": "dotenv -e .env -- prisma db seed",
+    "eval": "tsx evals/run.ts --mode=replay",
+    "eval:record": "tsx evals/run.ts --mode=record",
+    "eval:live": "tsx evals/run.ts --mode=live",
+    "eval:view": "npx -y promptfoo@0.128.0 view",
+    "mcp": "dotenv -e .env.local -e .env -- tsx src/mcp/stdio.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test:integration": ": \"${TEST_DATABASE_URL:?set TEST_DATABASE_URL to a disposable, migrated + seeded Postgres database}\" && vitest run integration",
+    "eval:promote": "tsx evals/promote.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@google/genai": "^2.8.0",
+    "@langfuse/otel": "^6.2.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@opentelemetry/api": "~1.9.1",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.223.3",
+    "@opentelemetry/resources": "^2.12.2",
+    "@opentelemetry/sdk-trace-base": "^2.12.2",
+    "@opentelemetry/sdk-trace-node": "^2.12.2",
+    "@opentelemetry/semantic-conventions": "^1.45.0",
     "@prisma/client": "^6.19.3",
     "@radix-ui/react-dialog": "^1.1.16",
     "@radix-ui/react-dropdown-menu": "^2.1.17",
@@ -44,6 +60,7 @@
     "lucide-react": "^1.17.0",
     "next": "16.2.9",
     "papaparse": "^5.5.3",
+    "pino": "^10.4.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "recharts": "^3.8.1",

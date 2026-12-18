@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, ArrowRight, Mail, Lock } from "lucide-react";
+import { Loader2, ArrowRight, Mail, Lock, Building2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,21 +64,24 @@ export function LoginForm({ next }: { next: string }) {
     <div className="space-y-4">
       {/* PLUS: one-tap demo logins for reviewers (seeded accounts; no secrets typed). */}
       <div className="space-y-2">
-        <p className="text-center text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-          Demo logins — for reviewer access
-        </p>
+        <p className="eyebrow text-center">Demo logins for reviewers</p>
         <div className="grid grid-cols-2 gap-2">
           {DEMO_LOGINS.map((d) => (
             <Button
               key={d.label}
               type="button"
-              variant="secondary"
+              variant="outline"
               onClick={() => demo(d)}
               disabled={busy}
-              className="h-auto flex-col gap-0.5 py-2"
+              className="group h-auto justify-start gap-2.5 px-3 py-2.5 text-left hover:border-primary/40"
             >
-              <span className="text-sm font-medium">{d.label}</span>
-              <span className="text-[11px] font-normal text-muted-foreground">{d.sub}</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                {d.label === "Admin" ? <Building2 aria-hidden /> : <User aria-hidden />}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{d.label}</span>
+                <span className="block text-[11px] font-normal text-muted-foreground">{d.sub}</span>
+              </span>
             </Button>
           ))}
         </div>

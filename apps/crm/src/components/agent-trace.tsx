@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, ChevronRight, Loader2, RefreshCw, Sparkles, Wrench, X } from "lucide-react";
+import { BookmarkPlus, Brain, Check, ChevronDown, ChevronRight, FileText, Layers, Loader2, Megaphone, RefreshCw, Search, ShieldCheck, Sparkles, TrendingUp, Users, Wrench, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AgentTrace as Trace, StepEntry, StepStatus } from "@/lib/agent/trace";
 
@@ -18,7 +18,25 @@ const TOOL_LABEL: Record<string, string> = {
   get_campaign_learnings: "Check past learnings",
   draft_message: "Draft message",
   propose_campaign: "Propose campaign",
+  recall_memory: "Recall memory",
+  save_memory: "Save to memory",
+  search_memory: "Search memory",
+  compact_context: "Compact context",
+  verify: "Verify answer",
   model: "Model",
+};
+
+const TOOL_ICON: Record<string, LucideIcon> = {
+  analyse_audience: Users,
+  get_past_performance: TrendingUp,
+  get_campaign_learnings: TrendingUp,
+  draft_message: FileText,
+  propose_campaign: Megaphone,
+  recall_memory: Brain,
+  save_memory: BookmarkPlus,
+  search_memory: Search,
+  compact_context: Layers,
+  verify: ShieldCheck,
 };
 
 const toolLabel = (tool: string) => TOOL_LABEL[tool] ?? tool;
@@ -57,15 +75,18 @@ function StatusIcon({ status }: { status: StepStatus }) {
 
 function StepRow({ step }: { step: StepEntry }) {
   const isModel = step.tool === "model"; // a provider re-sample (retry/recovered)
+  const isGuard = step.tool === "verify" || step.tool === "recall_memory" || step.tool === "compact_context";
   const argStr = fmtArgs(step.args);
+  const Icon = TOOL_ICON[step.tool] ?? Wrench;
   return (
-    <div className="flex items-start gap-2.5 py-1.5">
+    <div className="group relative flex items-start gap-2.5 py-1.5 animate-in fade-in slide-in-from-left-1 duration-300">
       <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
         <StatusIcon status={step.status} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
-          <span className={cn("text-sm font-medium", isModel && "text-amber-600 dark:text-amber-500")}>
+          <Icon className={cn("h-3.5 w-3.5 shrink-0 translate-y-0.5", isGuard ? "text-violet-500" : "text-muted-foreground")} />
+          <span className={cn("text-sm font-medium", isModel && "text-amber-600 dark:text-amber-500", isGuard && "text-violet-600 dark:text-violet-400")}>
             {toolLabel(step.tool)}
           </span>
           {argStr && <span className="truncate font-mono text-[11px] text-muted-foreground">{argStr}</span>}

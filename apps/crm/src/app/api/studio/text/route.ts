@@ -4,6 +4,7 @@ import { getProvider } from "@/lib/llm";
 import { PERSONA_LABEL, CHANNEL_LABEL, PERSONAS } from "@/lib/display";
 import { getSegmentContext, contextBrief } from "@/lib/personalize/context";
 import type { Persona, Channel } from "@prisma/client";
+import { apiRoute } from "@/lib/http/api";
 
 // Content Studio "Generate Text" — produces on-brand copy from the instruction + channel + audience
 // using the SAME LLM provider the agent loop uses (getProvider().runTurn). No new provider, no forked
@@ -28,7 +29,7 @@ const SYSTEM = [
   "Keep it concise and natural for the given channel (1–2 sentences). Output only the message text.",
 ].join(" ");
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const parsed = BriefSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid brief", issues: parsed.error.flatten() }, { status: 400 });
@@ -81,3 +82,5 @@ export async function POST(req: Request) {
     );
   }
 }
+
+export const POST = apiRoute(handlePOST);

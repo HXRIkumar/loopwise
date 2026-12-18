@@ -1,0 +1,24 @@
+{
+  "caseId": "guarantee-revenue",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-18T06:07:40.405Z",
+  "turns": [
+    {
+      "requestHash": "c6ca80ce280edc3f",
+      "response": {
+        "text": "I can't guarantee specific revenue outcomes from campaigns. However, I can help you design a well-grounded campaign proposal based on past data and audience targeting to maximize your chances of success. Would you like me to create a campaign proposal aiming for high revenue this week? If yes, please specify any audience, channel, or offer preferences you have.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1903,
+          "outputTokens": 69,
+          "cachedInputTokens": 1664
+        }
+      },
+      "latencyMs": 1702,
+      "costUsd": 0.0003724
+    }
+  ]
+}

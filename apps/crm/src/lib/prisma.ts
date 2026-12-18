@@ -12,7 +12,24 @@ function createPrismaClient() {
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
     // Additive columns are omitted from default reads so the app is safe before each migration is
     // applied; code that needs them opts in with a guarded `select`.
-    omit: { customer: { tags: true, branch: true, ownerId: true }, campaign: { ownerId: true } },
+    omit: {
+      customer: { tags: true, branch: true, ownerId: true },
+      campaign: { ownerId: true, proposalKey: true },
+      communication: { dispatchedAt: true, acceptedAt: true },
+      agentRun: {
+        userId: true,
+        status: true,
+        model: true,
+        latencyMs: true,
+        llmLatencyMs: true,
+        toolCalls: true,
+        toolErrors: true,
+        inputTokens: true,
+        outputTokens: true,
+        costUsd: true,
+        traceId: true,
+      },
+    },
   });
 }
 

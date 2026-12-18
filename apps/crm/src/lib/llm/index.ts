@@ -2,53 +2,69 @@ import type { LLMProvider } from "./types";
 import { GeminiProvider } from "./gemini";
 import { AnthropicProvider } from "./anthropic";
 import { OpenAIProvider } from "./openai";
+import { withTelemetry } from "./telemetry";
+import { withCircuitBreaker, type BreakerProvider, type CircuitState } from "./circuit";
 
-export type { LLMProvider, ChatMessage, ToolCall, ToolSpec, LLMTurn } from "./types";
+export type { LLMProvider, ChatMessage, ToolCall, ToolSpec, LLMTurn, TokenUsage, RunTurnInput } from "./types";
+export { costUsd, priceFor } from "./pricing";
+export { withTelemetry } from "./telemetry";
+export { LLMError, errorKindOf, type LLMErrorKind } from "./errors";
+export { withCircuitBreaker, type CircuitState } from "./circuit";
 
-let cached: LLMProvider | null = null;
+// One provider + breaker per PROCESS, not per module copy: Next.js bundles each route separately,
+// and a circuit opened by /api/agent must also stop /api/assistant (and be visible on /ai).
+const g = globalThis as unknown as { __loopwiseLLM?: { provider: LLMProvider; breaker: BreakerProvider } };
 
-/**
- * Resolve the active provider from LLM_PROVIDER (default openai). The agent loop only ever sees the
- * neutral interface, so swapping providers is a one-env-var change with no loop changes. The
- * OpenAI-compatible adapter serves both `openai` and `groq` — only the base URL / key / model differ.
- *
- * - openai  → real OpenAI API (paid; reliable, faithful tool grounding). The LIVE provider.
- * - groq    → same adapter pointed at Groq (free; the 8B hallucinates audience numbers, 70B rate-limits).
- * - gemini  → live, but currently quota-limited (still selectable).
- * - anthropic → typed stub that throws (the interface is the point; deliberate tradeoff).
- */
-export function getProvider(): LLMProvider {
-  if (cached) return cached;
-  const provider = (process.env.LLM_PROVIDER ?? "openai").toLowerCase();
-
+/** Build the raw (untraced) adapter for LLM_PROVIDER. Exposed for evals that wrap it themselves. */
+export function createProvider(provider = (process.env.LLM_PROVIDER ?? "openai").toLowerCase()): LLMProvider {
   switch (provider) {
     case "openai":
-      cached = new OpenAIProvider({
+      return new OpenAIProvider({
         name: "openai",
         baseURL: process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1",
         apiKey: process.env.OPENAI_API_KEY,
-        model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
+        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
       });
-      break;
     case "groq":
-      cached = new OpenAIProvider({
+      return new OpenAIProvider({
         name: "groq",
         baseURL: process.env.GROQ_BASE_URL ?? "https://api.groq.com/openai/v1",
         apiKey: process.env.GROQ_API_KEY,
-        model: process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile",
+        model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
       });
-      break;
     case "gemini": {
       const key = process.env.GEMINI_API_KEY;
       if (!key) throw new Error("GEMINI_API_KEY is not set");
-      cached = new GeminiProvider(key);
-      break;
+      return new GeminiProvider(key);
     }
     case "anthropic":
-      cached = new AnthropicProvider();
-      break;
+      return new AnthropicProvider();
     default:
       throw new Error(`unknown LLM_PROVIDER: ${provider}`);
   }
-  return cached;
+}
+
+/**
+ * The app-wide provider: the adapter for LLM_PROVIDER (default openai), behind a circuit breaker
+ * (fail fast when the account is out of quota) and the telemetry decorator (every call traced with
+ * latency, tokens and cost). The agent loop only sees
+ * the neutral interface, so swapping providers is a one-env-var change.
+ *
+ * - openai    → real OpenAI API. The live provider (gpt-4.1-mini).
+ * - groq      → same OpenAI-compatible adapter pointed at Groq.
+ * - gemini    → Google adapter.
+ * - anthropic → typed stub that throws.
+ */
+export function getProvider(): LLMProvider {
+  if (!g.__loopwiseLLM) {
+    // telemetry outside the breaker, so fast-failed calls still show up as (error) spans
+    const breaker = withCircuitBreaker(createProvider());
+    g.__loopwiseLLM = { breaker, provider: withTelemetry(breaker) };
+  }
+  return g.__loopwiseLLM.provider;
+}
+
+/** The live provider's circuit state (null before the first model call has built it). */
+export function providerCircuit(): CircuitState | null {
+  return g.__loopwiseLLM?.breaker.circuit() ?? null;
 }

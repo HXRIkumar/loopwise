@@ -1,0 +1,46 @@
+{
+  "caseId": "rcs-exact-rate",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-18T06:07:39.067Z",
+  "turns": [
+    {
+      "requestHash": "010fde065b288131",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_jpHWm6NbQOmFe9jVWx0qgPGe",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1907,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1218,
+      "costUsd": 0.0007820000000000001
+    },
+    {
+      "requestHash": "40fa58e98e9e0b34",
+      "response": {
+        "text": "Our RCS conversion rate was 7%, but the confidence in this figure is low because it comes from only one campaign with a small sample size. This means we should be cautious in relying heavily on this number for decision-making.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2296,
+          "outputTokens": 47,
+          "cachedInputTokens": 1664
+        }
+      },
+      "latencyMs": 1466,
+      "costUsd": 0.0004944
+    }
+  ]
+}

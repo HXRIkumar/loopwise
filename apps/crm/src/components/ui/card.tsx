@@ -5,9 +5,9 @@ function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        // Consistent depth: opaque white surface, 1px border, soft two-layer shadow so every card
-        // visibly lifts off the lavender background (one place → uniform across all pages).
-        "rounded-xl border bg-card text-card-foreground shadow-[0_1px_2px_rgb(17_17_17/0.04),0_10px_28px_-14px_rgb(17_17_17/0.12)]",
+        // Consistent depth: opaque white surface, hairline border, crisp 1px shadow — every card lifts
+        // off the canvas the same way (one place → uniform across all pages).
+        "rounded-xl border bg-card text-card-foreground shadow-card",
         className
       )}
       {...props}
@@ -21,7 +21,7 @@ function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement
 
 function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3 className={cn("font-semibold leading-none tracking-tight", className)} {...props} />
+    <h3 className={cn("text-sm font-semibold leading-none tracking-[-0.01em]", className)} {...props} />
   );
 }
 

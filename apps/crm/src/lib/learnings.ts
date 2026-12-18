@@ -23,6 +23,9 @@ export type ChannelLearning = {
   clickedPct: number;
   convertedPct: number;
   attributedRevenue: number;
+  /** Orders attributed to this channel's messages, and their mean value (the basis for revenue estimates — not LTV). */
+  attributedOrders: number;
+  avgOrderValue: number | null;
   lowConfidence: boolean;
 };
 
@@ -47,6 +50,7 @@ export type ChannelStatInput = {
   clickRate: number;
   convertRate: number;
   attributedRevenue: number;
+  attributedOrders?: number;
 };
 
 function headlineFor(best: ChannelLearning | null, persona: PersonaSignal | null): string {
@@ -86,6 +90,8 @@ export function computeLearnings(
         clickedPct: c.clickRate,
         convertedPct: c.convertRate,
         attributedRevenue: c.attributedRevenue,
+        attributedOrders: c.attributedOrders ?? 0,
+        avgOrderValue: c.attributedOrders ? Math.round(c.attributedRevenue / c.attributedOrders) : null,
         lowConfidence: campaigns < MIN_CONFIDENT_CAMPAIGNS || c.sent < MIN_CONFIDENT_SENT,
       };
     })
