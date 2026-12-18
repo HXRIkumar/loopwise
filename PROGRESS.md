@@ -178,23 +178,26 @@ Each requirement from the overnight brief, checked against the repo rather than 
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| Branch `night-1218` | done | every commit is on it; nothing pushed |
+| Branch `night-1218` | done | pushed (with your approval) and open as [PR #3](https://github.com/HXRIkumar/xeno-loop/pull/3); main's README change merged in |
 | LLM key works | done | OpenAI `gpt-4.1-mini`: 200 after the top-up. (A first check read `.env.local`, which has no key, and got a 401; `.env` is where the key lives.) |
 | Rename, no "xeno" | done, except the folder | `git grep -i xeno` finds only a coincidence inside a lockfile hash and this file's notes. Your local Docker container is now `loopwise-pg` (12:25; same data and port; `docker rename loopwise-pg xeno-loop-pg` reverts it). Left: the local folder `xeno-loop` and the GitHub repo name (see below). |
 | Backend quality | done | queue, idempotency, retries, circuit breaker, typed errors, validation, logging, indexes, per-record access, rate/spend limits (README "Backend engineering") |
-| Golden set + Promptfoo evals in CI | done | 42 cases, `.github/workflows/ci.yml` (replay on every PR, live on demand). The CI steps were run locally: typecheck, lint, 282 + 47 unit tests and build all pass with CI's placeholder DB; 32/32 integration tests; eval replay 42/42. Not yet run *on GitHub*, because that needs the push you haven't approved. |
-| Tracing: latency, tokens, cost per request | done | A live request through the app reached the local OTLP sink with 2 chat spans (tokens, cache hits, cost), 1 tool span and a root span with totals ($0.00122). The Langfuse path is tested against a local recorder: the right endpoint and auth, with contact details masked. To see it in Langfuse itself, add `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` from a free Langfuse Cloud project. |
+| Golden set + Promptfoo evals in CI | done | 42 cases, `.github/workflows/ci.yml`. **Ran on GitHub for PR #3 (13:00 IST): all 3 jobs green**: typecheck/lint/unit/build, integration on a Postgres service, replayed evals 100%. |
+| Tracing: latency, tokens, cost per request | done | **Self-hosted Langfuse, verified live**: `npm run langfuse` starts it on localhost:3100. A live agent request (trace `27937c0a…`) landed as AGENT + 2 GENERATIONs (model, tokens, cost) + TOOL, matching the local OTLP sink. Dashboard login is in `observability/langfuse/.env`. |
 | MCP server | done | stdio + Streamable HTTP, role-scoped (`apps/crm/src/mcp`) |
 | Tests all passing | done | 282 CRM unit, 32 integration, 47 + 8 channel |
 | README | done | problem, Mermaid architecture diagram, `npm install && npm run up`, eval pass rate, p95, cost per request, design decisions, what's next |
 
-## What only you can do (each needs your permission or your account)
+## What only you can do
 
-1. **Run CI on GitHub.** Approve a push of `night-1218` and I'll open the PR. Every CI step already passes locally.
-2. **See traces in Langfuse.** Create a free project at cloud.langfuse.com and put `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` in `.env`. Then restart `npm run dev`; every agent run appears as a trace with its tool calls, tokens and cost. The export itself is tested against a local recorder.
-3. **Rename the folder and repo.** Do both when no session is running in the folder:
-   - `mv ~/Developer/xeno-loop ~/Developer/loopwise`. Nothing inside it uses an absolute path; the `.env` symlinks are relative.
+1. **Review and merge [PR #3](https://github.com/HXRIkumar/xeno-loop/pull/3).** CI is green. Before deploying, apply the four new migrations to Supabase and set `WEBHOOK_SIGNING_SECRET` on both services.
+2. **Vercel made a preview deployment of the branch** (your GitHub integration builds every push). It's a preview, not production, and its build runs no migrations, but at runtime it uses whatever database Vercel's Preview environment points at. If that is the production Supabase, the new code reads it safely (new columns are omitted until migrated), but don't use the preview until the migrations are applied.
+3. **Rename the folder and repo** when no session is running in the folder:
+   - `mv ~/Developer/xeno-loop ~/Developer/loopwise`. Nothing inside it uses an absolute path.
    - Rename the repo on GitHub, then update the remote with `git remote set-url origin <new url>`.
+   - The Vercel and Render service URLs keep their old names unless you rename those projects.
+4. **Local Langfuse uses ~2–3 GB of images and six containers.** `npm run langfuse -- down` stops it (data kept), and `npm run langfuse` brings it back.
+5. **Your GitHub CLI's active account is now HXRIkumar** (you switched it). Switch back with `gh auth switch -u harshaarul` if you need to.
 
 ## Next
 
