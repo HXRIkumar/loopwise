@@ -233,7 +233,8 @@ export async function recallMemories(query: string, ownerUserId: string | null, 
   }));
 }
 
-function ago(d: Date, now = Date.now()): string {
+/** Age as the model reads it. Relative, so the same memory reads the same on any day. */
+export function ago(d: Date, now = Date.now()): string {
   const days = Math.floor((now - d.getTime()) / 86_400_000);
   return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
 }
