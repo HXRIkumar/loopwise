@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, Phone, IndianRupee, ShoppingBag, CalendarClock, Receipt, Send } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { canAccess } from "@/lib/scope-guard";
 import { PageHeader } from "@/components/page-header";
 import { PersonaBadge, ChannelBadge, CommStatusBadge } from "@/components/badges";
 import { CustomerTagsEditor } from "@/components/customer-tags-editor";
@@ -40,7 +41,8 @@ export default async function CustomerDetailPage({
     },
   });
 
-  if (!customer) notFound();
+  // employees only open customers they own (out of scope reads as not found)
+  if (!customer || !(await canAccess("customer", id))) notFound();
 
   // Manual tags live in Customer.tags (additive migration). Read them guarded — if the column isn't
   // applied yet, fall back to none. Derived tags always compute in-memory.

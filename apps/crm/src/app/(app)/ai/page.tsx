@@ -54,7 +54,7 @@ export default async function AiOpsPage() {
   const session = await getSession();
   const scope = getDataScope(session);
   // admins see the whole team's runs; everyone else sees their own
-  const { stats, series, recent } = await loadProdStats(14, scope.isAdmin ? undefined : (session?.userId ?? null));
+  const { stats, series, recent } = await loadProdStats(14, scope.isAdmin ? "all" : { userId: session?.userId ?? "" });
   const memory = await loadMemoryStats();
   const circuit = providerCircuit();
   const latest = LATEST_EVAL;

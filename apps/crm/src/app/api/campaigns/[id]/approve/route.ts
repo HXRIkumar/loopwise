@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { approveCampaign } from "@/lib/campaigns";
 import { apiRoute } from "@/lib/http/api";
+import { requireAccess } from "@/lib/scope-guard";
 import { withIdempotency } from "@/lib/http/idempotency";
 import { recordApprovalMemory } from "@/lib/memory/outcomes";
 import { getSession } from "@/lib/session";
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 async function handlePOST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await requireAccess("campaign", id);
   const ok = await approveCampaign(id);
   if (!ok) {
     return NextResponse.json({ error: "campaign not in PROPOSED state" }, { status: 409 });

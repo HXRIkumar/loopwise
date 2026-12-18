@@ -4,6 +4,7 @@ import { computeCampaignFunnel } from "@/lib/funnel";
 import { getProvider } from "@/lib/llm";
 import { inr } from "@/lib/utils";
 import { apiRoute } from "@/lib/http/api";
+import { requireAccess } from "@/lib/scope-guard";
 
 export const maxDuration = 30;
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
  */
 async function handlePOST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await requireAccess("campaign", id);
   const funnel = await computeCampaignFunnel(id);
   if (!funnel) return NextResponse.json({ error: "not found" }, { status: 404 });
 

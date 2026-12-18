@@ -74,9 +74,16 @@ export type RecentRun = {
   campaignId: string | null;
 };
 
-export async function loadProdStats(days = 14, userId?: string | null): Promise<{ stats: ProdStats; series: DayPoint[]; recent: RecentRun[] }> {
+/**
+ * @param scope "all" (admins) or one user's runs. Explicit on purpose: a missing user id used to
+ *              mean "everyone". Now `{ userId: "" }` matches nothing.
+ */
+export async function loadProdStats(
+  days = 14,
+  scope: "all" | { userId: string } = "all"
+): Promise<{ stats: ProdStats; series: DayPoint[]; recent: RecentRun[] }> {
   const since = new Date(Date.now() - days * 86_400_000);
-  const who = userId === undefined ? null : userId; // undefined → everyone (admin view)
+  const who = scope === "all" ? null : scope.userId;
   try {
     const [agg] = await prisma.$queryRaw<
       {
@@ -120,7 +127,7 @@ export async function loadProdStats(days = 14, userId?: string | null): Promise<
       GROUP BY 1 ORDER BY 1`;
 
     const recentRows = await prisma.agentRun.findMany({
-      where: { latencyMs: { not: null }, ...(who ? { userId: who } : {}) },
+      where: { latencyMs: { not: null }, ...(who !== null ? { userId: who } : {}) },
       orderBy: { createdAt: "desc" },
       take: 12,
       select: {

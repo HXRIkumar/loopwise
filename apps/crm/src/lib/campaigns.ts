@@ -101,8 +101,8 @@ export type FireResult =
  */
 export const DISPATCH_CLAIM_TTL_MS = 10 * 60 * 1000;
 
-/** Most recipients per /send/batch request: the channel service rejects larger batches. */
-const CHANNEL_BATCH_MAX = 5000;
+/** Most recipients per /send/batch request: the channel service rejects larger batches. (Env override for tests.) */
+const channelBatchMax = () => Number(process.env.CHANNEL_BATCH_MAX) || 5000;
 
 // Interactive-transaction bounds — same env knobs and reasoning as lib/receipts.ts: Prisma's defaults
 // (5 s / 2 s) expire mid-flight (P2028) on a high-latency pooled link, and this one inserts a whole
@@ -183,7 +183,13 @@ export async function fireCampaign(campaignId: string): Promise<FireResult> {
     return { ok: true, fired: 0 };
   }
 
-  if (!(await dispatch(claimed))) return { ok: false, code: "DISPATCH_FAILED" };
+  const sent = await dispatch(claimed);
+  if (!sent.ok) {
+    // earlier batches may already be out: then the campaign is SENDING (receipts can complete it,
+    // and a re-fire, allowed in SENDING, retries only the released rows)
+    if (sent.accepted > 0) await markSending(campaignId);
+    return { ok: false, code: "DISPATCH_FAILED" };
+  }
   await markSending(campaignId);
   return { ok: true, fired: claimed.length };
 }
@@ -192,7 +198,7 @@ export async function fireCampaign(campaignId: string): Promise<FireResult> {
  * Hand claimed rows to the channel service, recording acceptance per batch. On failure the rest of
  * the claim is released (accepted batches stay accepted), so a re-fire retries exactly those rows.
  */
-async function dispatch(claimed: ClaimedComm[]): Promise<boolean> {
+async function dispatch(claimed: ClaimedComm[]): Promise<{ ok: boolean; accepted: number }> {
   const contacts = await prisma.customer.findMany({
     where: { id: { in: [...new Set(claimed.map((c) => c.customerId))] } },
     select: { id: true, email: true, phone: true },
@@ -213,21 +219,22 @@ async function dispatch(claimed: ClaimedComm[]): Promise<boolean> {
   // wake a possibly-cold channel service, then dispatch resiliently
   if (!(await wakeChannel())) {
     await release(claimed.map((c) => c.id));
-    return false;
+    return { ok: false, accepted: 0 };
   }
-  for (let i = 0; i < sends.length; i += CHANNEL_BATCH_MAX) {
-    const batch = sends.slice(i, i + CHANNEL_BATCH_MAX);
+  const max = channelBatchMax();
+  for (let i = 0; i < sends.length; i += max) {
+    const batch = sends.slice(i, i + max);
     try {
       await sendBatchToChannel(batch);
     } catch {
       await release(sends.slice(i).map((s) => s.communicationId));
-      return false;
+      return { ok: false, accepted: i };
     }
     // the channel service owns these now: no later fire may hand them over again
     const ids = batch.map((s) => s.communicationId);
     await prisma.communication.updateMany({ where: { id: { in: ids } }, data: { acceptedAt: new Date() } });
   }
-  return true;
+  return { ok: true, accepted: sends.length };
 }
 
 /**
