@@ -4,6 +4,7 @@ import { ChevronRight, Users, Sparkles, Wrench, Target, Radio, Activity } from "
 import type { CampaignStatus, Channel } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { canAccess } from "@/lib/scope-guard";
+import { unsentCount } from "@/lib/campaigns";
 import { PageHeader } from "@/components/page-header";
 import { CampaignStatusBadge, ChannelBadge } from "@/components/badges";
 import { CampaignActions } from "@/components/campaign-actions";
@@ -112,6 +113,9 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
   // employees only open campaigns they own (out of scope reads as not found)
   if (!campaign || !(await canAccess("campaign", id))) notFound();
 
+  // a partly-sent campaign stays SENDING: offer to resume what never reached the delivery service
+  const unsent = campaign.status === "SENDING" ? await unsentCount(campaign.id).catch(() => 0) : 0;
+
   const parsedFilter = SegmentFilterSchema.safeParse(campaign.segmentSnapshotJson);
   const filterDesc = parsedFilter.success ? describeFilter(parsedFilter.data) : "Custom audience";
   const preview = renderMessage(campaign.messageTemplate, {
@@ -208,7 +212,7 @@ export default async function CampaignDetailPage({ params }: { params: Promise<{
         description={campaign.goal}
       >
         <CampaignStatusBadge status={status} />
-        <CampaignActions id={campaign.id} status={status} />
+        <CampaignActions id={campaign.id} status={status} unsent={unsent} />
       </PageHeader>
 
       <div className="space-y-6 px-4 py-6 sm:px-8 sm:py-8">

@@ -118,7 +118,9 @@ describe.skipIf(!TEST_DB)("fireCampaign + idempotency on a real database", () =>
       expect(await statusOf(c.id)).toBe("SENDING");
 
       const comms = await prisma.communication.count({ where: { campaignId: c.id } });
+      expect(await campaigns.unsentCount(c.id)).toBe(comms - 2); // what "Resume sending" offers
       expect(await campaigns.fireCampaign(c.id)).toEqual({ ok: true, fired: comms - 2 });
+      expect(await campaigns.unsentCount(c.id)).toBe(0);
       expect(sent).toHaveLength(comms);
       expect(new Set(sent).size).toBe(comms); // nobody twice
     } finally {

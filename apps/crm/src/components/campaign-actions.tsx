@@ -11,7 +11,7 @@ import type { CampaignStatus } from "@prisma/client";
 // notice. A warm service answers in well under this, so the notice only shows on a real wake delay.
 const COLD_START_NOTICE_MS = 3000;
 
-export function CampaignActions({ id, status }: { id: string; status: CampaignStatus }) {
+export function CampaignActions({ id, status, unsent = 0 }: { id: string; status: CampaignStatus; unsent?: number }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +61,8 @@ export function CampaignActions({ id, status }: { id: string; status: CampaignSt
     }
   }
 
-  if (status !== "PROPOSED" && status !== "APPROVED") return null;
+  const resumable = status === "SENDING" && unsent > 0;
+  if (status !== "PROPOSED" && status !== "APPROVED" && !resumable) return null;
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -69,6 +70,15 @@ export function CampaignActions({ id, status }: { id: string; status: CampaignSt
         <Button onClick={() => act("approve")} disabled={busy}>
           {busy ? <Loader2 className="animate-spin" /> : <Check />} Approve
         </Button>
+      ) : resumable ? (
+        <>
+          <Button onClick={() => act("fire")} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />} Resume sending
+          </Button>
+          <span className="max-w-xs text-right text-xs text-muted-foreground">
+            {unsent} {unsent === 1 ? "message" : "messages"} didn't reach the delivery service. Only those go out; nobody gets a message twice.
+          </span>
+        </>
       ) : (
         <Button onClick={() => act("fire")} disabled={busy}>
           {busy ? <Loader2 className="animate-spin" /> : <Send />} Fire campaign
@@ -85,8 +95,8 @@ export function CampaignActions({ id, status }: { id: string; status: CampaignSt
           <div className="flex items-start gap-2">
             <RefreshCw className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
             <p className="text-xs leading-relaxed text-foreground/80">
-              The delivery service was waking up (free-tier cold start). It should be ready now — tap{" "}
-              <strong>Fire again</strong> to retry.
+              The delivery service didn&apos;t take every message (it may have been waking up). Nothing is lost: tap{" "}
+              <strong>Fire again</strong> and only the unsent messages go out.
             </p>
           </div>
           <Button size="sm" className="mt-2 w-full" onClick={() => act("fire")} disabled={busy}>

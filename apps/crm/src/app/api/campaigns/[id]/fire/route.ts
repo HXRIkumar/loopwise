@@ -25,7 +25,7 @@ const REASON: Record<string, { status: number; message: string }> = {
   // 503 = transient: rows are persisted, campaign is still re-fireable; just try again shortly.
   DISPATCH_FAILED: {
     status: 503,
-    message: "channel service is waking up — try firing again in a few seconds",
+    message: "the delivery service didn't take every message (it may be waking up). Nothing is lost: fire again and only unsent messages go out",
   },
 };
 
