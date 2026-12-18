@@ -211,6 +211,8 @@ npm install && npm run up
 
 Spans use the **OpenTelemetry GenAI semantic conventions** plus Langfuse's attributes, so the same instrumentation renders in **Langfuse** (set `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY`) or any OTLP backend such as Arize Phoenix, Jaeger or Grafana Tempo (set `OTEL_EXPORTER_OTLP_ENDPOINT`). Nothing configured → no-op spans. Prompts and completions are attached only with `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true`, and then PII-masked for every exporter. Spans are flushed with `after()` once each response is sent, so a serverless freeze can't drop them.
 
+**Langfuse, self-hosted, one command.** `npm run langfuse` starts Langfuse locally in Docker (adapted from its official compose: no default passwords, its own telemetry off, only the UI exposed, on <http://localhost:3100>). It provisions a project with API keys and prints the three `.env` lines that send the CRM's traces there. No account needed; `npm run langfuse -- down` stops it. Verified with a live run: the trace lands as one AGENT observation with two GENERATIONs (model snapshot, input/output tokens, cost) and a TOOL call.
+
 No backend handy? `npm run traces` prints spans as they arrive:
 
 ```

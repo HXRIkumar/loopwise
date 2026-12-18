@@ -21,7 +21,8 @@
     "eval": "npm --workspace apps/crm run eval",
     "eval:record": "npm --workspace apps/crm run eval:record",
     "mcp": "npm --silent --workspace apps/crm run mcp",
-    "traces": "node scripts/otlp-sink.mjs"
+    "traces": "node scripts/otlp-sink.mjs",
+    "langfuse": "node scripts/langfuse.mjs"
   },
   "engines": {
     "node": ">=22.12.0"
