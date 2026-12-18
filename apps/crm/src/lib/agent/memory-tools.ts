@@ -4,7 +4,7 @@
  * and SEARCH memory explicitly ("what do you remember about our Diwali campaigns?").
  */
 import { z } from "zod";
-import { recallMemories, rejectMemory, sanitizeMemory, saveMemory, MAX_MEMORY_CHARS } from "@/lib/memory/memory";
+import { ago, recallMemories, rejectMemory, sanitizeMemory, saveMemory, MAX_MEMORY_CHARS } from "@/lib/memory/memory";
 import { ToolInputError, validate, type Tool } from "./tool-types";
 import { extractNumbers, impliedDays, numbersIn, ungroundedNumbers } from "./grounding";
 
@@ -89,7 +89,7 @@ export const searchMemoryTool: Tool = {
     const hits = await recallMemories(query, ctx.userId, 8);
     return {
       count: hits.length,
-      memories: hits.map((m) => ({ kind: m.kind, content: m.content, source: m.source, savedAt: m.createdAt.toISOString().slice(0, 10) })),
+      memories: hits.map((m) => ({ kind: m.kind, content: m.content, source: m.source, saved: ago(m.createdAt) })),
     };
   },
 };
