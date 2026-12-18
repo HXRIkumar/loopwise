@@ -238,6 +238,23 @@ async function dispatch(claimed: ClaimedComm[]): Promise<{ ok: boolean; accepted
 }
 
 /**
+ * Messages of a SENDING campaign that never reached the channel service and that no live fire is
+ * dispatching: what a "Resume sending" would send now. A partly-failed send leaves the campaign
+ * SENDING (some messages are out), so without this nothing in the UI could finish it.
+ */
+export async function unsentCount(campaignId: string): Promise<number> {
+  const staleBefore = new Date(Date.now() - DISPATCH_CLAIM_TTL_MS);
+  return prisma.communication.count({
+    where: {
+      campaignId,
+      status: "QUEUED",
+      acceptedAt: null,
+      OR: [{ dispatchedAt: null }, { dispatchedAt: { lt: staleBefore } }],
+    },
+  });
+}
+
+/**
  * Dispatch accepted (or nothing left to send) → SENDING, so the receipt loop can complete it. If every
  * final receipt already landed while the campaign was still APPROVED (a slow or retried dispatch), the
  * receipt loop's completion check skipped it, so settle it here.
