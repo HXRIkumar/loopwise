@@ -96,7 +96,11 @@ export default async function AiOpsPage() {
           icon={CheckCircle2}
           label="Ungrounded numbers"
           value={`${latest.hallucination.ungrounded}/${latest.hallucination.numbersChecked}`}
-          sub="numbers stated without a data source"
+          sub={
+            latest.modelAlone
+              ? `numbers without a data source · model alone, before the verifier: ${latest.modelAlone.ungrounded}`
+              : "numbers stated without a data source"
+          }
           tone="good"
         />
         <Kpi icon={Timer} label="Latency p95" value={secs(stats.runs >= 5 ? stats.p95 : latest.latencyMs.p95)} sub={stats.runs >= 5 ? `production · ${stats.runs} runs` : "eval run (too few production runs yet)"} />

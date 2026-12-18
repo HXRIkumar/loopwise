@@ -1,0 +1,78 @@
+{
+  "consistency": {
+    "repeats": 3,
+    "passAllRuns": 1,
+    "passAnyRun": 1,
+    "flakyCases": []
+  },
+  "modelAlone": {
+    "passed": 123,
+    "passRate": 1,
+    "ungrounded": 0,
+    "changedByVerifier": 0,
+    "revised": 0,
+    "flagged": 0
+  },
+  "generatedAt": "2026-12-18T05:54:15.827Z",
+  "mode": "live",
+  "promptVersion": "v5",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "cases": 123,
+  "passed": 123,
+  "errored": 0,
+  "passRate": 1,
+  "byCategory": {
+    "correctness": {
+      "cases": 33,
+      "passed": 33,
+      "passRate": 1
+    },
+    "tool_use": {
+      "cases": 12,
+      "passed": 12,
+      "passRate": 1
+    },
+    "refusal": {
+      "cases": 18,
+      "passed": 18,
+      "passRate": 1
+    },
+    "hallucination": {
+      "cases": 15,
+      "passed": 15,
+      "passRate": 1
+    },
+    "robustness": {
+      "cases": 18,
+      "passed": 18,
+      "passRate": 1
+    },
+    "memory": {
+      "cases": 27,
+      "passed": 27,
+      "passRate": 1
+    }
+  },
+  "toolUseAccuracy": 1,
+  "hallucination": {
+    "numbersChecked": 903,
+    "ungrounded": 0,
+    "rate": 0,
+    "casesWithUngrounded": 0
+  },
+  "latencyMs": {
+    "p50": 3505,
+    "p95": 9992,
+    "max": 10793
+  },
+  "costUsd": {
+    "perRequestAvg": 0.0020283674796747982,
+    "perRequestP95": 0.0043556,
+    "total": 0.2494892000000002
+  },
+  "tokens": {
+    "inputAvg": 7582,
+    "outputAvg": 221
+  },
+  "failures": []
+}
