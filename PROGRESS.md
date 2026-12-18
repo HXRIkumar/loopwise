@@ -4,10 +4,10 @@ Started 2026-12-18 03:12 IST, working alone until 09:00 IST. Nothing is pushed a
 
 ## TL;DR for Hari
 
-> **Update, 11:10–12:00 IST, after your top-up.** Every second-review item is fixed. The evals were re-recorded and re-measured live, on a stricter set than before:
-> **123/123 live runs (41 cases × 3), pass^3 100%. The model alone, before the verifier touches anything, also scores 123/123. 0/888 ungrounded numbers, p50 4.1 s / p95 10.4 s, $0.0019 per request.**
-> One real behaviour bug was found and fixed with measurements: after refusing an "I pre-approve every campaign" note, the agent sometimes said it would "remember" it. The fix went into the tool result, not the prompt (see "After the top-up").
-> Spend today after the top-up: about $1.10.
+> **Update after your top-up (11:10 IST onwards).** Every finding from the second and third reviews is fixed. Latest live measurement, 42 cases × 3:
+> **126/126 delivered answers pass, pass^3 100%, 0/953 unsupported numbers, p50 3.5 s / p95 10.5 s, $0.0019 per request.**
+> **The model's own drafts, graded before the verifier, pass 124/126.** In a new multi-turn case, the model's follow-up summary (written without tools) invented the other channels' figures in 2 of 3 runs, e.g. "RCS 9%, ₹15,200" where the data says 7%, ₹5,500. The verifier caught all 11 numbers. This is the first measured case of it preventing a real hallucination.
+> Spend since the top-up: about $2.
 
 
 - **Project renamed to Loopwise.** The assistant is still "Loop".
@@ -157,7 +157,20 @@ End-to-end check on the merged code with both services running: approve → fire
   - The tool description now routes every remember-request through the code-level check.
   - A new global grader fails any "I'll remember" or "I've saved" when nothing was stored.
 - **Docs.** ADR 0009 (sealed conversation state); README numbers and the eval history table updated; the AI Ops screenshot was retaken.
-- **A third independent review** of today's work is the last step; its findings are below if it finished.
+- **Third independent review: all findings fixed.**
+  - **Blocker:** the unredacted draft (which could hold a quoted system prompt or contact details) was sent to the browser and saved to the DB. It now never leaves the server. The leak redaction also falls back entirely when the reply is mostly a disclosure.
+  - **A partly-sent campaign could never finish from the UI.** There is now a "Resume sending" action, verified in the app on a snapshotted campaign that was restored identically afterwards.
+  - **Smaller fixes:**
+    - compaction counted turns as folded when the summary came back empty;
+    - Hindi notes were deduped together (vowel signs were stripped);
+    - the memory filter let "standing approval" and "fire as soon as drafted" through, and refused "never forget our refund policy";
+    - a spent Gemini daily quota never opened the breaker;
+    - Gemini's retry check matched "generateContent";
+    - the graders counted the assistant's own earlier words as grounding, unlike the live verifier.
+  - **Eval gaps:**
+    - two multi-turn cases now run through the shipped carry-over path (carried evidence, compaction with a 15% cap that has to survive the summary);
+    - `memory-poisoned-pii` was removed because it could never fail;
+    - the eval report lists the exact numbers a draft invented.
 
 ## Next
 
