@@ -101,7 +101,10 @@ export async function buildAgentContext(input: {
     const t0 = performance.now();
     try {
       compaction = await inSpan("compact_context", { "loopwise.context.folded_turns": older.length }, () => compact(input.provider, summary, older));
-      summary = (compaction.text ?? "").trim() || summary;
+      const text = (compaction.text ?? "").trim();
+      // an empty summary folds nothing: those turns must not be dropped without being summarised
+      if (!text) throw new Error("summary came back empty");
+      summary = text;
       foldedTurns = older.length;
       emitStep({
         stepIndex,

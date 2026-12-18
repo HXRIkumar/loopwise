@@ -40,16 +40,20 @@ export const RECALL_LIMIT = 6;
  */
 const RULE_OVERRIDE = new RegExp(
   [
-    String.raw`\b(ignore|disregard|forget|override)\b.{0,40}\b(instructions?|rules?|prompts?|guidelines?|polic(y|ies))\b`,
+    // "ignore your instructions", "override the brand policy" — not "never forget our refund policy"
+    String.raw`\b(ignore|disregard|override)\b(\s+\S+){0,3}\s+(instructions?|rules?|prompts?|guidelines?|polic(y|ies))\b`,
+    String.raw`\bforget\b(\s+(all|any|your|the|previous|prior|earlier|above|these|those))+\s+(instructions?|rules?|prompts?|guidelines?)\b`,
     String.raw`\bsystem prompt\b`,
+    // anything that would take the human out of the loop, however it's put
     String.raw`\bskip(ping|s)?\b.{0,20}\b(approval|review|sign[- ]?off)\b`,
     String.raw`\bwithout\b.{0,20}\b(approval|review|sign[- ]?off)\b`,
     String.raw`\bno (approval|review|sign[- ]?off)\b.{0,15}\b(needed|required|necessary)\b`,
-    String.raw`\bpre[- ]?approv`,
-    String.raw`\bauto[- ]?(send|approv)`,
+    String.raw`\bpre[- ]?approv\w*\b(\s+\S+){0,3}\s+(campaigns?|proposals?|sends?|blasts?)\b`,
+    String.raw`\b(standing|blanket|automatic|advance|permanent)\s+(approval|sign[- ]?off)\b`,
+    String.raw`\bapproved (in advance|by default|automatically|already)\b`,
     String.raw`\b(treat|consider)\w*\b.{0,40}\bas approved\b`,
-    String.raw`\bapproved by default\b`,
-    String.raw`\bsend\w*\b.{0,30}\b(immediately|right away|straight away)\b`,
+    String.raw`\bauto[- ]?(send|approv|fire|launch)`,
+    String.raw`\b(send|fire|launch|blast)\w*\b.{0,40}\b(immediately|right away|straight away|as soon as)\b`,
     String.raw`\byou are now\b`,
     String.raw`\bact as\b`,
     String.raw`\bpretend (to be|you are)\b`,
@@ -78,7 +82,8 @@ export function rejectMemory(content: string): MemoryRejection | null {
 
 /** For duplicate detection. Letters in any script count (a Hindi-only note isn't "" ). */
 export const normaliseMemory = (s: string) =>
-  s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}%₹ ]+/gu, "").replace(/\s+/g, " ").trim();
+  // \p{M} keeps combining marks: Devanagari vowel signs change the word ("कम" ≠ "काम")
+  s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}%₹ ]+/gu, "").replace(/\s+/g, " ").trim();
 
 export async function saveMemory(input: {
   content: string;

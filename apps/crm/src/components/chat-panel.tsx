@@ -161,11 +161,14 @@ export function ChatPanel({ initialPrompt }: { initialPrompt?: string }) {
     const text = prompt.trim();
     if (!text || loading) return;
 
-    // only the turns the summary doesn't cover yet
-    const history = messages
+    // only the turns the summary doesn't cover yet (at most 40); the server's fold count is relative
+    // to what we send, so remember where that window starts
+    const unfolded = messages
       .filter((m) => !m.error && m.content)
       .map((m) => ({ role: m.role, content: m.content }))
       .slice(folded);
+    const history = unfolded.slice(-40);
+    const sentFrom = folded + (unfolded.length - history.length);
 
     setMessages((m) => [...m, { role: "user", content: text }, { role: "assistant", content: "", trace: [], streaming: true }]);
     setInput("");
@@ -183,7 +186,7 @@ export function ChatPanel({ initialPrompt }: { initialPrompt?: string }) {
       const res = await fetch("/api/agent", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ prompt: text, history: history.slice(-40), state: convState }),
+        body: JSON.stringify({ prompt: text, history, state: convState }),
       });
 
       if (!res.ok || !res.body) {
@@ -219,7 +222,7 @@ export function ChatPanel({ initialPrompt }: { initialPrompt?: string }) {
           } else if (parsed.event === "final") {
             const d = parsed.data as FinalPayload;
             if (d.state !== undefined) setConvState(d.state ?? null);
-            if (d.foldedTurns) setFolded((f) => f + d.foldedTurns!);
+            if (d.foldedTurns) setFolded(sentFrom + d.foldedTurns);
             patchLast((p) => ({
               ...p,
               content: d.finalText ?? "…",
