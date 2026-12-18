@@ -1,0 +1,146 @@
+{
+  "caseId": "winback-dormant-persona",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-18T06:07:12.530Z",
+  "turns": [
+    {
+      "requestHash": "0f49dcdbf78e2d0e",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_f7T4mEP7p0BGYlIhdpYQfHps",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1904,
+          "outputTokens": 12,
+          "cachedInputTokens": 1664
+        }
+      },
+      "latencyMs": 1230,
+      "costUsd": 0.00028159999999999996
+    },
+    {
+      "requestHash": "9f77521e89f9bcd7",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_J1y809Q1PNKts1yCnP1VtHM1",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "DORMANT"
+              ]
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2293,
+          "outputTokens": 20,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 1846,
+      "costUsd": 0.00041160000000000003
+    },
+    {
+      "requestHash": "015f32b7cc4f4ead",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_Nbv2TPWAsLEHn6HtAiB7kfNm",
+            "name": "draft_message",
+            "args": {
+              "persona": "Dormant",
+              "goal": "bring back dormant customers",
+              "tone": "warm",
+              "offer": "20% off your next purchase"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2498,
+          "outputTokens": 36,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1279,
+      "costUsd": 0.0010567999999999999
+    },
+    {
+      "requestHash": "cb9e67ce438d235c",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_AYnn46gNaYFNqIdO0G5nsCdG",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Bring Back Dormant Customers with WhatsApp",
+              "goal": "Bring back dormant customers",
+              "channel": "WHATSAPP",
+              "offer": "20% off your next purchase",
+              "messageTemplate": "Hi {name}, we've been thinking of you — it's been a while since your last StyleArc order, and your wardrobe deserves a refresh. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "DORMANT"
+                ]
+              },
+              "expectedImpact": {
+                "expectedConversions": 7,
+                "expectedRevenue": 23100
+              },
+              "reasoning": {
+                "summary": "Dormant customers convert best on WhatsApp with a 14% conversion rate and an average order value of ₹3300. There are 50 dormant customers available to target, making WhatsApp the most effective channel to bring them back with a 20% off offer.",
+                "dataPoints": [
+                  "Dormant customers count: 50",
+                  "WhatsApp conversion rate for dormant: 14%",
+                  "WhatsApp average order value: ₹3300",
+                  "Expected conversions: 7 (50 x 14%)",
+                  "Expected revenue: ₹23100 (7 x ₹3300)"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2596,
+          "outputTokens": 240,
+          "cachedInputTokens": 2176
+        }
+      },
+      "latencyMs": 4207,
+      "costUsd": 0.0007696000000000001
+    },
+    {
+      "requestHash": "07ef89fa47b3ea1d",
+      "response": {
+        "text": "I proposed a campaign to bring back dormant customers using WhatsApp, as it has the highest conversion rate (14%) and average order value (₹3300) for this segment. The audience size is 50 dormant customers, and the message offers them 20% off their next purchase with a warm, personalized tone. Expected conversions are about 7, generating estimated revenue of ₹23,100. The campaign is ready and awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 3084,
+          "outputTokens": 90,
+          "cachedInputTokens": 2688
+        }
+      },
+      "latencyMs": 1966,
+      "costUsd": 0.0005712
+    }
+  ]
+}

@@ -12,6 +12,7 @@ export type DeadLetter = {
 
 export const metrics = {
   sendsAccepted: 0,
+  duplicateSendsSkipped: 0, // a communication sent again (CRM retry / replay) that already had a lifecycle
   eventsScheduled: 0,
   eventsDeliveredOk: 0,
   eventsRetried: 0,

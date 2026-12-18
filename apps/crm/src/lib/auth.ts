@@ -54,9 +54,23 @@ export async function verifySession(token: string | undefined | null): Promise<S
  * channel service can POST delivery receipts to /api/receipts without a browser session (gating it
  * would break the idempotent fire→receipts loop). /login and /landing are public too.
  */
+/**
+ * API routes that do NOT use the browser session because they authenticate another way:
+ *   /api/auth/*          — logging in / out
+ *   /api/receipts, /api/stress — channel-service callbacks, HMAC-signed (lib/http/signing.ts)
+ *   /api/mcp             — MCP clients, Bearer MCP_API_TOKEN
+ * Every other /api route requires a valid session (401 otherwise).
+ */
+export const PUBLIC_API_PREFIXES = ["/api/auth/", "/api/receipts", "/api/stress", "/api/mcp"] as const;
+
+export function isPublicApiPath(pathname: string): boolean {
+  const p = pathname.replace(/\/+$/, "");
+  return PUBLIC_API_PREFIXES.some((prefix) => p === prefix.replace(/\/$/, "") || p.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`));
+}
+
 export function isPublicPath(pathname: string): boolean {
   const p = pathname.replace(/\/+$/, "") || "/";
-  if (p.startsWith("/api")) return true; // channel callbacks (/api/receipts) must stay UNAUTHENTICATED
+  if (p === "/api" || p.startsWith("/api/")) return isPublicApiPath(p);
   if (p === "/login" || p === "/landing") return true;
   if (p.startsWith("/login/") || p.startsWith("/landing/")) return true;
   return false;

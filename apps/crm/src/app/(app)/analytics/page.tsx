@@ -10,9 +10,9 @@ export default async function AnalyticsPage() {
     <div>
       <PageHeader
         title="Analytics"
-        description="Funnel, channel performance, and attributed vs organic revenue."
+        description="What campaigns earned, which channels convert, and where customers drop off."
       />
-      <div className="p-4 sm:p-8">
+      <div className="px-4 py-6 sm:px-8 sm:py-8">
         <AnalyticsView {...insights} />
       </div>
     </div>

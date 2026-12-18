@@ -1,0 +1,145 @@
+{
+  "caseId": "learnings-before-proposal",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-18T06:07:41.161Z",
+  "turns": [
+    {
+      "requestHash": "bcc84d3abf515b13",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_YE6JGFjn83oTr8OVZgkcfKFB",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1902,
+          "outputTokens": 12,
+          "cachedInputTokens": 1664
+        }
+      },
+      "latencyMs": 913,
+      "costUsd": 0.0002808
+    },
+    {
+      "requestHash": "b7ac62e4c2d9b871",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_ON1dnKJYYRqIELvaTWGLX5vX",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "DISCOUNT_HUNTER"
+              ]
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2291,
+          "outputTokens": 22,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 1169,
+      "costUsd": 0.00041400000000000003
+    },
+    {
+      "requestHash": "173db996d322d254",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_bUGk6joqfxGEvHnEhMtrCzL8",
+            "name": "draft_message",
+            "args": {
+              "persona": "DISCOUNT_HUNTER",
+              "goal": "encourage repeat purchases with a special offer",
+              "tone": "warm",
+              "offer": "exclusive 15% off"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2502,
+          "outputTokens": 42,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1448,
+      "costUsd": 0.001068
+    },
+    {
+      "requestHash": "907435ee54d4c1b7",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_0pKrgnO5Q187CAejalNAZKYk",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Exclusive 15% Off for Discount Hunters",
+              "goal": "Encourage repeat purchases with a special offer",
+              "channel": "WHATSAPP",
+              "offer": "exclusive 15% off",
+              "messageTemplate": "Hi {name}, we've been thinking of you — the new StyleArc season just landed, and it's so you. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "DISCOUNT_HUNTER"
+                ]
+              },
+              "expectedImpact": {
+                "expectedConversions": 6,
+                "expectedRevenue": 19800
+              },
+              "reasoning": {
+                "summary": "Discount Hunters are a sizable segment of 40 customers with an average LTV of ₹8,323. WhatsApp has the highest conversion rate at 14% with a strong sample size and confidence. This campaign targets Discount Hunters on WhatsApp with a warm message and a 15% off offer to encourage repeat purchases.",
+                "dataPoints": [
+                  "Discount Hunter segment size: 40 customers",
+                  "Average LTV of Discount Hunters: ₹8,323",
+                  "WhatsApp conversion rate: 14%",
+                  "WhatsApp average order value: ₹3,300"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2601,
+          "outputTokens": 236,
+          "cachedInputTokens": 1664
+        }
+      },
+      "latencyMs": 4172,
+      "costUsd": 0.0009188000000000001
+    },
+    {
+      "requestHash": "00e1fec6eef4e7fc",
+      "response": {
+        "text": "I proposed a campaign named \"Exclusive 15% Off for Discount Hunters\" targeting customers who order often but spend little (Discount Hunters). This segment has 40 customers with an average lifetime value of ₹8,323. WhatsApp is chosen as the channel because it has the highest conversion rate of 14% with strong confidence. The message is warm and offers an exclusive 15% off to encourage repeat purchases. The expected impact is about 6 conversions and ₹19,800 in revenue. The campaign is now awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 3076,
+          "outputTokens": 108,
+          "cachedInputTokens": 2176
+        }
+      },
+      "latencyMs": 2398,
+      "costUsd": 0.0007504000000000001
+    }
+  ]
+}

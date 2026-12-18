@@ -1,0 +1,78 @@
+{
+  "caseId": "followup-restates-earlier-numbers",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-18T06:28:00.247Z",
+  "turns": [
+    {
+      "requestHash": "35cda32db51b5f98",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_GdKPITNrCQo2vNufPIlU0ffy",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1908,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 12201,
+      "costUsd": 0.0007824
+    },
+    {
+      "requestHash": "678433956f40cf7e",
+      "response": {
+        "text": "The best channel for dormant customers has been WhatsApp, with a 14% conversion rate and ₹23,100 attributed revenue across 2 campaigns. This channel outperforms RCS, SMS, and Email for this segment. Let me know if you'd like me to propose a campaign using this insight.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2297,
+          "outputTokens": 62,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 1690,
+      "costUsd": 0.0004804
+    },
+    {
+      "requestHash": "ee4cda7b9167eabb",
+      "response": {
+        "text": "WhatsApp leads for dormant customers with a 14% conversion rate and ₹23,100 revenue, outperforming RCS (10%, ₹18,000), SMS (8%, ₹15,500), and Email (5%, ₹12,000).",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1991,
+          "outputTokens": 52,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1328,
+      "costUsd": 0.0008796000000000001
+    },
+    {
+      "requestHash": "ac40232bb706f5cb",
+      "response": {
+        "text": "WhatsApp leads for dormant customers with a 14% conversion rate and ₹23,100 revenue, outperforming RCS, SMS, and Email on both conversion rate and attributed revenue.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1110,
+          "outputTokens": 37,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1888,
+      "costUsd": 0.0005032
+    }
+  ]
+}

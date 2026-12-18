@@ -1,4 +1,5 @@
 import type { Channel } from "@prisma/client";
+import { signedJsonHeaders } from "@/lib/http/signing";
 
 export type ChannelSend = {
   communicationId: string;
@@ -26,6 +27,9 @@ function warnIfMisconfigured() {
       `[fire] CHANNEL_SERVICE_URL is "${CHANNEL_SERVICE_URL}" in a deployed environment — ` +
         `set it to your Render channel-service URL in Vercel (Production AND Preview scopes).`
     );
+  }
+  if (deployed && !process.env.WEBHOOK_SIGNING_SECRET) {
+    console.error("[fire] WEBHOOK_SIGNING_SECRET is not set in a deployed environment — the channel service will reject unsigned sends.");
   }
 }
 
@@ -73,12 +77,15 @@ export async function wakeChannel(): Promise<boolean> {
 export async function sendBatchToChannel(sends: ChannelSend[]): Promise<{ accepted: number; queued: number }> {
   const url = `${CHANNEL_SERVICE_URL}/send/batch`;
   console.log(`[fire] POST ${url} — dispatching ${sends.length} send(s)`);
+  const payload = JSON.stringify({ sends });
   let lastErr: unknown;
   for (let attempt = 0; attempt <= SEND_RETRIES; attempt++) {
     try {
       const res = await fetchWithTimeout(
         url,
-        { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sends }) },
+        // signed fresh on every attempt so a retry never carries a stale timestamp. A retry after a
+        // timeout may repeat a batch the service already accepted: it dedupes per communication.
+        { method: "POST", headers: signedJsonHeaders(url, payload), body: payload },
         SEND_TIMEOUT_MS
       );
       const body = await res.text();

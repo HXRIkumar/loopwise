@@ -43,7 +43,7 @@ export default async function CustomersPage({
           persona || q ? " matching your filters" : ""
         }, sorted by lifetime value.`}
       >
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           <CustomersFilter />
           <CustomersActions autoOpenAdd={add === "1"} />
         </div>

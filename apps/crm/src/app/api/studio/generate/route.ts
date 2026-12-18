@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getImageProvider } from "@/lib/content-studio";
+import { apiRoute } from "@/lib/http/api";
 
 // Content Studio creative generation — goes through the ImageProvider interface (library by default).
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ const BriefSchema = z.object({
   nonce: z.number().int().optional(),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const parsed = BriefSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid brief", issues: parsed.error.flatten() }, { status: 400 });
@@ -29,3 +30,5 @@ export async function POST(req: Request) {
     );
   }
 }
+
+export const POST = apiRoute(handlePOST);

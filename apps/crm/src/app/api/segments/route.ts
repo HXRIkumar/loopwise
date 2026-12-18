@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { SegmentFilterSchema } from "@/lib/segment";
+import { apiRoute } from "@/lib/http/api";
+import { withIdempotency } from "@/lib/http/idempotency";
+
+type RouteCtx = object;
 
 // Saved segments (Part 5). Reuses the existing Segment model — filterJson is the same re-resolvable
 // SegmentFilter the builder + agent use. Human-created; nothing is sent. (Branch scoping was removed
@@ -15,14 +19,14 @@ const CreateBody = z.object({
   filter: SegmentFilterSchema,
 });
 
-export async function GET() {
+async function handleGET() {
   const segments = await prisma.segment.findMany({ orderBy: { createdAt: "desc" } });
   return NextResponse.json({
     segments: segments.map((s) => ({ id: s.id, name: s.name, description: s.description, filter: s.filterJson })),
   });
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const parsed = CreateBody.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid segment" }, { status: 400 });
 
@@ -41,3 +45,9 @@ export async function POST(req: Request) {
   });
   return NextResponse.json({ id: created.id, name: created.name }, { status: 201 });
 }
+
+export const GET = apiRoute(handleGET);
+// Idempotency-Key aware: a retried POST with the same key replays the first response instead of acting twice.
+export const POST = apiRoute<RouteCtx>((req) =>
+  withIdempotency(req, `POST ${new URL(req.url).pathname}`, (r) => handlePOST(r))
+);

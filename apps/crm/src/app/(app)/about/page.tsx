@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { BUILT_BY, LINKEDIN_URL, CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/contact";
 
-export const metadata = { title: "About · Loop" };
+export const metadata = { title: "About · Loopwise" };
 
 // lucide (this build) has no brand glyphs → a generic icon + clear label for LinkedIn.
 const CONTACTS = [
@@ -15,15 +15,15 @@ const CONTACTS = [
 export default function AboutPage() {
   return (
     <div>
-      <PageHeader title="About Loop" description={`An AI marketing co-pilot — built by ${BUILT_BY}.`} />
+      <PageHeader title="About Loopwise" description={`An AI marketing co-pilot — built by ${BUILT_BY}.`} />
       <div className="space-y-6 p-4 sm:p-8">
         <Card>
           <CardContent className="space-y-3 p-6">
             <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-              <Sparkles className="h-4 w-4" /> What Loop is
+              <Sparkles className="h-4 w-4" /> What Loopwise is
             </div>
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Loop closes the marketing loop: an AI co-pilot that finds a revenue opportunity, proposes a
+              Loopwise closes the marketing loop: an AI co-pilot that finds a revenue opportunity, proposes a
               full campaign with its reasoning shown, lets the marketer approve, executes through a real
               delivery pipeline, attributes the revenue, and learns from the outcome — human-in-the-loop
               by design, so nothing reaches a customer without approval.
@@ -52,7 +52,7 @@ export default function AboutPage() {
                 </a>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground">Built for the Xeno Mini CRM take-home.</p>
+            <p className="text-xs text-muted-foreground">An AI-native CRM built end to end: agent, delivery pipeline, attribution and learning loop.</p>
           </CardContent>
         </Card>
       </div>

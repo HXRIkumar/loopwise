@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ChevronRight, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { OpportunityCard } from "@/components/opportunity-card";
@@ -15,17 +15,19 @@ export default async function OpportunitiesPage() {
   return (
     <div>
       <PageHeader
+        eyebrow={
+          <>
+            <Link href="/" className="hover:text-foreground">
+              Dashboard
+            </Link>
+            <ChevronRight className="h-3 w-3" />
+            <span>Loop suggests</span>
+          </>
+        }
         title="Opportunities"
         description="Everything Loop has spotted — fresh ones to act on, and the ones you've already addressed."
       />
-      <div className="space-y-8 p-4 sm:p-8">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> Dashboard
-        </Link>
-
+      <div className="space-y-8 px-4 py-6 sm:px-8 sm:py-8">
         {all.length === 0 ? (
           <Card>
             <CardContent className="p-6 text-sm text-muted-foreground">

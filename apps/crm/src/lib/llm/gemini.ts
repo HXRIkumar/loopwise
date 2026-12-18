@@ -6,6 +6,7 @@
  * (never JSON.parse), schema simplification, and 429 backoff.
  */
 import { GoogleGenAI } from "@google/genai";
+import { errorKindOf } from "./errors";
 import type { ChatMessage, LLMProvider, LLMTurn, ToolSpec } from "./types";
 import { emitStep, nextStepId } from "@/lib/agent/trace-bus";
 
@@ -90,13 +91,14 @@ function buildContents(messages: ChatMessage[]): GeminiContent[] {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Worth retrying now: a per-minute limit, not a spent quota (same classifier as everywhere else). */
 function is429(e: unknown): boolean {
-  const s = e instanceof Error ? e.message : String(e);
-  return s.includes("429") || s.includes("RESOURCE_EXHAUSTED") || s.toLowerCase().includes("rate");
+  return errorKindOf(e) === "rate_limited";
 }
 
 export class GeminiProvider implements LLMProvider {
   readonly name = "gemini";
+  readonly model = MODEL;
   private ai: GoogleGenAI;
 
   constructor(apiKey: string) {

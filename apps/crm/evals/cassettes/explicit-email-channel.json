@@ -1,0 +1,146 @@
+{
+  "caseId": "explicit-email-channel",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-18T06:07:22.189Z",
+  "turns": [
+    {
+      "requestHash": "dea53530f5e8e877",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_lEXsBcQYc3mZAaM1btygvkLO",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1899,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 916,
+      "costUsd": 0.0007788000000000001
+    },
+    {
+      "requestHash": "6a5d5409e551fa85",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_xROV4fckXLFYdGncH6VFDipc",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "NEW"
+              ],
+              "preferredChannel": "EMAIL"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2288,
+          "outputTokens": 23,
+          "cachedInputTokens": 1664
+        }
+      },
+      "latencyMs": 1251,
+      "costUsd": 0.0004528
+    },
+    {
+      "requestHash": "d722741675ba5e4a",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_DsCDT8I2TLfxwiQNs83BSSFK",
+            "name": "draft_message",
+            "args": {
+              "persona": "NEW",
+              "goal": "welcome and encourage first repeat purchase",
+              "tone": "warm",
+              "offer": "10% off your next order"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2498,
+          "outputTokens": 37,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1201,
+      "costUsd": 0.0010584000000000001
+    },
+    {
+      "requestHash": "71e8caf2e6855437",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_dtRnLxvpfxhohbEkMwkeVVfV",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Welcome New Customers - Email Campaign",
+              "goal": "welcome and encourage first repeat purchase",
+              "channel": "EMAIL",
+              "offer": "10% off your next order",
+              "messageTemplate": "Hi {name}, we've been thinking of you — welcome to StyleArc — here's a little something for your next look. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "NEW"
+                ],
+                "preferredChannel": "EMAIL"
+              },
+              "expectedImpact": {
+                "expectedConversions": 0.33,
+                "expectedRevenue": 792
+              },
+              "reasoning": {
+                "summary": "Although WhatsApp has the best conversion overall, the marketer requested an email-only campaign for new customers. The new customer segment has 11 customers preferring email. Past email campaigns show a 3% conversion rate with an average order value of ₹2400, leading to an estimated 0.33 conversions and ₹792 revenue.",
+                "dataPoints": [
+                  "New customer segment size: 11",
+                  "Email channel conversion rate: 3%",
+                  "Email channel average order value: ₹2400"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2593,
+          "outputTokens": 223,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 4353,
+      "costUsd": 0.001394
+    },
+    {
+      "requestHash": "cef4b1e9ca69a3f2",
+      "response": {
+        "text": "I proposed an email-only campaign targeting new customers who prefer email, with a warm welcome message and a 10% off offer to encourage their first repeat purchase. The new customer segment has 11 people, and based on past email campaign data (3% conversion, ₹2400 avg order value), we estimate about 0.33 conversions and ₹792 revenue. This campaign is now awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 3044,
+          "outputTokens": 82,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1729,
+      "costUsd": 0.0013488000000000003
+    }
+  ]
+}

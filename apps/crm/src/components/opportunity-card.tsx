@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -13,33 +13,34 @@ export function OpportunityCard({ o }: { o: Opportunity }) {
   return (
     <Card
       className={cn(
-        "flex flex-col border-primary/20 transition-colors hover:border-primary/40",
-        addressed && "opacity-70"
+        "flex flex-col p-5 transition-shadow hover:shadow-pop",
+        addressed && "bg-card/70 opacity-75"
       )}
     >
-      <CardContent className="flex flex-1 flex-col gap-2 p-5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] uppercase tracking-wide text-muted-foreground">{o.segmentLabel}</span>
-          {o.status === "in_progress" && <Badge variant="warning">In progress</Badge>}
-          {o.status === "addressed" && <Badge variant="muted">Addressed</Badge>}
-        </div>
-        <div className="font-medium">{o.title}</div>
-        <p className="flex-1 text-sm text-muted-foreground">{o.description}</p>
-        <div className="text-xs font-medium text-primary">
-          {o.metricPrimary} · {o.metricSecondary}
+      <div className="flex items-center justify-between gap-2">
+        <span className="eyebrow">{o.segmentLabel}</span>
+        {o.status === "in_progress" && <Badge variant="warning">In progress</Badge>}
+        {o.status === "addressed" && <Badge variant="muted">Addressed</Badge>}
+      </div>
+      <h3 className="mt-2 text-[15px] font-semibold tracking-[-0.01em]">{o.title}</h3>
+      <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">{o.description}</p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <div className="text-xs">
+          <span className="font-semibold">{o.metricPrimary}</span>
+          <span className="text-muted-foreground"> · {o.metricSecondary}</span>
         </div>
         {o.status === "open" ? (
-          <Button asChild size="sm" variant="outline" className="mt-1 w-fit">
+          <Button asChild size="sm" variant="outline">
             <Link href={`/loop?prompt=${encodeURIComponent(o.suggestedPrompt)}`}>
-              Ask Loop <ArrowRight className="h-3.5 w-3.5" />
+              Ask Loop <ArrowRight />
             </Link>
           </Button>
         ) : (
-          <span className="mt-1 text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {addressed ? "Campaign completed for this segment." : "Campaign in flight for this segment."}
           </span>
         )}
-      </CardContent>
+      </div>
     </Card>
   );
 }

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { CHANNELS } from "@/lib/display";
+import { checkSignedRequest } from "@/lib/http/signing";
+import { apiRoute } from "@/lib/http/api";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +16,19 @@ const Body = z.object({ count: z.coerce.number().int().min(1).max(5000).default(
  * the funnel and channel analytics actually move. Used by the dashboard's Stress button and as
  * the Phase 2 verification harness.
  */
-export async function POST(req: Request) {
-  const body = Body.safeParse(await req.json().catch(() => ({})));
+async function handlePOST(req: Request) {
+  // Called by the channel service's /stress (it creates real rows), so it must be signed.
+  const raw = await req.text();
+  const denied = checkSignedRequest(req, raw);
+  if (denied) return denied;
+
+  let json: unknown = {};
+  try {
+    json = raw ? JSON.parse(raw) : {};
+  } catch {
+    return NextResponse.json({ error: "invalid JSON" }, { status: 400 });
+  }
+  const body = Body.safeParse(json);
   if (!body.success) {
     return NextResponse.json({ error: "validation failed" }, { status: 400 });
   }
@@ -43,6 +56,9 @@ export async function POST(req: Request) {
     },
   });
 
+  // The channel service that called us enqueues these rows itself, so they are claimed and accepted
+  // from birth: a fire on this campaign must never hand them over a second time.
+  const now = new Date();
   const rows = Array.from({ length: count }, (_, i) => {
     const c = customers[i % customers.length];
     const channel = CHANNELS[i % CHANNELS.length];
@@ -51,6 +67,8 @@ export async function POST(req: Request) {
       customerId: c.id,
       channel,
       renderedMessage: `Hi ${c.name.split(" ")[0]}, StyleArc just dropped something for you 👀`,
+      dispatchedAt: now,
+      acceptedAt: now,
     };
   });
 
@@ -73,3 +91,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ campaignId: campaign.id, count: sends.length, sends }, { status: 201 });
 }
+
+export const POST = apiRoute(handlePOST);

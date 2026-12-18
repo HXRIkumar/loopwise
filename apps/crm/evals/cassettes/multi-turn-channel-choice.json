@@ -1,0 +1,147 @@
+{
+  "caseId": "multi-turn-channel-choice",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-18T06:07:49.835Z",
+  "turns": [
+    {
+      "requestHash": "e67c6ee5ee96874b",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_ArRZeXTkY163hfSa5OW2rJTk",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1930,
+          "outputTokens": 12,
+          "cachedInputTokens": 1664
+        }
+      },
+      "latencyMs": 1127,
+      "costUsd": 0.000292
+    },
+    {
+      "requestHash": "a6ce2dcd124923d1",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_TYA59iatvlugWF0scvypKay2",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "DORMANT"
+              ],
+              "preferredChannel": "RCS"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2319,
+          "outputTokens": 26,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 1302,
+      "costUsd": 0.00043160000000000003
+    },
+    {
+      "requestHash": "6ba76e7fa0b9513f",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_GCwj913EhthGHfQSzCyxam4T",
+            "name": "draft_message",
+            "args": {
+              "persona": "DORMANT",
+              "goal": "win back",
+              "tone": "warm",
+              "offer": "20% off your next purchase"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2537,
+          "outputTokens": 35,
+          "cachedInputTokens": 1664
+        }
+      },
+      "latencyMs": 1593,
+      "costUsd": 0.0005716
+    },
+    {
+      "requestHash": "64096b40ac773ef1",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_7p1ezb9mpdi8qf4Ezza1CuQq",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Win Back Dormant Customers via RCS",
+              "goal": "win back dormant customers",
+              "channel": "RCS",
+              "offer": "20% off your next purchase",
+              "messageTemplate": "Hi {name}, we've been thinking of you — it's been a while since your last StyleArc order, and your wardrobe deserves a refresh. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "DORMANT"
+                ],
+                "preferredChannel": "RCS"
+              },
+              "expectedImpact": {
+                "expectedConversions": 1,
+                "expectedRevenue": 2750
+              },
+              "reasoning": {
+                "summary": "Dormant customers respond best on WhatsApp with 14% conversion, but you requested RCS which has 7% conversion with low confidence. There are 13 dormant customers preferring RCS, with an average order value of ₹2750 from past RCS campaigns. Estimated conversions are 1 and revenue ₹2750.",
+                "dataPoints": [
+                  "Dormant customers count: 13",
+                  "RCS conversion rate: 7% (low confidence)",
+                  "RCS avg order value: ₹2750",
+                  "Dormant customers prefer RCS"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2634,
+          "outputTokens": 241,
+          "cachedInputTokens": 2176
+        }
+      },
+      "latencyMs": 3590,
+      "costUsd": 0.0007864000000000001
+    },
+    {
+      "requestHash": "4e19a31c9a46d442",
+      "response": {
+        "text": "I proposed a campaign to win back dormant customers using RCS as you requested. The audience is 13 dormant customers who prefer RCS. Based on past data, RCS has a 7% conversion rate (though with low confidence) and an average order value of ₹2750, so we estimate about 1 conversion and ₹2750 revenue. The message offers 20% off to warmly invite them back. This campaign is now awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 3122,
+          "outputTokens": 93,
+          "cachedInputTokens": 2432
+        }
+      },
+      "latencyMs": 2250,
+      "costUsd": 0.000668
+    }
+  ]
+}

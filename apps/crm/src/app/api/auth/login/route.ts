@@ -4,6 +4,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { signSession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/auth";
+import { apiRoute } from "@/lib/http/api";
 
 // Real email+password login (Part B). Looks up the user, bcrypt-compares the password, and on success
 // sets a jose-signed httpOnly session cookie carrying userId + role. Passwords are NEVER logged. Bad
@@ -13,7 +14,7 @@ export const runtime = "nodejs";
 
 const Body = z.object({ email: z.string().trim().email().max(160), password: z.string().min(1).max(200) });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Enter a valid email and password." }, { status: 400 });
 
@@ -41,3 +42,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Auth is not fully configured yet — set AUTH_SECRET." }, { status: 500 });
   }
 }
+
+export const POST = apiRoute(handlePOST);

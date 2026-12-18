@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getProvider } from "@/lib/llm";
 import { getPageContext } from "@/lib/assistant/page-context";
 import { suggestActions, resolveActions } from "@/lib/assistant/actions";
+import { apiRoute } from "@/lib/http/api";
 
 // Page-aware assistant (Item 9). With no question → returns just the page context (so the panel can
 // show what it can see on open). With a question → answers grounded ONLY in that real context via the
@@ -16,7 +17,7 @@ const Body = z.object({
   question: z.string().trim().max(300).optional(),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid input" }, { status: 400 });
   const { pathname, question } = parsed.data;
@@ -53,3 +54,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ context, answer: fallback, source: "heuristic", actions });
   }
 }
+
+export const POST = apiRoute(handlePOST);

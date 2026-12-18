@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { PersonaBadge, ChannelBadge } from "@/components/badges";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -69,6 +70,30 @@ function SortHeader({
   );
 }
 
+/** Initials avatar — a stable tint per name so the list scans quickly. */
+const AVATAR_TINTS = [
+  "bg-primary/10 text-primary",
+  "bg-success/10 text-success",
+  "bg-warning/12 text-warning",
+  "bg-foreground/[0.06] text-foreground/70",
+];
+function Avatar({ name }: { name: string }) {
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+  const tint = AVATAR_TINTS[[...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AVATAR_TINTS.length];
+  return (
+    <span
+      aria-hidden
+      className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold", tint)}
+    >
+      {initials}
+    </span>
+  );
+}
+
 /** 1 … current-1 current current+1 … total, collapsing with ellipses past 7 pages. */
 function pageList(current: number, total: number): (number | "ellipsis")[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
@@ -88,6 +113,7 @@ function pageList(current: number, total: number): (number | "ellipsis")[] {
  *  stay server-side via URL params; this component is keyed by them so the page resets on a new search.
  *  Rows show only the 2–3 most meaningful tags (+N); the full list lives on the customer detail page. */
 export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<SortState>({ key: "default", dir: "desc" });
 
@@ -110,7 +136,38 @@ export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      {/* phones: stacked list */}
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-card sm:hidden">
+        {rows.map((c) => (
+          <li key={c.id}>
+            <Link href={`/customers/${c.id}`} className="flex items-start gap-3 px-4 py-3.5 active:bg-muted">
+              <Avatar name={c.name} />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium">{c.name}</div>
+                    <div className="truncate text-xs text-muted-foreground">{c.email}</div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-sm font-semibold tabular-nums">{inr(c.ltv)}</div>
+                    <div className="text-[11px] text-muted-foreground">{c.totalOrders} orders</div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <PersonaBadge persona={c.persona} />
+                  <ChannelBadge channel={c.preferredChannel} />
+                </div>
+              </div>
+            </Link>
+          </li>
+        ))}
+        {customers.length === 0 && (
+          <li className="px-4 py-12 text-center text-sm text-muted-foreground">No customers match those filters.</li>
+        )}
+      </ul>
+
+      {/* sm and up: table */}
+      <div className="hidden overflow-hidden rounded-xl border bg-card shadow-card sm:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -124,18 +181,28 @@ export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
           </TableHeader>
           <TableBody>
             {rows.map((c) => (
-              <TableRow key={c.id} className="cursor-pointer">
+              <TableRow
+                key={c.id}
+                className="group cursor-pointer"
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest("a,button")) return;
+                  router.push(`/customers/${c.id}`);
+                }}
+              >
                 <TableCell>
-                  <Link href={`/customers/${c.id}`} className="block">
-                    <div className="font-medium">{c.name}</div>
-                    <div className="text-xs text-muted-foreground">{c.email}</div>
-                  </Link>
-                  <TagChips tags={prominentTags(c.tags)} max={3} className="mt-1.5" />
+                  <div className="flex items-start gap-3">
+                    <Avatar name={c.name} />
+                    <div className="min-w-0">
+                      <Link href={`/customers/${c.id}`} className="block">
+                        <div className="font-medium group-hover:text-primary">{c.name}</div>
+                        <div className="text-xs text-muted-foreground">{c.email}</div>
+                      </Link>
+                      <TagChips tags={prominentTags(c.tags)} max={3} className="mt-1.5" />
+                    </div>
+                  </div>
                 </TableCell>
                 <TableCell>
-                  <Link href={`/customers/${c.id}`}>
-                    <PersonaBadge persona={c.persona} />
-                  </Link>
+                  <PersonaBadge persona={c.persona} />
                 </TableCell>
                 <TableCell className="text-right font-medium tabular-nums">{inr(c.ltv)}</TableCell>
                 <TableCell className="text-right tabular-nums text-muted-foreground">{c.totalOrders}</TableCell>
@@ -150,7 +217,7 @@ export function CustomersTable({ customers }: { customers: CustomerRow[] }) {
             {customers.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="py-16 text-center text-muted-foreground">
-                  No customers match those filters.
+                  No customers match those filters. Clear the search or pick another persona.
                 </TableCell>
               </TableRow>
             )}

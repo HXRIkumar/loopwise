@@ -20,7 +20,7 @@ The two services reference each other's URLs, so neither URL exists until its se
 
 Both can boot with a placeholder, so the order is:
 
-1. **Deploy the channel service to Render** → get its URL (`https://xeno-channel-service.onrender.com`).
+1. **Deploy the channel service to Render** → get its URL (`https://loopwise-channel-service.onrender.com`).
 2. **Deploy the CRM to Vercel** with `CHANNEL_SERVICE_URL` = that Render URL → get the CRM URL (`https://<crm>.vercel.app`).
 3. **Go back to Render**, set `CRM_RECEIPTS_URL` = `https://<crm>.vercel.app/api/receipts`, and redeploy the channel service.
 

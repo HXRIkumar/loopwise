@@ -5,10 +5,8 @@ import { CalendarRange } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Violet preset date-range filter (C4). Delivered as on-brand preset chips wired to real filtering —
- * the pasted geist `calendar.tsx` popover wasn't integrable (its sibling deps weren't supplied; see
- * BUILD-LOG), so this keeps one cohesive design system and works cleanly at 390px. Presets per spec:
- * Last 7 / 14 / 30 days, This month, plus All time.
+ * Preset date-range filter (C4) as a segmented control — wired to real filtering, works cleanly at
+ * 390px. Presets per spec: Last 7 / 14 / 30 days, This month, plus All time.
  */
 export type DateRange = { from: Date | null; to: Date | null };
 
@@ -32,27 +30,33 @@ function computeRange(key: string): DateRange {
 export function DateRangeFilter({ onChange }: { onChange: (range: DateRange) => void }) {
   const [active, setActive] = useState("all");
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <CalendarRange className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-      {PRESETS.map((p) => (
-        <button
-          key={p.key}
-          type="button"
-          aria-pressed={active === p.key}
-          onClick={() => {
-            setActive(p.key);
-            onChange(computeRange(p.key));
-          }}
-          className={cn(
-            "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-            active === p.key
-              ? "border-primary bg-primary/10 text-primary"
-              : "text-muted-foreground hover:bg-muted"
-          )}
-        >
-          {p.label}
-        </button>
-      ))}
+    <div className="flex items-center gap-2">
+      <CalendarRange className="hidden h-4 w-4 text-muted-foreground sm:block" aria-hidden />
+      <div
+        role="group"
+        aria-label="Created"
+        className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border bg-muted/70 p-0.5"
+      >
+        {PRESETS.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            aria-pressed={active === p.key}
+            onClick={() => {
+              setActive(p.key);
+              onChange(computeRange(p.key));
+            }}
+            className={cn(
+              "h-7 shrink-0 whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-[color,background-color,box-shadow]",
+              active === p.key
+                ? "bg-card text-foreground shadow-xs ring-1 ring-border"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,144 @@
+{
+  "caseId": "new-second-purchase",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-18T06:07:11.746Z",
+  "turns": [
+    {
+      "requestHash": "e1289a744cc293f9",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_vjhMIr3WOnvNPypwR0uyO2Kh",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1899,
+          "outputTokens": 12,
+          "cachedInputTokens": 1664
+        }
+      },
+      "latencyMs": 1060,
+      "costUsd": 0.00027959999999999997
+    },
+    {
+      "requestHash": "278d38d0e1f71486",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_0sn7a6L3z2Cq9OPfIs3m4LHh",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "NEW"
+              ]
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2288,
+          "outputTokens": 18,
+          "cachedInputTokens": 1792
+        }
+      },
+      "latencyMs": 1676,
+      "costUsd": 0.0004064
+    },
+    {
+      "requestHash": "4fb3f9bde1aa157c",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_54kwRs2MBJh2Zk14JlWHBKRo",
+            "name": "draft_message",
+            "args": {
+              "persona": "NEW",
+              "goal": "encourage second purchase",
+              "tone": "warm",
+              "offer": "15% off your next order"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2492,
+          "outputTokens": 35,
+          "cachedInputTokens": 2176
+        }
+      },
+      "latencyMs": 1229,
+      "costUsd": 0.0004
+    },
+    {
+      "requestHash": "a5645906bfafea2d",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_2xWYmcNovPXjsli87OvurSjs",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Second Purchase Boost for New Customers",
+              "goal": "Encourage new customers to make their second purchase",
+              "channel": "WHATSAPP",
+              "offer": "15% off your next order",
+              "messageTemplate": "Hi {name}, we've been thinking of you — welcome to StyleArc — here's a little something for your next look. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "NEW"
+                ]
+              },
+              "expectedImpact": {
+                "expectedConversions": 6,
+                "expectedRevenue": 19800
+              },
+              "reasoning": {
+                "summary": "WhatsApp has the highest conversion rate (14%) and average order value (₹3300) from past campaigns, especially effective for dormant and new customers. The new customer segment has 40 people, making WhatsApp the best channel to encourage their second purchase with a warm message and a 15% discount offer.",
+                "dataPoints": [
+                  "WhatsApp conversion rate: 14%",
+                  "WhatsApp avg order value: ₹3300",
+                  "New customer segment size: 40"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2585,
+          "outputTokens": 218,
+          "cachedInputTokens": 2304
+        }
+      },
+      "latencyMs": 3984,
+      "costUsd": 0.0006916
+    },
+    {
+      "requestHash": "07d9f09509c1d137",
+      "response": {
+        "text": "I proposed a WhatsApp campaign targeting new customers (40 people) to encourage their second purchase with a warm message and a 15% discount offer. WhatsApp was chosen because it has the highest conversion rate (14%) and average order value (₹3300) from past campaigns, especially effective for new and dormant customers. This campaign is awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 3025,
+          "outputTokens": 73,
+          "cachedInputTokens": 2560
+        }
+      },
+      "latencyMs": 1794,
+      "costUsd": 0.0005587999999999999
+    }
+  ]
+}

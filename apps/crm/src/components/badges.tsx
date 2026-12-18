@@ -8,32 +8,39 @@ import {
 } from "@/lib/display";
 import type { Persona, Channel, CommStatus, CampaignStatus } from "@prisma/client";
 
-const PERSONA_CLASS: Record<Persona, string> = {
-  HIGH_SPENDER: "bg-blue-100 text-blue-800",
-  DORMANT: "bg-amber-100 text-amber-700",
-  NEW: "bg-sky-100 text-sky-700",
-  DISCOUNT_HUNTER: "bg-rose-100 text-rose-700",
-  BRAND_LOYAL: "bg-emerald-100 text-emerald-700",
+/** Persona + channel dots share their hue with every chart that draws the same series. */
+export const PERSONA_DOT: Record<Persona, string> = {
+  HIGH_SPENDER: "bg-persona-high-spender",
+  DORMANT: "bg-persona-dormant",
+  NEW: "bg-persona-new",
+  DISCOUNT_HUNTER: "bg-persona-discount-hunter",
+  BRAND_LOYAL: "bg-persona-brand-loyal",
 };
+
+export const CHANNEL_DOT: Record<Channel, string> = {
+  WHATSAPP: "bg-channel-whatsapp",
+  SMS: "bg-channel-sms",
+  EMAIL: "bg-channel-email",
+  RCS: "bg-channel-rcs",
+};
+
+function Dot({ className }: { className: string }) {
+  return <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", className)} />;
+}
 
 export function PersonaBadge({ persona }: { persona: Persona }) {
   return (
-    <Badge className={cn("border-transparent", PERSONA_CLASS[persona])}>
+    <Badge variant="outline" className="bg-card font-normal">
+      <Dot className={PERSONA_DOT[persona]} />
       {PERSONA_LABEL[persona]}
     </Badge>
   );
 }
 
-const CHANNEL_CLASS: Record<Channel, string> = {
-  WHATSAPP: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
-  SMS: "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
-  EMAIL: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
-  RCS: "bg-teal-50 text-teal-700 ring-1 ring-teal-200",
-};
-
 export function ChannelBadge({ channel }: { channel: Channel }) {
   return (
-    <Badge className={cn("border-transparent", CHANNEL_CLASS[channel])}>
+    <Badge variant="outline" className="bg-card font-normal">
+      <Dot className={CHANNEL_DOT[channel]} />
       {CHANNEL_LABEL[channel]}
     </Badge>
   );
@@ -68,8 +75,19 @@ const CAMPAIGN_STATUS_VARIANT: Record<
   FAILED: "destructive",
 };
 
+const CAMPAIGN_STATUS_DOT: Record<CampaignStatus, string> = {
+  PROPOSED: "bg-primary",
+  APPROVED: "bg-warning",
+  SENDING: "bg-warning animate-pulse",
+  COMPLETED: "bg-success",
+  FAILED: "bg-destructive",
+};
+
 export function CampaignStatusBadge({ status }: { status: CampaignStatus }) {
   return (
-    <Badge variant={CAMPAIGN_STATUS_VARIANT[status]}>{CAMPAIGN_STATUS_LABEL[status]}</Badge>
+    <Badge variant={CAMPAIGN_STATUS_VARIANT[status]}>
+      <Dot className={CAMPAIGN_STATUS_DOT[status]} />
+      {CAMPAIGN_STATUS_LABEL[status]}
+    </Badge>
   );
 }

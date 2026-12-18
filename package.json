@@ -1,21 +1,33 @@
 {
-  "name": "xeno-loop",
+  "name": "loopwise",
   "version": "0.0.0",
   "private": true,
-  "description": "Loop — an AI marketing co-pilot that closes the revenue loop (Xeno Mini CRM take-home).",
+  "description": "Loopwise \u2014 an AI marketing agent for D2C CRM that proposes campaigns, delivers them, attributes revenue and learns from the outcome.",
   "workspaces": [
     "apps/*"
   ],
   "scripts": {
-    "dev": "echo 'Run two terminals: npm run dev:crm  and  npm run dev:channel'",
+    "dev": "concurrently -k -n crm,channel -c cyan,magenta \"npm:dev:crm\" \"npm:dev:channel\"",
     "dev:crm": "npm --workspace apps/crm run dev",
     "dev:channel": "npm --workspace apps/channel-service run dev",
     "build": "npm --workspace apps/crm run build && npm --workspace apps/channel-service run build",
     "test": "npm --workspace apps/crm run test --if-present && npm --workspace apps/channel-service run test --if-present",
     "db:migrate": "npm --workspace apps/crm run db:migrate",
-    "db:seed": "npm --workspace apps/crm run db:seed"
+    "db:seed": "npm --workspace apps/crm run db:seed",
+    "up": "node scripts/up.mjs",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "npm --workspace apps/crm run lint",
+    "test:integration": "npm --workspace apps/crm run test:integration && npm --workspace apps/channel-service run test:integration",
+    "eval": "npm --workspace apps/crm run eval",
+    "eval:record": "npm --workspace apps/crm run eval:record",
+    "mcp": "npm --silent --workspace apps/crm run mcp",
+    "traces": "node scripts/otlp-sink.mjs",
+    "langfuse": "node scripts/langfuse.mjs"
   },
   "engines": {
-    "node": ">=18.18.0"
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }

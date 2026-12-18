@@ -1,75 +1,140 @@
+import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getProvider, type ChatMessage } from "@/lib/llm";
-import { TOOLS } from "./tools";
-import { runAgentLoop, type AgentResult } from "./loop";
+import { errorKindOf, getProvider, type LLMErrorKind, type LLMProvider } from "@/lib/llm";
+import { logger } from "@/lib/logger";
+import { TOOLS, type ToolContext } from "./tools";
+import { runAgentLoop, emptyMetrics, addUsage, type AgentResult, type RunMetrics } from "./loop";
 import { applyTraceEvent, type AgentEvent, type AgentTrace } from "./trace";
 import { withTrace } from "./trace-bus";
+import { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompts";
+import { publicVerification } from "./verify";
+import { buildAgentContext, type HistoryTurn } from "./context";
+import { EMPTY_STATE, carryState, openState, sealState } from "./conversation-state";
+import type { RecalledMemory } from "@/lib/memory/memory";
 
-export const SYSTEM_PROMPT = `You are "Loop", the AI marketing co-pilot for StyleArc, a mid-market Indian D2C fashion label.
+export { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompts";
 
-Your job: find a revenue opportunity, then PROPOSE one full campaign — audience + message + channel + expected impact — and SHOW your reasoning. You are human-in-the-loop: you NEVER send anything. The marketer approves your proposal, and only then does it fire.
+export type RunStatus = "ok" | "degraded" | "turn_limit";
 
-How to work, every time:
-1. FIRST call get_campaign_learnings — this is your source of truth for what has actually worked (per-channel conversion, attributed revenue, sample sizes/confidence, best channel, and any strong persona×channel signal). Ground your channel choice in it. If it returns hasData:false, say plainly that there's no campaign history yet and propose on best judgment. Do NOT also call get_past_performance — get_campaign_learnings supersedes it; citing two summaries risks contradicting yourself.
-2. Use analyse_audience to size and understand the segment (cite the real count, avg LTV, who's in it).
-3. Optionally use draft_message for on-brand copy (keep the {name} and {offer} placeholders).
-4. Call propose_campaign exactly once. In reasoning.summary and reasoning.dataPoints, quote the specific learning numbers (e.g. "RCS converted best last time — 4% of sent, ₹14,800") and the audience numbers. Pick the channel the learnings support; respect low-confidence flags (don't over-claim on thin data).
+const ELSEWHERE = "Everything else in Loopwise still works: you can build and fire campaigns manually from the Campaigns tab.";
 
-Rules:
-- Propose ONE campaign per request unless asked otherwise.
-- Always base claims on tool results — never invent numbers.
-- StyleArc's voice is warm, stylish, concise. Keep messages short.
-- After proposing, tell the marketer in one or two sentences what you proposed and why, and that it's awaiting their approval.`;
+/** What the marketer reads when the model can't be reached — specific, honest, actionable. */
+const DEGRADED_MESSAGE: Record<LLMErrorKind, string> = {
+  quota_exhausted: `I can't think right now: the AI model's account is out of usage credits, so I'm pausing calls until an admin tops it up. ${ELSEWHERE}`,
+  auth: `I can't reach the AI model: it rejected Loopwise's API key. An admin needs to update it. ${ELSEWHERE}`,
+  rate_limited: `The AI model is busy (rate-limited) right now. Try again in a minute. ${ELSEWHERE}`,
+  unavailable: `I hit an error reaching the AI model. Please try again in a moment. ${ELSEWHERE}`,
+  bad_request: `Something in that request tripped up the AI model. Try rephrasing it. ${ELSEWHERE}`,
+};
 
-function mapHistory(history: { role: "user" | "assistant"; content: string }[] | undefined): ChatMessage[] {
-  if (!history) return [];
-  return history
-    .filter((m) => m.content?.trim())
-    .map((m) => ({ role: m.role, content: m.content }));
+function telemetryColumns(m: RunMetrics | undefined, status: RunStatus, userId: string | null) {
+  return {
+    userId,
+    status,
+    model: m?.model ?? null,
+    latencyMs: m?.latencyMs ?? null,
+    llmLatencyMs: m?.llmLatencyMs ?? null,
+    toolCalls: m?.toolCalls ?? null,
+    toolErrors: m?.toolErrors ?? null,
+    inputTokens: m?.inputTokens ?? null,
+    outputTokens: m?.outputTokens ?? null,
+    costUsd: m?.costUsd ?? null,
+    traceId: m?.traceId ?? null,
+  };
 }
 
-/** Persist the run (incl. the full ordered trace + proposed campaign link) — returns the run id. */
-async function persistAgentRun(prompt: string, result: AgentResult, trace: AgentTrace): Promise<string | null> {
+/** Persist the run (incl. the full ordered trace + metrics + proposed campaign link) — returns the run id. */
+async function persistAgentRun(
+  prompt: string,
+  result: AgentResult,
+  trace: AgentTrace,
+  status: RunStatus,
+  ctx: ToolContext
+): Promise<string | null> {
+  const base = {
+    prompt,
+    provider: result.provider,
+    campaignId: result.proposedCampaign?.campaignId ?? null,
+    decisionJson: {
+      finalText: result.finalText,
+      proposedCampaignId: result.proposedCampaign?.campaignId ?? null,
+    },
+    reasoningJson: {
+      toolTrace: result.toolTrace.map((t) => ({ name: t.name, ok: t.ok, ms: t.ms ?? null })),
+      proposal: result.proposedCampaign?.reasoning ?? null,
+      turns: result.turns,
+      promptVersion: PROMPT_VERSION,
+      verification: publicVerification(result.verification) ?? null,
+      // kept in JSON too, so metrics survive on a DB that hasn't run the telemetry migration yet
+      metrics: result.metrics ?? null,
+    } as unknown as Prisma.InputJsonValue,
+    traceJson: trace as unknown as Prisma.InputJsonValue,
+  };
   try {
     const run = await prisma.agentRun.create({
-      data: {
-        prompt,
-        provider: result.provider,
-        campaignId: result.proposedCampaign?.campaignId ?? null,
-        decisionJson: {
-          finalText: result.finalText,
-          proposedCampaignId: result.proposedCampaign?.campaignId ?? null,
-        },
-        reasoningJson: {
-          toolTrace: result.toolTrace.map((t) => ({ name: t.name, ok: t.ok })),
-          proposal: result.proposedCampaign?.reasoning ?? null,
-          turns: result.turns,
-        },
-        traceJson: trace as unknown as Prisma.InputJsonValue,
-      },
+      data: { ...base, ...telemetryColumns(result.metrics, status, ctx.userId) },
       select: { id: true },
     });
     return run.id;
-  } catch {
-    /* logging an agent run must never break the response */
+  } catch (err) {
+    // P2022 = column missing: the telemetry migration isn't applied on this DB yet. Save the run
+    // without the new columns rather than losing it.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2022") {
+      try {
+        const run = await prisma.agentRun.create({ data: base, select: { id: true } });
+        logger.warn({ requestId: ctx.requestId }, "AgentRun telemetry columns missing; run saved without them (apply migrations)");
+        return run.id;
+      } catch (retryErr) {
+        err = retryErr;
+      }
+    }
+    // logging an agent run must never break the response
+    logger.warn({ err, requestId: ctx.requestId }, "could not persist agent run");
     return null;
   }
 }
 
-export type RunAgentResponse = AgentResult & { error?: string; runId?: string | null };
+export type RunAgentResponse = AgentResult & {
+  error?: string;
+  runId?: string | null;
+  requestId: string;
+  /** long-term memories recalled into this run's context */
+  memories?: Pick<RecalledMemory, "kind" | "content" | "source">[];
+  /** sealed conversation state (summary + earlier evidence); the client sends it back next time */
+  state?: string | null;
+  /** how many of the history turns sent are now in the summary (the client stops sending them) */
+  foldedTurns?: number;
+};
 
 /**
  * Entry point used by the API route. Wires the live provider + tools; degrades gracefully.
  * Runs inside `withTrace` so the loop + adapters stream step/reasoning/retry events; `opts.emit`
  * forwards them live (SSE) while we ALSO fold them into the ordered trace we persist + return.
+ *
+ * `ctx` says who is asking (the route reads the session); `provider` lets evals inject a
+ * recording/replaying provider instead of the live one.
  */
 export async function runAgent(
-  input: { prompt: string; history?: { role: "user" | "assistant"; content: string }[] },
-  opts?: { emit?: (e: AgentEvent) => void }
+  input: { prompt: string; history?: HistoryTurn[]; state?: string | null },
+  opts?: { emit?: (e: AgentEvent) => void; ctx?: Partial<ToolContext>; provider?: LLMProvider }
 ): Promise<RunAgentResponse> {
+  const ctx: ToolContext = {
+    userId: opts?.ctx?.userId ?? null,
+    restrictToOwnerId: opts?.ctx?.restrictToOwnerId ?? null,
+    canWriteTeamMemory: opts?.ctx?.canWriteTeamMemory ?? false,
+    requestId: opts?.ctx?.requestId ?? randomUUID(),
+  };
+  const log = logger.child({ requestId: ctx.requestId, userId: ctx.userId });
   let providerName = "unknown";
+  let memories: RecalledMemory[] = [];
   let trace: AgentTrace = [];
+  // a token that's tampered, malformed or someone else's opens to nothing: start the context fresh
+  const prior = openState(input.state, ctx.userId);
+  if (input.state && !prior) log.warn("conversation state rejected; starting fresh");
+  const state = prior ?? { ...EMPTY_STATE, userId: ctx.userId };
+  let summary = state.summary;
+  let foldedTurns = 0;
   const emit = (e: AgentEvent) => {
     trace = applyTraceEvent(trace, e);
     opts?.emit?.(e);
@@ -77,27 +142,67 @@ export async function runAgent(
 
   try {
     const result = await withTrace(emit, async () => {
-      const provider = getProvider();
+      const provider = opts?.provider ?? getProvider();
       providerName = provider.name;
-      const messages: ChatMessage[] = [...mapHistory(input.history), { role: "user", content: input.prompt }];
-      return runAgentLoop({ provider, tools: TOOLS, system: SYSTEM_PROMPT, messages });
+      const t0 = performance.now();
+      const context = await buildAgentContext({ prompt: input.prompt, history: input.history, state, ctx, provider });
+      const contextMs = Math.round(performance.now() - t0);
+      memories = context.memories;
+      summary = context.summary;
+      foldedTurns = context.foldedTurns;
+      const run = await runAgentLoop({
+        provider,
+        tools: TOOLS,
+        system: context.system,
+        instructions: SYSTEM_PROMPT,
+        messages: context.messages,
+        groundingContext: context.groundingContext,
+        ctx,
+      });
+      // what it took to build the context (recall, and a compaction call if one ran) is part of the run
+      if (run.metrics) {
+        run.metrics.latencyMs += contextMs;
+        if (context.compaction) addUsage(run.metrics, context.compaction);
+      }
+      return run;
     });
-    const runId = await persistAgentRun(input.prompt, result, trace);
-    return { ...result, runId };
+    const status: RunStatus = result.hitTurnLimit && !result.proposedCampaign ? "turn_limit" : "ok";
+    const runId = await persistAgentRun(input.prompt, result, trace, status, ctx);
+    log.info(
+      {
+        runId,
+        status,
+        turns: result.turns,
+        proposedCampaignId: result.proposedCampaign?.campaignId ?? null,
+        ...result.metrics,
+      },
+      "agent run finished"
+    );
+    return {
+      ...result,
+      // the unredacted draft stays in this process (evals read it from runAgentLoop directly)
+      verification: publicVerification(result.verification),
+      runId,
+      requestId: ctx.requestId!,
+      memories: memories.map((m) => ({ kind: m.kind, content: m.content, source: m.source })),
+      state: sealState(carryState(state, ctx.userId, summary, result.toolTrace)),
+      foldedTurns,
+    };
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    const isQuota = /429|RESOURCE_EXHAUSTED|quota|rate/i.test(message);
+    const kind = errorKindOf(e);
+    log.error({ err: e, provider: providerName, kind }, "agent run degraded: model unreachable");
     const degraded: AgentResult = {
-      finalText: isQuota
-        ? "I couldn't reach the model right now (it's rate-limited). Everything else in Loop works — you can still build and fire campaigns manually from the Campaigns tab."
-        : "I hit an error reaching the model. Please try again in a moment.",
+      finalText: DEGRADED_MESSAGE[kind],
       proposedCampaign: null,
       toolTrace: [],
       turns: 0,
       provider: providerName,
       hitTurnLimit: false,
+      metrics: emptyMetrics(),
     };
-    const runId = await persistAgentRun(input.prompt, degraded, trace);
-    return { ...degraded, error: message, runId };
+    const runId = await persistAgentRun(input.prompt, degraded, trace, "degraded", ctx);
+    // the raw provider error stays in the logs; the client gets a stable, non-leaky code. The
+    // conversation state is handed back unchanged, so a retry loses nothing.
+    return { ...degraded, error: `model_${kind}`, runId, requestId: ctx.requestId!, state: input.state ?? null, foldedTurns: 0 };
   }
 }

@@ -1,0 +1,146 @@
+{
+  "caseId": "two-segments-one-ask",
+  "model": "gpt-4.1-mini-2025-04-14",
+  "promptVersion": "v5",
+  "recordedAt": "2026-12-18T06:07:52.096Z",
+  "turns": [
+    {
+      "requestHash": "9b552b21b2d83081",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_uThFweiO63xyNxbwg5DP8NS1",
+            "name": "get_campaign_learnings",
+            "args": {}
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 1909,
+          "outputTokens": 12,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 869,
+      "costUsd": 0.0007828
+    },
+    {
+      "requestHash": "374b3f43a4c5371f",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_TL0U4Ibu2SYDiLGkP86LlHZF",
+            "name": "analyse_audience",
+            "args": {
+              "personas": [
+                "HIGH_SPENDER",
+                "BRAND_LOYAL"
+              ]
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2298,
+          "outputTokens": 26,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1050,
+      "costUsd": 0.0009608
+    },
+    {
+      "requestHash": "0cac973fb3ad35d8",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_mmHiDoUSDOEdWou3mADxUWot",
+            "name": "draft_message",
+            "args": {
+              "persona": "High Spender and Brand Loyal",
+              "goal": "thank-you with free shipping",
+              "tone": "warm",
+              "offer": "free shipping"
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2544,
+          "outputTokens": 37,
+          "cachedInputTokens": 2176
+        }
+      },
+      "latencyMs": 1275,
+      "costUsd": 0.00042400000000000006
+    },
+    {
+      "requestHash": "f24f86ab51bb9b21",
+      "response": {
+        "text": null,
+        "toolCalls": [
+          {
+            "id": "call_TuATbDQhcSazRKqs5jvYgWiE",
+            "name": "propose_campaign",
+            "args": {
+              "name": "Thank You Free Shipping for High Spenders and Brand Loyal",
+              "goal": "Thank high spender and brand loyal customers with free shipping offer",
+              "channel": "WHATSAPP",
+              "offer": "free shipping",
+              "messageTemplate": "Hi {name}, we've been thinking of you — as one of our favourite customers, you get first look at the new drop. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
+              "segmentFilters": {
+                "personas": [
+                  "HIGH_SPENDER",
+                  "BRAND_LOYAL"
+                ]
+              },
+              "expectedImpact": {
+                "expectedConversions": 10,
+                "expectedRevenue": 33000
+              },
+              "reasoning": {
+                "summary": "WhatsApp has the best conversion rate (14%) and avg order value (₹3300) from past campaigns. The audience of 71 high spender and brand loyal customers is well-sized for this channel and offer.",
+                "dataPoints": [
+                  "Audience size: 71 (41 High Spender, 30 Brand Loyal)",
+                  "WhatsApp conversion rate: 14%",
+                  "WhatsApp avg order value: ₹3300"
+                ]
+              }
+            }
+          }
+        ],
+        "stop": "tool_use",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 2641,
+          "outputTokens": 220,
+          "cachedInputTokens": 2432
+        }
+      },
+      "latencyMs": 3665,
+      "costUsd": 0.0006787999999999999
+    },
+    {
+      "requestHash": "9d15e2097af8ed3d",
+      "response": {
+        "text": "I proposed a WhatsApp campaign to thank your high spender and brand loyal customers with a free shipping offer. WhatsApp has the best conversion rate (14%) and average order value (₹3300) from past campaigns, and your audience of 71 customers fits well for this channel and message. The campaign is ready and awaiting your approval.",
+        "toolCalls": [],
+        "stop": "end",
+        "model": "gpt-4.1-mini-2025-04-14",
+        "usage": {
+          "inputTokens": 3084,
+          "outputTokens": 69,
+          "cachedInputTokens": 0
+        }
+      },
+      "latencyMs": 1887,
+      "costUsd": 0.0013440000000000001
+    }
+  ]
+}
