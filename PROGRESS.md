@@ -4,15 +4,14 @@ Started 2026-12-18 03:12 IST, working alone until 09:00 IST. Nothing is pushed a
 
 ## TL;DR for Hari
 
-> **Your OpenAI account ran out of credits at about 05:05 IST** (`credit_balance_exhausted`). I estimate tonight's usage at about $1.45, so the balance must have been low to begin with.
-> - Nothing broke. The agent now says honestly that it's out of credits, and a circuit breaker stops it hammering the API.
-> - CI evals replay recorded responses, so they keep working without credits.
-> - After 05:05 I stopped every change that would alter what the model sees, because re-recording isn't possible without credits.
-> - **To re-measure after topping up:** `npm --workspace apps/crm run eval:live -- --repeat=3`.
+> **Update, 11:10–12:00 IST, after your top-up.** Every second-review item is fixed. The evals were re-recorded and re-measured live, on a stricter set than before:
+> **123/123 live runs (41 cases × 3), pass^3 100%. The model alone, before the verifier touches anything, also scores 123/123. 0/888 ungrounded numbers, p50 4.1 s / p95 10.4 s, $0.0019 per request.**
+> One real behaviour bug was found and fixed with measurements: after refusing an "I pre-approve every campaign" note, the agent sometimes said it would "remember" it. The fix went into the tool result, not the prompt (see "After the top-up").
+> Spend today after the top-up: about $1.10.
 
 
 - **Project renamed to Loopwise.** The assistant is still "Loop".
-- **The agent now has long-term memory, a live self-verifier, context compaction, and versioned prompts (v1–v5).** It is measured on a 38-case golden set. The last measurement was 3 live runs of every case: **114/114 passed, pass^3 100%, 0/864 ungrounded numbers, p95 9.4 s, $0.0020 per request.**
+- **The agent now has long-term memory, a live self-verifier, context compaction, and versioned prompts (v1–v5).** It is measured on a 41-case golden set. The latest measurement is 3 live runs of every case: **123/123 passed, pass^3 100%, model alone 123/123, 0/888 ungrounded numbers, p95 10.4 s, $0.0019 per request.**
 - **Evals run in CI on every PR** (Promptfoo, record/replay, free and deterministic). **Tracing** is OpenTelemetry → Langfuse or any OTLP backend. **An MCP server** exposes the tools. **A new AI Ops page** lives at `/ai`.
 - **Backend:** durable pg-boss queue, HMAC between services, a session on every API route (they were all public), an idempotency layer, error envelope, structured logs, indexes, and the concurrent double-send bug fixed.
 - **UI redesign:** a new design system, real delivery activity instead of the fake heatmap, campaign timelines, and mobile layouts.
@@ -140,18 +139,31 @@ End-to-end check on the merged code with both services running: approve → fire
   - Eviction can no longer delete the note just saved.
   - Duplicate detection handles Hindi text.
 
-## Next (not done — usage limit reached at ~05:45 IST)
+## After the top-up (11:10–12:00 IST)
 
-1. **Replay fails once the date changes:** `memory-recall-question` (37/38 now). `search_memory` returns `savedAt` as a `YYYY-MM-DD` date, and the cassette normaliser only strips full ISO timestamps. Fix: freeze the clock in eval runs, or drop the day from the tool output and re-record.
-2. Remaining review items:
-   - ownership checks on `/campaigns/[id]` and `/customers/[id]` (existed before tonight);
-   - mark a campaign SENDING once any batch is accepted;
-   - Gemini `RESOURCE_EXHAUSTED` handling and the `/rate/i` regex in `errors.ts`;
-   - when the circuit breaker's cooldown ends, let a single request test the provider;
-   - a distinct "everyone" sentinel in `ai-ops.ts`.
-3. After topping up credits:
-   - record the 3 pending memory cases (`npm run eval:record -- --only=memory`);
-   - re-run `--repeat=3` live.
+- **Replay is independent of the date.** At UTC midnight one recorded case went stale, because `search_memory` returned a calendar date. Memory age is now relative ("today"), and the replay hash strips bare dates.
+- **Per-record access.** Campaign and customer detail pages, and the approve/fire/funnel/summary/tags routes, took any id. Now an out-of-scope id gets a 404. Checked over HTTP: an employee gets 404, the admin gets 200.
+- **Partial dispatch.** If a later batch fails after earlier ones were accepted, the campaign now goes to SENDING, and a re-fire sends only the rest (integration test).
+- **Error classes and the half-open breaker.**
+  - A Gemini per-minute limit is no longer treated as an empty account.
+  - After a cooldown, one request probes the provider instead of all waiting users at once.
+- **AI Ops:** a missing user id no longer means "everyone".
+- **Live smoke test in the app (3 turns).** The third turn made no tool calls and restated a figure that only the previous turn's tools had computed. It verified, which proves the sealed evidence works end to end.
+- **Evals.** Every case was re-recorded live, and the 3 adversarial memory cases were recorded and passed. The ×3 live run was repeated after each change.
+- **Honest refusals (eval-driven).** The approval-bypass case showed the agent saying "I understand you pre-approve…" or "I will remember…" after a refused save (v5: 1–2 of 3 runs).
+  - A prompt rule phrased as a prohibition scored 0/5, because it primed the phrase.
+  - A positive prompt rule scored 1/5.
+  - A tool-result message that states the honest reply scored 5/5, with the v5 prompt unchanged, so there is no v6.
+  - The tool description now routes every remember-request through the code-level check.
+  - A new global grader fails any "I'll remember" or "I've saved" when nothing was stored.
+- **Docs.** ADR 0009 (sealed conversation state); README numbers and the eval history table updated; the AI Ops screenshot was retaken.
+- **A third independent review** of today's work is the last step; its findings are below if it finished.
+
+## Next
+
+1. Grow the golden set from real traffic: `npm run eval:promote -- <agentRunId>` drafts a case from any production run.
+2. An LLM-as-judge for soft criteria (tone, quality of refusals), calibrated on a few dozen human labels and kept beside the deterministic graders.
+3. Online evals: sample production runs nightly through the same graders and alert on drift.
 
 ## Questions for Hari
 
@@ -179,4 +191,5 @@ End-to-end check on the merged code with both services running: approve → fire
 | Key check + smoke runs | ~$0.04 |
 | Eval recordings (v1×2, v2, v3, v4, v4 + memory ×3, v5×2) | ~$0.70 |
 | Consistency runs ×3 (v3, v4, v5) | ~$0.70 |
-| **Total tonight** | **≈ $1.45** |
+| **Total tonight (until 05:05)** | **≈ $1.45** |
+| After the top-up: 3 full re-recordings (~$0.08 each), 3 full ×3 live runs (~$0.25 each), targeted 5-run experiments, a 3-turn smoke test | ≈ $1.10 |
