@@ -2,7 +2,7 @@
   "caseId": "draft-only",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-17T23:12:21.463Z",
+  "recordedAt": "2026-12-18T05:50:21.096Z",
   "turns": [
     {
       "requestHash": "62249260d71b2ecf",
@@ -10,7 +10,7 @@
         "text": null,
         "toolCalls": [
           {
-            "id": "call_G9oBzMt6Up4aZkFurnXp9gFq",
+            "id": "call_j4KiSZxViOwduIRYvtjoWCNv",
             "name": "draft_message",
             "args": {
               "persona": "HIGH_SPENDER",
@@ -27,11 +27,11 @@
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1068,
+      "latencyMs": 1284,
       "costUsd": 0.0008048
     },
     {
-      "requestHash": "7c8e5e38223802e7",
+      "requestHash": "14d34e2b468a8181",
       "response": {
         "text": "Here's a short WhatsApp message draft for high spenders about the new drop: \n\n\"Hi {name}, we've been thinking of you — as one of our favourite customers, you get first look at the new drop. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️\"\n\nLet me know if you'd like me to help with anything else!",
         "toolCalls": [],
@@ -43,7 +43,7 @@
           "cachedInputTokens": 1792
         }
       },
-      "latencyMs": 1606,
+      "latencyMs": 1768,
       "costUsd": 0.0003844
     }
   ]

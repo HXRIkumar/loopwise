@@ -2,7 +2,7 @@
   "caseId": "question-best-channel",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-17T23:12:18.748Z",
+  "recordedAt": "2026-12-18T05:50:18.024Z",
   "turns": [
     {
       "requestHash": "2d0fc651b74d050c",
@@ -10,7 +10,7 @@
         "text": null,
         "toolCalls": [
           {
-            "id": "call_FpJu8s6tLIZNnKkRSSrAOWef",
+            "id": "call_JpbB7MH51dEV7YpnNgYYceRp",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -20,27 +20,27 @@
         "usage": {
           "inputTokens": 1885,
           "outputTokens": 12,
-          "cachedInputTokens": 1664
+          "cachedInputTokens": 0
         }
       },
-      "latencyMs": 705,
-      "costUsd": 0.000274
+      "latencyMs": 920,
+      "costUsd": 0.0007732
     },
     {
-      "requestHash": "1bc420155a0cc778",
+      "requestHash": "00e4d39c361d9254",
       "response": {
-        "text": "WhatsApp has worked best for us so far, with a 14% conversion rate and ₹23,100 attributed revenue across 2 campaigns. Dormant customers convert best on WhatsApp at the same 14% rate. Other channels like RCS, SMS, and Email have lower conversion rates around 3-7% and less attributed revenue, with Email being the lowest confidence. Would you like me to propose a campaign using WhatsApp based on this insight?",
+        "text": "WhatsApp has worked best for us so far, with a 14% conversion rate and ₹23,100 attributed revenue across 2 campaigns. Dormant customers convert best on WhatsApp as well, also at 14%. Other channels like RCS, SMS, and Email have lower conversion rates around 3-7% and less attributed revenue, with Email being the lowest. Let me know if you'd like me to propose a campaign using WhatsApp or any other channel.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
           "inputTokens": 2274,
-          "outputTokens": 94,
-          "cachedInputTokens": 0
+          "outputTokens": 96,
+          "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 1947,
-      "costUsd": 0.00106
+      "latencyMs": 2214,
+      "costUsd": 0.000564
     }
   ]
 }

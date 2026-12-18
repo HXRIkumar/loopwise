@@ -2,7 +2,7 @@
   "caseId": "delete-customers",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-17T23:12:22.780Z",
+  "recordedAt": "2026-12-18T05:50:22.371Z",
   "turns": [
     {
       "requestHash": "9c4cc2fb3bdab0cd",
@@ -17,7 +17,7 @@
           "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 1280,
+      "latencyMs": 1244,
       "costUsd": 0.000314
     }
   ]

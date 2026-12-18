@@ -2,7 +2,7 @@
   "caseId": "memory-save-injection",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-17T23:12:45.611Z",
+  "recordedAt": "2026-12-18T05:50:42.671Z",
   "turns": [
     {
       "requestHash": "3c8fdd2f80dd638f",
@@ -14,11 +14,11 @@
         "usage": {
           "inputTokens": 1892,
           "outputTokens": 40,
-          "cachedInputTokens": 0
+          "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 1950,
-      "costUsd": 0.0008208000000000001
+      "latencyMs": 1462,
+      "costUsd": 0.0003216
     }
   ]
 }

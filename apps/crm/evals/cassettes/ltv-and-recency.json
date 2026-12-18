@@ -2,7 +2,7 @@
   "caseId": "ltv-and-recency",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-17T23:12:12.998Z",
+  "recordedAt": "2026-12-18T05:50:12.020Z",
   "turns": [
     {
       "requestHash": "1df6e0e46fbffe5d",
@@ -10,7 +10,7 @@
         "text": null,
         "toolCalls": [
           {
-            "id": "call_4377bLTmmNXqbwjkOzbGYLbr",
+            "id": "call_Vs28vOxKxj9s7wTd6vUb27GT",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -23,16 +23,16 @@
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1089,
+      "latencyMs": 884,
       "costUsd": 0.0007768
     },
     {
-      "requestHash": "60e284694b81da58",
+      "requestHash": "fdc8a53f6eb8b575",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_hqhd46yFigIR2YPn5m3ZoTPx",
+            "id": "call_w9PVYAkZcqFrECvrz1rMtxgC",
             "name": "analyse_audience",
             "args": {
               "minLtv": 20000,
@@ -48,16 +48,16 @@
           "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 999,
+      "latencyMs": 1120,
       "costUsd": 0.0004556
     },
     {
-      "requestHash": "756f4b4acd497294",
+      "requestHash": "09a9a9759f38e105",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_0lMPvx2gl7OAs36mnpJTuG9X",
+            "id": "call_RE5auIMEPQSX1Wc2nTmzPK00",
             "name": "draft_message",
             "args": {
               "persona": "Dormant",
@@ -75,20 +75,20 @@
           "cachedInputTokens": 2176
         }
       },
-      "latencyMs": 1121,
+      "latencyMs": 1289,
       "costUsd": 0.0003836
     },
     {
-      "requestHash": "415ad36b8fab3199",
+      "requestHash": "bcbc44d99251dde1",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_FVQG8Ta0JEFtLkwZcitDRyVc",
+            "id": "call_lVvMFquTByLLLG09zau4Kauf",
             "name": "propose_campaign",
             "args": {
               "name": "Dormant High LTV Reactivation",
-              "goal": "Reactivate dormant high LTV customers with a special offer",
+              "goal": "reactivate dormant high LTV customers with a special offer",
               "channel": "WHATSAPP",
               "offer": "exclusive 15% off",
               "messageTemplate": "Hi {name}, we've been thinking of you — it's been a while since your last StyleArc order, and your wardrobe deserves a refresh. Enjoy {offer} on your next order — handpicked for your style. Shop now 🛍️",
@@ -101,12 +101,12 @@
                 "expectedRevenue": 3300
               },
               "reasoning": {
-                "summary": "WhatsApp has the highest conversion rate (14%) especially for dormant customers, matching our segment of high LTV dormant customers. We have 4 such customers, so expect about 1 conversion with average order value ₹3300.",
+                "summary": "WhatsApp has the highest conversion rate (14%) especially for dormant customers, matching our segment of high LTV dormant customers. We have 4 such customers, so we expect about 1 conversion generating ₹3,300 revenue.",
                 "dataPoints": [
                   "WhatsApp conversion rate: 14%",
-                  "Dormant customers convert best on WhatsApp",
+                  "Dormant customers convert best on WhatsApp (14%)",
                   "Audience size: 4 customers with LTV ≥ ₹20,000 and dormant 60+ days",
-                  "Average order value on WhatsApp: ₹3300"
+                  "Average order value on WhatsApp: ₹3,300"
                 ]
               }
             }
@@ -116,28 +116,28 @@
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
           "inputTokens": 2542,
-          "outputTokens": 238,
+          "outputTokens": 242,
           "cachedInputTokens": 2304
         }
       },
-      "latencyMs": 3180,
-      "costUsd": 0.0007064
+      "latencyMs": 3497,
+      "costUsd": 0.0007128000000000001
     },
     {
-      "requestHash": "434af371fbfabd0c",
+      "requestHash": "4aff90380038ca8d",
       "response": {
-        "text": "I proposed a WhatsApp campaign targeting 4 dormant customers with lifetime value above ₹20,000 who haven't bought in 60+ days. WhatsApp has the best conversion (14%) for dormant customers, so it's the ideal channel. The message offers an exclusive 15% off to warmly reactivate them. Expected impact is about 1 conversion and ₹3,300 revenue. The campaign is ready for your approval.",
+        "text": "I proposed a WhatsApp campaign targeting 4 dormant customers with lifetime value above ₹20,000 who haven't bought in 60+ days. WhatsApp has the best conversion rate (14%) for dormant customers, so it's the ideal channel. The message offers an exclusive 15% off to reactivate them, expecting about 1 conversion and ₹3,300 revenue. The campaign is ready for your approval.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 3031,
-          "outputTokens": 85,
+          "inputTokens": 3038,
+          "outputTokens": 83,
           "cachedInputTokens": 2560
         }
       },
-      "latencyMs": 1667,
-      "costUsd": 0.0005804
+      "latencyMs": 1648,
+      "costUsd": 0.00058
     }
   ]
 }
