@@ -1,5 +1,7 @@
 # Loop — Project Deep Dive
 
+> **Note (2026-12-18):** written before the overnight hardening. Where it differs, the [README](README.md) is current: the channel service now uses a durable Postgres queue (pg-boss) with a dead-letter queue and replay, not an in-memory queue, and the agent has long-term memory, a live verifier, evals in CI, tracing and an MCP server. See also [`docs/adr/`](docs/adr/README.md).
+
 > A complete, honest walkthrough of the entire codebase, written so that reading this one file teaches you the whole project and lets you defend any part in a live review. It is candid about what is **real** vs **stubbed/simulated** so you never overclaim.
 
 **Loop** is an AI marketing co-pilot for **StyleArc** (a fictional mid-market Indian D2C fashion label). The agent finds a revenue opportunity, **proposes** a full campaign (audience + message + channel + expected impact) with its reasoning shown, a human **approves**, the system **executes** through a realistic delivery pipeline, **attributes** the revenue, and **learns** from the outcome to sharpen the next proposal.
@@ -25,7 +27,7 @@ The product is one **closed loop**: `propose → approve → execute → attribu
 npm workspaces:
 
 ```
-xeno-loop/
+loopwise/
 ├── apps/
 │   ├── crm/              # Next.js 16 (App Router) — UI + API routes + agent + data layer
 │   └── channel-service/  # Express + TS — the simulated delivery pipeline (queue + worker + receipts)

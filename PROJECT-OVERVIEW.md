@@ -1,5 +1,7 @@
 # Loop — Project Overview (the 5-minute version)
 
+> **Note (2026-12-18):** written before the overnight hardening. Where it differs, the [README](README.md) is current: the channel service now uses a durable Postgres queue (pg-boss) with a dead-letter queue and replay, not an in-memory queue, and the agent has long-term memory, a live verifier, evals in CI, tracing and an MCP server. See also [`docs/adr/`](docs/adr/README.md).
+
 **Loop is an AI marketing co-pilot for StyleArc** (a fictional mid-market Indian D2C fashion label). It helps a marketer decide *who* to talk to, *what* to say, *which channel* to use — then reaches them and **proves revenue impact**.
 
 ## The product bet
