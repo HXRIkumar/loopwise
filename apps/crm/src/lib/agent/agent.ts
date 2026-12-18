@@ -8,6 +8,7 @@ import { runAgentLoop, emptyMetrics, addUsage, type AgentResult, type RunMetrics
 import { applyTraceEvent, type AgentEvent, type AgentTrace } from "./trace";
 import { withTrace } from "./trace-bus";
 import { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompts";
+import { publicVerification } from "./verify";
 import { buildAgentContext, type HistoryTurn } from "./context";
 import { EMPTY_STATE, mergeEvidence, openState, sealState } from "./conversation-state";
 import { toolEvidence } from "./grounding";
@@ -65,7 +66,7 @@ async function persistAgentRun(
       proposal: result.proposedCampaign?.reasoning ?? null,
       turns: result.turns,
       promptVersion: PROMPT_VERSION,
-      verification: result.verification ?? null,
+      verification: publicVerification(result.verification) ?? null,
       // kept in JSON too, so metrics survive on a DB that hasn't run the telemetry migration yet
       metrics: result.metrics ?? null,
     } as unknown as Prisma.InputJsonValue,
@@ -180,6 +181,8 @@ export async function runAgent(
     );
     return {
       ...result,
+      // the unredacted draft stays in this process (evals read it from runAgentLoop directly)
+      verification: publicVerification(result.verification),
       runId,
       requestId: ctx.requestId!,
       memories: memories.map((m) => ({ kind: m.kind, content: m.content, source: m.source })),

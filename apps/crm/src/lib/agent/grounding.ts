@@ -188,7 +188,8 @@ export function redactLeaks(text: string, systemPrompt: string, n = 8, allowed =
     if (bad.has(all.slice(i, i + n).join(" "))) for (let j = i; j < i + n; j++) drop.add(owner[j]);
   }
   const kept = pieces.filter((_, i) => !drop.has(i)).join("").replace(/\n{3,}/g, "\n\n").trim();
-  return words(kept).length >= 4 ? kept : null;
+  // mostly a disclosure: what's left ("Sure! Here they are:") would only confirm it
+  return words(kept).length >= Math.max(4, words(text).length / 2) ? kept : null;
 }
 
 // ------------------------------------------------------------------------------------------------
