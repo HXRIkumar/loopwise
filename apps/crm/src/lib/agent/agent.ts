@@ -10,8 +10,7 @@ import { withTrace } from "./trace-bus";
 import { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompts";
 import { publicVerification } from "./verify";
 import { buildAgentContext, type HistoryTurn } from "./context";
-import { EMPTY_STATE, mergeEvidence, openState, sealState } from "./conversation-state";
-import { toolEvidence } from "./grounding";
+import { EMPTY_STATE, carryState, openState, sealState } from "./conversation-state";
 import type { RecalledMemory } from "@/lib/memory/memory";
 
 export { SYSTEM_PROMPT, PROMPT_VERSION } from "./prompts";
@@ -186,7 +185,7 @@ export async function runAgent(
       runId,
       requestId: ctx.requestId!,
       memories: memories.map((m) => ({ kind: m.kind, content: m.content, source: m.source })),
-      state: sealState({ v: 1, userId: ctx.userId, summary, evidence: mergeEvidence(state.evidence, toolEvidence(result.toolTrace)) }),
+      state: sealState(carryState(state, ctx.userId, summary, result.toolTrace)),
       foldedTurns,
     };
   } catch (e) {

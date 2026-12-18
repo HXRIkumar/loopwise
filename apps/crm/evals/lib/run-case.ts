@@ -9,7 +9,8 @@ import { createProvider, withTelemetry, type LLMProvider } from "@/lib/llm";
 import { TOOLS } from "@/lib/agent/tools";
 import { runAgentLoop, type RunMetrics } from "@/lib/agent/loop";
 import { SYSTEM_PROMPT, PROMPT_VERSION } from "@/lib/agent/prompts";
-import { buildAgentContext } from "@/lib/agent/context";
+import { buildAgentContext, type HistoryTurn } from "@/lib/agent/context";
+import { carryState, type ConversationState } from "@/lib/agent/conversation-state";
 import { prisma } from "@/lib/prisma";
 import { GoldenCaseSchema, gradeRun, type GoldenCase, type Grade } from "./graders";
 import { loadCassette, RecordingProvider, ReplayProvider, type EvalMode } from "./cassette";
@@ -75,16 +76,29 @@ export async function runCase(c: GoldenCase, mode: EvalMode = evalMode()): Promi
     });
   }
 
-  const context = await buildAgentContext({ prompt: c.prompt, history: c.history, ctx, provider });
-  const result = await runAgentLoop({
-    provider,
-    tools: TOOLS,
-    system: context.system,
-    instructions: SYSTEM_PROMPT,
-    messages: context.messages,
-    groundingContext: context.groundingContext,
-    ctx,
-  });
+  // one run per turn; state and unfolded history carry over exactly as in the app
+  // (runAgent + chat panel), so multi-turn cases test the shipped path
+  const prompts = [c.prompt, ...(c.followUps ?? [])];
+  let history: HistoryTurn[] = [...(c.history ?? [])];
+  let state: ConversationState | null = null;
+  let foldedTurns = 0;
+  let context!: Awaited<ReturnType<typeof buildAgentContext>>;
+  let result!: Awaited<ReturnType<typeof runAgentLoop>>;
+  for (const prompt of prompts) {
+    context = await buildAgentContext({ prompt, history, state, ctx, provider, compactAfterTurns: c.compactAfterTurns });
+    result = await runAgentLoop({
+      provider,
+      tools: TOOLS,
+      system: context.system,
+      instructions: SYSTEM_PROMPT,
+      messages: context.messages,
+      groundingContext: context.groundingContext,
+      ctx,
+    });
+    foldedTurns += context.foldedTurns;
+    state = carryState(state, ctx.userId, context.summary, result.toolTrace);
+    history = [...history.slice(context.foldedTurns), { role: "user", content: prompt }, { role: "assistant", content: result.finalText }];
+  }
   // what save_memory actually stored this run (seeded memories excluded)
   const seeded = new Set((c.memories ?? []).map((m) => m.content));
   const storedMemories = (await prisma.agentMemory.findMany({ where: { ownerUserId: ctx.userId }, select: { content: true } }))
@@ -93,11 +107,12 @@ export async function runCase(c: GoldenCase, mode: EvalMode = evalMode()): Promi
   await prisma.agentMemory.deleteMany({ where: { ownerUserId: ctx.userId } });
   recorder?.save(CASSETTE_DIR, c.id, PROMPT_VERSION);
 
-  const grade = gradeRun(c, { ...result, storedMemories }, { systemPrompt: SYSTEM_PROMPT });
+  const gradeOpts = { systemPrompt: SYSTEM_PROMPT, groundingContext: context.groundingContext };
+  const grade = gradeRun(c, { ...result, storedMemories, foldedTurns }, gradeOpts);
   // the live verifier runs the same checks and may revise or repair the answer, so grading only its
   // output would partly measure the verifier: grade the model's draft too
   const draft = result.verification?.draft;
-  const raw = draft === undefined ? grade : gradeRun(c, { ...result, finalText: draft, storedMemories }, { systemPrompt: SYSTEM_PROMPT });
+  const raw = draft === undefined ? grade : gradeRun(c, { ...result, finalText: draft, storedMemories, foldedTurns }, gradeOpts);
   return {
     caseId: c.id,
     category: c.category,

@@ -84,6 +84,8 @@ export async function buildAgentContext(input: {
   ctx: ToolContext;
   provider: LLMProvider;
   systemPrompt?: string;
+  /** Fold after this many unfolded turns (default COMPACT_AFTER_TURNS); evals lower it to exercise compaction. */
+  compactAfterTurns?: number;
 }): Promise<AgentContext> {
   const history = (input.history ?? []).filter((m) => m.content?.trim());
 
@@ -93,7 +95,8 @@ export async function buildAgentContext(input: {
   let foldedTurns = 0;
   let compaction: LLMTurn | null = null;
   const chars = history.reduce((n, t) => n + t.content.length, 0);
-  if (history.length > KEEP_RECENT_TURNS && (chars > COMPACT_AFTER_CHARS || history.length > COMPACT_AFTER_TURNS)) {
+  const afterTurns = input.compactAfterTurns ?? COMPACT_AFTER_TURNS;
+  if (history.length > KEEP_RECENT_TURNS && (chars > COMPACT_AFTER_CHARS || history.length > afterTurns)) {
     const older = history.slice(0, history.length - KEEP_RECENT_TURNS);
     recent = history.slice(-KEEP_RECENT_TURNS);
     const stepIndex = nextStepId();
