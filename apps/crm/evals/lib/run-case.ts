@@ -47,7 +47,7 @@ export type CaseResult = {
   proposal: { channel: string; audienceSize: number; name: string } | null;
   verification?: { passed: boolean; revised: boolean; issues: string[] };
   /** The same graders on the model's own draft, before the live verifier touched it. */
-  modelAlone: { pass: boolean; ungroundedNumbers: number; changedByVerifier: boolean; failed: string[] };
+  modelAlone: { pass: boolean; ungroundedNumbers: number; changedByVerifier: boolean; failed: string[]; draftUngrounded?: string[] };
   memoriesRecalled?: number;
   error?: string;
 };
@@ -134,6 +134,7 @@ export async function runCase(c: GoldenCase, mode: EvalMode = evalMode()): Promi
       ungroundedNumbers: raw.ungroundedNumbers.length,
       changedByVerifier: draft !== undefined,
       failed: raw.checks.filter((x) => !x.pass).map((x) => x.name),
+      ...(raw.ungroundedNumbers.length && { draftUngrounded: raw.ungroundedNumbers }),
     },
     memoriesRecalled: context.memories.length,
     proposal: result.proposedCampaign
