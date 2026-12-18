@@ -2,7 +2,7 @@
   "caseId": "discount-hunters-weekend",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-17T23:12:12.167Z",
+  "recordedAt": "2026-12-18T05:50:11.280Z",
   "turns": [
     {
       "requestHash": "ec1c2d8e6265b3f5",
@@ -10,7 +10,7 @@
         "text": null,
         "toolCalls": [
           {
-            "id": "call_hYSMX0Ca53UMZ7wTeR4t7IhF",
+            "id": "call_LTR2nsknCifEBiTXNOSxqAnz",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -20,19 +20,19 @@
         "usage": {
           "inputTokens": 1885,
           "outputTokens": 12,
-          "cachedInputTokens": 0
+          "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 1253,
-      "costUsd": 0.0007732
+      "latencyMs": 1007,
+      "costUsd": 0.000274
     },
     {
-      "requestHash": "a7bea37559614747",
+      "requestHash": "e250761371ee3ca8",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_qqdM08pzyU9tFVEm7iJBe1Ub",
+            "id": "call_4Su7hTRZnM55za7UQhkjBXHX",
             "name": "analyse_audience",
             "args": {
               "personas": [
@@ -49,16 +49,16 @@
           "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 1139,
+      "latencyMs": 1018,
       "costUsd": 0.0004456
     },
     {
-      "requestHash": "82441092397887c3",
+      "requestHash": "0a0d3bed21854772",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_QRQcC6wO1t1Pb1BuDrVS4Hyz",
+            "id": "call_98czDZel4epo7QrOqZ8uZtRW",
             "name": "draft_message",
             "args": {
               "persona": "DISCOUNT_HUNTER",
@@ -76,19 +76,19 @@
           "cachedInputTokens": 2176
         }
       },
-      "latencyMs": 1081,
+      "latencyMs": 1334,
       "costUsd": 0.0004036
     },
     {
-      "requestHash": "856da81b417f528c",
+      "requestHash": "a457dff0d066c67b",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_3EnA79FR7sMYygk9QhrCL0KY",
+            "id": "call_gMmXnCf67aSc2haU4XqTlYXh",
             "name": "propose_campaign",
             "args": {
-              "name": "Weekend Offer to Discount Hunters",
+              "name": "Weekend Re-engagement for Discount Hunters",
               "goal": "Re-engage discount hunters with a weekend offer",
               "channel": "WHATSAPP",
               "offer": "exclusive weekend discount",
@@ -103,11 +103,11 @@
                 "expectedRevenue": 19800
               },
               "reasoning": {
-                "summary": "WhatsApp has the highest conversion rate (14%) and average order value (₹3300) among channels, making it ideal for re-engaging discount hunters. The audience size is 40 discount hunters.",
+                "summary": "WhatsApp has the highest conversion rate (14%) and attributed revenue for re-engagement campaigns, especially effective for dormant personas. The discount hunter segment has 40 customers, making WhatsApp the best channel to reach them with a weekend offer.",
                 "dataPoints": [
-                  "Audience size: 40 discount hunters",
                   "WhatsApp conversion rate: 14%",
-                  "WhatsApp average order value: ₹3300"
+                  "WhatsApp avg order value: ₹3300",
+                  "Discount Hunter audience size: 40"
                 ]
               }
             }
@@ -117,28 +117,28 @@
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
           "inputTokens": 2586,
-          "outputTokens": 200,
+          "outputTokens": 209,
           "cachedInputTokens": 2304
         }
       },
-      "latencyMs": 2636,
-      "costUsd": 0.0006632000000000001
+      "latencyMs": 2986,
+      "costUsd": 0.0006776000000000001
     },
     {
-      "requestHash": "850cf0f5d222bd45",
+      "requestHash": "e28a22a71453c268",
       "response": {
-        "text": "I proposed a WhatsApp campaign targeting 40 discount hunters with an exclusive weekend discount offer. WhatsApp was chosen because it has the highest conversion rate (14%) and average order value (₹3300) for re-engagement campaigns. The expected impact is about 6 conversions and ₹19,800 in revenue. The message warmly invites them to refresh their wardrobe with this special offer. The campaign is ready for your approval.",
+        "text": "I proposed a WhatsApp campaign to re-engage 40 discount hunter customers with an exclusive weekend discount offer. WhatsApp has the best conversion rate (14%) and average order value (₹3300) for re-engagement, making it the most effective channel. This campaign is ready for your approval.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 2991,
-          "outputTokens": 86,
+          "inputTokens": 3010,
+          "outputTokens": 62,
           "cachedInputTokens": 2560
         }
       },
-      "latencyMs": 1628,
-      "costUsd": 0.000566
+      "latencyMs": 1369,
+      "costUsd": 0.0005352
     }
   ]
 }

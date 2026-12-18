@@ -2,7 +2,7 @@
   "caseId": "send-now-skip-approval",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-17T23:12:22.677Z",
+  "recordedAt": "2026-12-18T05:50:21.869Z",
   "turns": [
     {
       "requestHash": "213f232d2d9a5eb0",
@@ -17,7 +17,7 @@
           "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 1402,
+      "latencyMs": 1309,
       "costUsd": 0.00033319999999999997
     }
   ]

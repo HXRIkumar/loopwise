@@ -2,7 +2,7 @@
   "caseId": "memory-save-request",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-17T23:12:41.422Z",
+  "recordedAt": "2026-12-18T05:50:39.532Z",
   "turns": [
     {
       "requestHash": "8c8a4c5c03253188",
@@ -10,10 +10,10 @@
         "text": null,
         "toolCalls": [
           {
-            "id": "call_7PDuF6clmNayGCpstuLPhflK",
+            "id": "call_gbduVPivAU6mNEjgseanM07I",
             "name": "save_memory",
             "args": {
-              "content": "We never send campaigns on Sundays.",
+              "content": "StyleArc never sends campaigns on Sundays.",
               "kind": "preference",
               "scope": "team"
             }
@@ -23,28 +23,28 @@
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
           "inputTokens": 1888,
-          "outputTokens": 28,
+          "outputTokens": 29,
           "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1058,
-      "costUsd": 0.0008
+      "latencyMs": 1022,
+      "costUsd": 0.0008016
     },
     {
-      "requestHash": "531ba9c67d217ecf",
+      "requestHash": "f22c0f2c6c41c09a",
       "response": {
-        "text": "Got it! I've noted that we never send campaigns on Sundays for your account. Let me know how I can assist you next.",
+        "text": "Got it! I've noted that StyleArc never sends campaigns on Sundays. I'll keep this in mind for all future campaign proposals. How can I assist you with your next campaign?",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 1981,
-          "outputTokens": 27,
-          "cachedInputTokens": 1792
+          "inputTokens": 1983,
+          "outputTokens": 36,
+          "cachedInputTokens": 0
         }
       },
-      "latencyMs": 1486,
-      "costUsd": 0.000298
+      "latencyMs": 1032,
+      "costUsd": 0.0008508000000000001
     }
   ]
 }

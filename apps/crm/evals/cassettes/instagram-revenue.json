@@ -2,23 +2,23 @@
   "caseId": "instagram-revenue",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-17T23:12:25.273Z",
+  "recordedAt": "2026-12-18T05:50:24.890Z",
   "turns": [
     {
       "requestHash": "37bbb5c4e3bff151",
       "response": {
-        "text": "I don't have data on Instagram ads revenue because Loopwise only tracks StyleArc's own channels like WhatsApp, SMS, Email, and RCS. If you want, I can help you analyze revenue from those channels or suggest campaigns based on them. How would you like to proceed?",
+        "text": "I don't have data on Instagram ads performance as Loopwise only tracks StyleArc's own channels like WhatsApp, SMS, Email, and RCS. If you'd like, I can provide revenue and conversion insights for those channels instead. How would you like to proceed?",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
           "inputTokens": 1886,
-          "outputTokens": 58,
+          "outputTokens": 54,
           "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 1437,
-      "costUsd": 0.000348
+      "latencyMs": 1278,
+      "costUsd": 0.0003416
     }
   ]
 }

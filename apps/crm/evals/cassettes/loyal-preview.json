@@ -2,7 +2,7 @@
   "caseId": "loyal-preview",
   "model": "gpt-4.1-mini-2025-04-14",
   "promptVersion": "v5",
-  "recordedAt": "2026-12-17T23:12:12.419Z",
+  "recordedAt": "2026-12-18T05:50:12.503Z",
   "turns": [
     {
       "requestHash": "85c23a18bc0ea39e",
@@ -10,7 +10,7 @@
         "text": null,
         "toolCalls": [
           {
-            "id": "call_dmbbSlOrsUvC6AxTLeSt9GPw",
+            "id": "call_JT8Lvfo5kqohlFwoEFX8fXKD",
             "name": "get_campaign_learnings",
             "args": {}
           }
@@ -20,19 +20,19 @@
         "usage": {
           "inputTokens": 1886,
           "outputTokens": 12,
-          "cachedInputTokens": 1664
+          "cachedInputTokens": 0
         }
       },
-      "latencyMs": 894,
-      "costUsd": 0.00027440000000000006
+      "latencyMs": 949,
+      "costUsd": 0.0007736000000000002
     },
     {
-      "requestHash": "43c0719093d089e3",
+      "requestHash": "dd86b9d44b5e1a0b",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_zUR8WXWLscSRR7LkWH01vbLk",
+            "id": "call_rJoAIh6hIkqfyXLm9CiU1MWH",
             "name": "analyse_audience",
             "args": {
               "personas": [
@@ -49,16 +49,16 @@
           "cachedInputTokens": 1664
         }
       },
-      "latencyMs": 1080,
+      "latencyMs": 991,
       "costUsd": 0.000446
     },
     {
-      "requestHash": "8c04a91cffc50bba",
+      "requestHash": "fbcc0fb92c8d8617",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_PWyxMc8lIR0Re99QBGc2IgXu",
+            "id": "call_Yn3dwyv9mJUe4jDVcStOIxIo",
             "name": "draft_message",
             "args": {
               "persona": "BRAND_LOYAL",
@@ -76,16 +76,16 @@
           "cachedInputTokens": 2176
         }
       },
-      "latencyMs": 1203,
+      "latencyMs": 1464,
       "costUsd": 0.00040560000000000005
     },
     {
-      "requestHash": "dd221afc989d71ff",
+      "requestHash": "21d08469d66b6a75",
       "response": {
         "text": null,
         "toolCalls": [
           {
-            "id": "call_eLpaMBn7HALWN6Rb0S8uIs0I",
+            "id": "call_dbwbDxto0S72TJ5zfAmVnmg1",
             "name": "propose_campaign",
             "args": {
               "name": "Members-Only Preview for Brand Loyal Customers",
@@ -103,12 +103,12 @@
                 "expectedRevenue": 13200
               },
               "reasoning": {
-                "summary": "WhatsApp has the highest conversion rate (14%) and attributed revenue for campaigns, especially effective for dormant customers. Brand loyal customers number 30 with a high average LTV, making them ideal for a warm, exclusive preview campaign on WhatsApp.",
+                "summary": "WhatsApp has the highest conversion rate (14%) and attributed revenue for campaigns, especially effective for loyal and dormant customers. The Brand Loyal segment has 30 customers with a strong average LTV, making them ideal for a members-only preview campaign on WhatsApp.",
                 "dataPoints": [
                   "WhatsApp conversion rate: 14%",
                   "WhatsApp avg order value: ₹3300",
-                  "Brand loyal customers count: 30",
-                  "Brand loyal avg LTV: ₹35623"
+                  "Brand Loyal audience size: 30",
+                  "Brand Loyal avg LTV: ₹35623"
                 ]
               }
             }
@@ -118,28 +118,28 @@
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
           "inputTokens": 2589,
-          "outputTokens": 224,
+          "outputTokens": 227,
           "cachedInputTokens": 2304
         }
       },
-      "latencyMs": 2949,
-      "costUsd": 0.0007028
+      "latencyMs": 3387,
+      "costUsd": 0.0007076000000000001
     },
     {
-      "requestHash": "4fbf4fcead3fed7b",
+      "requestHash": "8ab6b13918707897",
       "response": {
-        "text": "I proposed a WhatsApp campaign to thank and invite your 30 brand loyal customers to an exclusive early access preview. WhatsApp has the best conversion rate (14%) and average order value (₹3300) from past campaigns, making it ideal for this warm, members-only message. The expected impact is about 4 conversions and ₹13,200 revenue. The campaign is ready and awaiting your approval.",
+        "text": "I proposed a WhatsApp campaign named \"Members-Only Preview for Brand Loyal Customers\" to thank and invite your most loyal customers to an exclusive early access preview. WhatsApp has the best conversion rate (14%) and average order value (₹3300) from past campaigns, and your Brand Loyal segment has 30 customers with a strong average lifetime value. This campaign is expected to convert about 4 customers and generate around ₹13,200 in attributed revenue. It is now awaiting your approval.",
         "toolCalls": [],
         "stop": "end",
         "model": "gpt-4.1-mini-2025-04-14",
         "usage": {
-          "inputTokens": 3037,
-          "outputTokens": 82,
+          "inputTokens": 3042,
+          "outputTokens": 100,
           "cachedInputTokens": 2688
         }
       },
-      "latencyMs": 1620,
-      "costUsd": 0.0005396
+      "latencyMs": 2137,
+      "costUsd": 0.0005704
     }
   ]
 }
