@@ -13,7 +13,7 @@ import {
   type OpportunityCampaignSignal,
 } from "@/lib/opportunities";
 
-// Tuneable thresholds (documented in BUILD-LOG.md). "High-spender" floor for the dormant win-back;
+// Tuneable thresholds. "High-spender" floor for the dormant win-back;
 // inactivity for discount hunters; the order count that marks a customer brand-loyal.
 const DORMANT_MIN_LTV = 10000;
 const DISCOUNT_INACTIVE_DAYS = 45;

@@ -4,7 +4,7 @@
 
 </div>
 
-I built **[Loop](./README.md)** with an AI coding agent (Claude Code) as my tool, not my autopilot. The agent wrote most of the code; **the architecture, the reviews, the catches, and the product decisions were mine.** This doc is how I worked — and why I think it's an effective AI-native approach, not just "fast typing."
+I built **[Loop](../README.md)** with an AI coding agent (Claude Code) as my tool, not my autopilot. The agent wrote most of the code; **the architecture, the reviews, the catches, and the product decisions were mine.** This doc is how I worked — and why I think it's an effective AI-native approach, not just "fast typing."
 
 The short version: I treated the AI like a strong, fast engineer who needs a clear spec, a tight review, and someone accountable for the result. So I gave it plans, made it show its work, checked its output critically, and owned every merge.
 

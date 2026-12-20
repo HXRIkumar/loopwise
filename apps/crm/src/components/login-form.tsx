@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-// Seeded demo accounts (match scripts/seed-users.ts / NEEDS-HARI-V2) — for reviewer one-tap access.
+// Seeded demo accounts (match scripts/seed-users.ts) — for reviewer one-tap access.
 // Demo-only credentials meant to be shared; NOT production secrets.
 const DEMO_LOGINS = [
   { label: "Admin", sub: "full company view", email: "admin@loop.test", password: "loop-admin-2026" },
@@ -52,8 +52,8 @@ export function LoginForm({ next }: { next: string }) {
     signIn(email, password);
   }
 
-  // One-tap demo logins for reviewers — these are the SEEDED demo accounts (NEEDS-HARI-V2 /
-  // scripts/seed-users.ts), not production secrets. Auto-fill + sign in.
+  // One-tap demo logins for reviewers — these are the SEEDED demo accounts
+  // (scripts/seed-users.ts), not production secrets. Auto-fill + sign in.
   function demo(d: { email: string; password: string }) {
     setEmail(d.email);
     setPassword(d.password);

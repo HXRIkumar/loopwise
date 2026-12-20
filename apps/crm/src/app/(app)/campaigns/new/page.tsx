@@ -57,7 +57,7 @@ export default function NewCampaignPage() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Content Studio creative attached to this campaign — presentation-only for now (shown in the
-  // preview). Persisting it would need an optional Campaign column; noted as a follow-up in BUILD-LOG.
+  // preview). Persisting it would need an optional Campaign column; a possible follow-up.
   const [creative, setCreative] = useState<GeneratedCreative | null>(null);
 
   function buildFilter() {

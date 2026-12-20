@@ -3,7 +3,7 @@
  * real customer base; for the Admin view we partition it into named "branches" so a regional manager
  * can see per-branch performance. Branches are DERIVED deterministically from the customer id (a
  * stable hash → bucket) — it's an honest multi-branch *view* over the one dataset, not separate
- * tenants (documented in NEEDS-HARI-V2). Same id always lands in the same branch, so the view is
+ * tenants. Same id always lands in the same branch, so the view is
  * stable across reloads.
  */
 // Branch set + derivation now live in the shared lib/branch (single source of truth); re-export so

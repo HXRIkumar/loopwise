@@ -263,7 +263,7 @@ function ImportDialog({ defaultBranch }: { defaultBranch?: string }) {
               </p>
               {!result.branchPersisted && (
                 <p className="text-xs text-muted-foreground">
-                  Branch wasn&apos;t saved — apply the branch migration to persist it (see BUILD-LOG).
+                  Branch wasn&apos;t saved — apply the branch migration to persist it (npm run db:migrate:prod).
                 </p>
               )}
             </div>

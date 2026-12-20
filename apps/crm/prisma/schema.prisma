@@ -85,7 +85,7 @@ model Customer {
   preferredChannel Channel
   // Additive (default []) so existing rows are safe. Derived tags are computed in-memory at read
   // time (lib/tags/pipeline.ts); this column persists MANUAL tags + an optional backfill. Globally
-  // omitted in lib/prisma.ts so reads never touch it until the migration is applied (see NEEDS-HARI-V2).
+  // omitted in lib/prisma.ts so reads never touch it until the migration is applied. Apply it with `npm run db:migrate:prod`.
   tags             String[]  @default([])
   // Additive (nullable) branch/region label for role-based scoping (Part 3). New customers persist a
   // chosen branch; a backfill can set existing rows. Globally omitted in lib/prisma.ts so reads are
