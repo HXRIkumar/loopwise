@@ -96,7 +96,7 @@ if (customers === 0) {
 } else {
   step(`database already has ${customers} customers, skipping seed`);
 }
-step("upserting demo users (see NEEDS-HARI-V2.md / scripts/seed-users.ts)");
+step("upserting demo users (see apps/crm/scripts/seed-users.ts)");
 run("npx", ["tsx", "scripts/seed-users.ts"], { cwd: crm });
 
 // 5. start ---------------------------------------------------------------------------------------

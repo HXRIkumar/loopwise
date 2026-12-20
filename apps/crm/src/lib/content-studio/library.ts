@@ -1,7 +1,7 @@
 /**
  * The curated on-brand creative library + a PURE matcher (no DB, no fs) so it's unit-testable.
  * Files live in `apps/crm/public/content-studio/`; the OWNER supplies the real PNGs after the build
- * (see BUILD-LOG.md for the exact filenames + tags). If a file is missing at runtime the UI renders
+ * (filenames and tags are listed below). If a file is missing at runtime the UI renders
  * a tasteful on-brand placeholder (onError) — this module never reads the filesystem.
  */
 import type { CreativeBrief } from "./types";

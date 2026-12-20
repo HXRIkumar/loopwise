@@ -38,7 +38,7 @@ async function handlePOST(req: Request) {
     });
     return NextResponse.json({ ok: true, role: user.role });
   } catch {
-    // AUTH_SECRET unset (see NEEDS-HARI-V2) — don't leak details.
+    // AUTH_SECRET unset — don't leak details.
     return NextResponse.json({ error: "Auth is not fully configured yet — set AUTH_SECRET." }, { status: 500 });
   }
 }

@@ -1,8 +1,7 @@
 /**
  * Real Loop activity for the GitHub-style calendar (C3): communications sent per day over the last
  * year, as `{ date, count }[]`. Honest — it's the actual delivery cadence from the DB (no fabricated
- * activity). If the live DB is unreachable the caller catches and renders an empty (all-quiet) grid;
- * flag "needs live-DB verification" in BUILD-LOG.
+ * activity). If the live DB is unreachable the caller catches and renders an empty (all-quiet) grid.
  */
 import { prisma } from "@/lib/prisma";
 

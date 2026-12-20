@@ -1,12 +1,12 @@
 # Render Blueprint — channel service (apps/channel-service).
 # Lives at the repo root so Render's monorepo detection + npm-workspaces install work.
 # Deploy: Render Dashboard → New → Blueprint → pick this repo. (Or create a Web Service manually
-# with the same build/start commands — see DEPLOY.md.)
+# with the same build/start commands — see docs/deploy.md.)
 services:
   - type: web
     name: loopwise-channel-service
     runtime: node
-    plan: free # NOTE: free web services sleep after ~15 min idle → ~50s cold start (see DEPLOY.md)
+    plan: free # NOTE: free web services sleep after ~15 min idle → ~50s cold start (see docs/deploy.md)
     region: singapore # closest Render region to Supabase ap-south-1 (Mumbai) — lower receipt-loop latency
     healthCheckPath: /health
     autoDeploy: true

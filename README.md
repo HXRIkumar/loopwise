@@ -321,4 +321,14 @@ scripts/                       up.mjs (one-command setup), otlp-sink.mjs (local 
 
 </details>
 
+## More
+
+- [docs/deploy.md](docs/deploy.md): deploying the CRM to Vercel and the channel service to Render.
+- [docs/ai-workflow.md](docs/ai-workflow.md): how I built it with an AI coding agent, and what I caught in review.
+- [docs/adr/](docs/adr/README.md): design decisions.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
+
 <sub>Loopwise · an AI marketing agent with memory, self-verification, evals, tracing and a human in the loop</sub>
