@@ -27,7 +27,7 @@ type Report = {
   latencyMs: { p50: number; p95: number };
   costUsd: { perRequestAvg: number; perRequestP95: number };
   consistency?: { repeats: number; passAllRuns: number; passAnyRun: number };
-  /** the same graders on the model's drafts, before the live verifier (reports since the second review) */
+  /** the same graders on the model's drafts, before the live verifier (newer reports only) */
   modelAlone?: { passed: number; passRate: number; ungrounded: number; changedByVerifier: number };
 };
 
@@ -40,13 +40,13 @@ export const EVAL_HISTORY: EvalRow[] = [
   { ...(v3x3 as Report), label: "v3 ×3", note: "3 live runs per case: exposed 1 systematic + 1 flaky failure" },
   { ...(v4 as Report), label: "v4", note: "fixes from the ×3 run" },
   { ...(v4x3 as Report), label: "v4 ×3", note: "3 live runs per case" },
-  { ...(v4strict as Report), label: "v4 · strict", note: "re-graded with tightened graders (review findings)" },
+  { ...(v4strict as Report), label: "v4 · strict", note: "re-graded with tightened graders" },
   { ...(v5 as Report), label: "v5", note: "+ long-term memory, live verifier, 6 memory cases" },
   { ...(v5x3 as Report), label: "v5 ×3", note: "3 live runs per case (114 runs)" },
   {
     ...(v5hx3 as Report),
     label: "v5 ×3 · hardened",
-    note: "after 2nd + 3rd reviews: adversarial memory + multi-turn cases, drafts graded before the verifier · 126 runs; drafts 124/126 (11 invented numbers in 2 follow-ups), all caught by the verifier",
+    note: "adds adversarial memory + multi-turn cases, drafts graded before the verifier · 126 runs; drafts 124/126 (11 invented numbers in 2 follow-ups), all caught by the verifier",
   },
 ];
 

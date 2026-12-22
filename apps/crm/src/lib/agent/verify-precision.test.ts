@@ -1,6 +1,6 @@
 /**
  * The verifier must not "fix" correct answers. Each case here is a false positive or a wasted
- * revision that the second review reproduced.
+ * revision that I reproduced.
  */
 import { describe, it, expect } from "vitest";
 import { runAgentLoop } from "./loop";
